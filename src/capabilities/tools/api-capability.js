@@ -4,7 +4,6 @@ import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
 import { paths } from '../../paths.js'
 import {
-  KIMI_VISION_SLOT_ID,
   apiCapabilityNeedsCredential,
   buildApiSlotContext,
   configureApiCapabilitySlot,
@@ -13,7 +12,7 @@ import {
   findConfiguredApiSlotByKind,
   getApiCapabilitySlot,
   listApiCapabilitySlots,
-  saveKimiVisionDocs,
+  normalizeApiCapabilityKind,
   setApiCapabilitySlotEnabled,
 } from '../api-slots.js'
 
@@ -266,6 +265,22 @@ function buildChatCompletionUrl(slot) {
   return endpoint.startsWith('http') ? endpoint : `${baseURL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`
 }
 
+function visionTemperatureForSlot(slot = {}) {
+  const provider = String(slot.provider || '').trim().toLowerCase()
+  const model = String(slot.api?.model || '').trim().toLowerCase()
+  const baseURL = String(slot.api?.baseURL || '').trim().toLowerCase()
+  if (
+    provider === 'moonshot'
+    || provider === 'kimi'
+    || model.startsWith('kimi-')
+    || baseURL.includes('moonshot.cn')
+    || baseURL.includes('kimi.com')
+  ) {
+    return 1
+  }
+  return 0.2
+}
+
 async function callOpenAICompatibleVision(slot, { imageUrl, prompt, detail = 'auto' }, context = {}) {
   const apiKey = getApiCapabilityCredential(slot)
   if (!apiKey) throw new Error('slot credential is not configured')
@@ -280,7 +295,7 @@ async function callOpenAICompatibleVision(slot, { imageUrl, prompt, detail = 'au
         ],
       },
     ],
-    temperature: 0.2,
+    temperature: visionTemperatureForSlot(slot),
     stream: false,
   }
   const res = await fetch(buildChatCompletionUrl(slot), {
@@ -417,19 +432,16 @@ export function execManageApiCapability(args = {}) {
     }
 
     if (action === 'save_doc') {
-      const provider = String(args.provider || 'kimi').trim().toLowerCase()
-      const kind = String(args.kind || 'vision').trim().toLowerCase()
-      if (provider !== 'kimi' || kind !== 'vision') {
-        return toolJson({
-          ok: false,
-          tool: 'manage_api_capability',
-          error: 'managed v1 currently supports provider="kimi", kind="vision"',
-        })
-      }
-      const slot = saveKimiVisionDocs({
+      const provider = String(args.provider || '').trim().toLowerCase()
+      const kind = normalizeApiCapabilityKind(args.kind || 'vision')
+      const slot = configureApiCapabilitySlot({
+        slotId: args.slot_id || args.slotId || '',
+        provider,
+        kind,
         docsText: args.docs || args.config_docs || args.configDocs || '',
         docsUrl: args.docs_url || args.docsUrl || '',
         docsSummary: args.docs_summary || args.docsSummary || '',
+        docsSource: args.docs_source || args.docsSource || 'user_or_agent_intent',
         executionInstructions: args.execution_instructions || args.executionInstructions || '',
         model: args.model || '',
         baseURL: args.base_url || args.baseURL || '',
@@ -448,8 +460,8 @@ export function execManageApiCapability(args = {}) {
 
     if (action === 'configure') {
       const apiKey = String(args.api_key || args.apiKey || '').trim()
-      const provider = String(args.provider || 'kimi').trim().toLowerCase()
-      const kind = String(args.kind || 'vision').trim().toLowerCase()
+      const provider = String(args.provider || '').trim().toLowerCase()
+      const kind = normalizeApiCapabilityKind(args.kind || 'vision')
       const protocol = String(args.protocol || 'openai-chat-completions').trim()
       const authType = String(args.auth_type || args.authType || '').trim().toLowerCase().replace(/-/g, '_')
       const credentialRequired = args.credential_required ?? args.credentialRequired
@@ -499,7 +511,16 @@ export function execManageApiCapability(args = {}) {
     }
 
     if (action === 'enable' || action === 'disable') {
-      const slot = setApiCapabilitySlotEnabled(args.slot_id || args.slotId || KIMI_VISION_SLOT_ID, action === 'enable')
+      const slotId = args.slot_id || args.slotId || ''
+      if (!slotId) {
+        return toolJson({
+          ok: false,
+          tool: 'manage_api_capability',
+          action,
+          error: 'slot_id required',
+        })
+      }
+      const slot = setApiCapabilitySlotEnabled(slotId, action === 'enable')
       return toolJson({ ok: true, tool: 'manage_api_capability', action, slot })
     }
 
@@ -510,7 +531,16 @@ export function execManageApiCapability(args = {}) {
     }
 
     if (action === 'get') {
-      const slot = getApiCapabilitySlot(args.slot_id || args.slotId || KIMI_VISION_SLOT_ID, { includeSecrets: false })
+      const slotId = args.slot_id || args.slotId || ''
+      if (!slotId) {
+        return toolJson({
+          ok: false,
+          tool: 'manage_api_capability',
+          action,
+          error: 'slot_id required',
+        })
+      }
+      const slot = getApiCapabilitySlot(slotId, { includeSecrets: false })
       return toolJson({ ok: !!slot, tool: 'manage_api_capability', action, slot })
     }
 
