@@ -20,3 +20,10 @@ Claude=主开发（MiMo/DeepSeek），Codex=审查官（官方 GPT），Hermes=�
 
 ## D-007 工具边界（2026-10-17）
 多 Agent 框架只此一套（Hermes+Claude+Codex+AgentMonitor 面板）。不引入第四框架、不搞消息队列/向量库/Redis（V1）。AgentMonitor 绑 127.0.0.1，远程走 SSH 隧道。
+
+## D-008 P1 止血与完整隔离的边界（2026-10-17）
+Phase 0 两项 P1 只做止血，不等于完整安全方案；完整隔离按 .ai/REVIEW-codex-20261017.md P1-2 在后续版本实施，落地前不得对外宣称"沙箱"。
+- **P1-1（已止血）**：CLI 子 Agent 一律 `spawn(executable, argv, { shell:false })`，prompt 只作独立 argv 元素、不再影响任何控制流；executable 只接受受信任注册表裸命令名（内置 claude/codex/hermes/ollama/wsl + 部署环境变量 ARKBRAIN_AGENT_CLI_ALLOWLIST 扩展）并经 PATH 存在性校验；Windows 上 .cmd/.bat 垫片 fail-closed（经 cmd.exe 转壳会重新引入 shell 解释）。超时/AbortSignal/进程树终止/输出上限/退出码/审计保留。
+- **P1-2（已止血）**：marketplace 安装/加载 fail-closed——无来源登记（source）/无内容哈希（content_hash）/哈希不匹配一律拒绝并留日志；第三方通道（模型 install_tool，source=third_party）必须列入 ARKBRAIN_MARKETPLACE_ALLOWLIST 才可安装/加载/执行，撤销即失效；受信 first-party 通道（source=local：仓内代码直调 installTool、tool-factory 审核流水线）按来源+哈希放行。
+- **边界（残余风险明示）**：正则静态扫描只是 lint 前置检查，不是沙箱；来源登记+内容哈希是登记与防篡改校验，不是密码学签名；已允许工具仍在主进程同 runtime 经 new Function 执行。完整隔离 = 独立低权限进程/容器 + 窄 RPC（不传主进程对象/密钥）+ OS 级 CPU/内存/墙钟/输出/并发/网络目的地限额 + 来源签名与权限清单（REVIEW P1-2）。
+- 已知残留：src/test-tool-factory.js legacy 块 4 个断言（期望无来源登记的 permissions-less 安全文件可加载）与止血策略冲突而失败，属策略生效的预期冲突；该测试文件未改动（最小改动纪律），是否更新由 Codex Verify 裁定。

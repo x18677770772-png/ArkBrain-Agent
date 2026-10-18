@@ -1,6 +1,8 @@
 import crypto from 'crypto'
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { spawn, spawnSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import { upsertPrefetchTask, removePrefetchTask, listPrefetchTasks, setConfig as dbSetConfig, getRecentActionLogs } from '../db.js'
 import { emitEvent, setStickyEvent } from '../events.js'
@@ -21,7 +23,7 @@ import { execManageToolFactory } from './tool-factory.js'
 import { TOOL_SCHEMAS, getToolSchema } from './schemas.js'
 import { TOOL_GROUPS } from '../memory/tool-router.js'
 import { findCapabilitiesByQuery } from './capability-registry.js'
-import { throwIfAborted } from './abort-utils.js'
+import { createMergedAbortSignal, throwIfAborted } from './abort-utils.js'
 import { execUISet } from './tools/scene.js'
 import { SANDBOX_ROOT } from './sandbox.js'
 import { sceneStore } from '../scene/scene-store.js'
@@ -29,7 +31,7 @@ import { sceneClientCount } from '../scene/scene-server.js'
 import { evaluateToolPolicy } from './tool-policy.js'
 import { inferToolStatus, writeToolAuditLog } from './tool-audit.js'
 import { execDeleteFile, execEditFile, execListDir, execMakeDir, execReadFile, execWriteFile } from './tools/filesystem.js'
-import { execBackgroundCommand, execCommand, execDownloadFile, execKillProcess, execListProcesses, execQuickCommand, execRunCommand, execTaskCommand } from './tools/shell.js'
+import { execBackgroundCommand, execCommand, execDownloadFile, execKillProcess, execListProcesses, execQuickCommand, execRunCommand, execTaskCommand, getCommandFailureHint } from './tools/shell.js'
 import { execInstallSoftware, listSoftwareInstallJobs } from './tools/software-install.js'
 import { execDowngradeMemory, execMergeMemories, execProbeMemory, execRecallMemory, execSearchMemory, execSkipConsolidation, execSkipRecognition, execUpsertMemory } from './tools/memory.js'
 import { execImportKnowledge, execInspectKnowledgeSource, execManageKnowledgeRegion, execSearchKnowledge } from './tools/knowledge.js'
@@ -353,7 +355,8 @@ async function executeToolUnchecked(name, args, context = {}) {
       case 'set_agent_name':
         return execSetAgentName(args)
       case 'delegate_to_agent':
-        return await execDelegateToAgent(args)
+        // context 透传：CLI 子进程路径要消费 context.signal 做 AbortSignal 取消（P1-1）
+        return await execDelegateToAgent(args, context)
       case 'grant_agent_delegation':
         return execGrantAgentDelegation(args)
       case 'complete_startup_self_check':
@@ -483,7 +486,9 @@ function toolJson(payload) {
 
 async function execInstallTool(args) {
   const { name, description, parameters_schema, code, permissions } = args
-  return await installTool({ name, description, parameters: parameters_schema, code, permissions })
+  // P1-2 止血：模型 install_tool 通道属第三方来源，marketplace 侧要求该工具名
+  // 显式列入 ARKBRAIN_MARKETPLACE_ALLOWLIST，否则拒绝安装（详见 marketplace/index.js）。
+  return await installTool({ name, description, parameters: parameters_schema, code, permissions, source: 'third_party' })
 }
 
 function execUninstallTool(args) {
@@ -1272,7 +1277,323 @@ function agentDocsHint(agent) {
   return hint
 }
 
-async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: agentContext = '', timeout = 60 }) {
+// ─────────────────────────────────────────────────────────────────────────────
+// P1-1 · CLI 子 Agent 安全执行（.ai/REVIEW-codex-20261017.md P1-1 / D-008）
+//
+// 旧实现把 fullPrompt 转义后拼进 shell 命令字符串（POSIX spawn shell:true /
+// Windows powershell -Command），$()、反引号、分号、换行、PowerShell 变量插值
+// 等均可逃逸成任意命令，属命令注入。修复：彻底废除字符串拼接——
+//   · executable 只允许来自受信任 Agent CLI 注册表（内置名单 + 部署方
+//     ARKBRAIN_AGENT_CLI_ALLOWLIST 扩展），经"裸命令名 + PATH 存在性"校验；
+//   · spawn(executable, argv, { shell: false })，prompt 仅作为独立 argv 元素
+//     传递，不进入任何 shell 解释器，也不再影响任何控制流分支
+//     （旧实现按 prompt 内容分类 profile / 触发服务安全检查，同属缺陷）；
+//   · 超时、AbortSignal、进程树终止、stdout/stderr 上限、退出码与工具审计
+//     （executeTool → writeToolAuditLog）全部保留。
+// POSIX 与 Windows 双路径：差异只在可执行文件解析（PATH / PATHEXT）与
+// 进程树终止（killpg / taskkill /T）；Windows 上 no-shell 模式拒绝 .cmd/.bat
+// 批处理垫片（Node ≥18.20 出于 BatBadBut 亦拒绝直启；转壳 cmd.exe 会重新引入
+// shell 解释，故 fail-closed）。
+// ─────────────────────────────────────────────────────────────────────────────
+
+const IS_WIN = process.platform === 'win32'
+
+// 与 src/agents/detector.js AGENT_PROBES 探针产出的 CLI executable 保持一致，
+// 即"受信任注册配置"的内置部分。部署方可用 ARKBRAIN_AGENT_CLI_ALLOWLIST
+// （逗号分隔裸命令名）追加；该变量属部署方信任配置，模型与工具参数写不进
+// 父进程环境。
+const TRUSTED_AGENT_CLI_NAMES = Object.freeze(['claude', 'codex', 'hermes', 'ollama', 'wsl'])
+
+// detector.js findInPath 在 Electron PATH 被裁剪时的兜底目录（非 Windows），
+// 执行侧保持同一份名单，避免"探测得到但执行解析不到"的回归。
+const CLI_EXTRA_PATH_DIRS = IS_WIN ? [] : [
+  '/usr/local/bin',
+  '/opt/homebrew/bin',
+  '/usr/bin',
+  path.join(os.homedir(), '.local', 'bin'),
+  path.join(os.homedir(), 'bin'),
+  path.join(os.homedir(), '.npm-global', 'bin'),
+  '/opt/local/bin',
+]
+
+// 前台输出累积上限，与 shell.js FG_BUFFER_MAX 一致
+const CLI_AGENT_BUFFER_MAX = 512 * 1024
+
+function getAgentCliAllowlist() {
+  return new Set(
+    String(process.env.ARKBRAIN_AGENT_CLI_ALLOWLIST || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+function trustedCliError(message, code) {
+  const err = new Error(message)
+  err.code = code
+  return err
+}
+
+function stripCliExtension(name) {
+  return String(name || '').replace(/\.(exe|com|cmd|bat)$/i, '')
+}
+
+// 受信任 executable 校验：只接受裸命令名（含 allowlist 内），解析为 PATH 上
+// 真实存在的文件后返回绝对路径；任何不命中/找不到/批处理垫片一律抛错拒绝。
+function resolveTrustedCliExecutable(invokeCmd) {
+  const raw = String(invokeCmd || '').trim()
+  if (!raw) {
+    throw trustedCliError('Agent 未登记 CLI executable（invoke_cmd 为空），已拒绝执行', 'MISSING_EXECUTABLE')
+  }
+  if (/[/\\]/.test(raw)) {
+    throw trustedCliError(`executable "${raw}" 不允许包含路径分隔符：只接受受信任注册表中的裸命令名`, 'UNTRUSTED_EXECUTABLE')
+  }
+  const allowlist = new Set([...TRUSTED_AGENT_CLI_NAMES, ...getAgentCliAllowlist()])
+  const base = stripCliExtension(raw).toLowerCase()
+  if (!allowlist.has(base)) {
+    throw trustedCliError(
+      `executable "${raw}" 不在受信任 Agent CLI 注册表内（内置：${TRUSTED_AGENT_CLI_NAMES.join(', ')}；部署扩展：ARKBRAIN_AGENT_CLI_ALLOWLIST），已拒绝执行`,
+      'UNTRUSTED_EXECUTABLE',
+    )
+  }
+
+  const pathDirs = String(process.env.PATH || '')
+    .split(path.delimiter)
+    .map(dir => dir.trim().replace(/^"(.*)"$/, '$1'))
+    .filter(Boolean)
+  const searchDirs = [...pathDirs, ...CLI_EXTRA_PATH_DIRS]
+
+  if (IS_WIN) {
+    for (const dir of searchDirs) {
+      for (const ext of ['.exe', '.com']) {
+        const withExt = raw.toLowerCase().endsWith(ext) ? path.join(dir, raw) : path.join(dir, raw + ext)
+        if (fs.existsSync(withExt) && fs.statSync(withExt).isFile()) return withExt
+      }
+    }
+    for (const dir of searchDirs) {
+      for (const ext of ['.cmd', '.bat']) {
+        const candidate = path.join(dir, raw + ext)
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          throw trustedCliError(
+            `受信任 CLI "${raw}" 只找到批处理垫片 ${candidate}：no-shell 模式拒绝执行 .cmd/.bat，请改用原生 .exe 版本`,
+            'BATCH_SHIM_REJECTED',
+          )
+        }
+      }
+    }
+    throw trustedCliError(`受信任 CLI "${raw}" 在 PATH 中找不到 .exe/.com 可执行文件，已拒绝执行`, 'CLI_NOT_FOUND')
+  }
+
+  for (const dir of searchDirs) {
+    const candidate = path.join(dir, raw)
+    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) return candidate
+  }
+  throw trustedCliError(`受信任 CLI "${raw}" 在 PATH 中找不到可执行文件，已拒绝执行`, 'CLI_NOT_FOUND')
+}
+
+// {prompt} 占位符原样替换为 prompt 本身——每个 argv 元素独立传递，不做任何
+// 引号包装或转义（shell:false 下转义反而会把字面量改坏）。
+function buildCliAgentArgv(invokeArgs, prompt) {
+  const list = Array.isArray(invokeArgs) ? invokeArgs : []
+  return list.map(a => (a === '{prompt}' ? String(prompt) : String(a)))
+}
+
+// 仅用于日志与结果回显的展示字符串，绝不会再被当作命令执行。
+function formatCliAgentDisplayCommand(executable, argv) {
+  const quote = (s) => (/[\s"'`$\\;&|<>()\[\]{}!*?#~\n\r\t]/.test(s)
+    ? `'${String(s).replace(/'/g, `'\\''`)}'`
+    : String(s))
+  return [executable, ...argv].map(quote).join(' ')
+}
+
+function terminateCliAgentProcess(child) {
+  const pid = child?.pid
+  if (!pid) {
+    try { child?.kill?.() } catch {}
+    return
+  }
+  if (IS_WIN) {
+    try {
+      spawnSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { encoding: 'utf8', windowsHide: true })
+    } catch {}
+    try { child?.kill?.() } catch {}
+    return
+  }
+  try {
+    // detached 启动的子进程拥有独立进程组，负 pid 杀掉整棵进程树
+    process.kill(-pid, 'SIGTERM')
+  } catch {
+    try { child?.kill?.() } catch {}
+  }
+}
+
+// 与 shell.js trimCommandOutput 同款首尾保留截断（该函数未导出；语义保持一致）
+function trimCliAgentOutput(value = '', max = 6000) {
+  const text = String(value || '')
+  if (text.length <= max) return text
+  const headLen = Math.floor(max * 0.3)
+  const tailLen = max - headLen
+  const omitted = text.length - headLen - tailLen
+  return `${text.slice(0, headLen)}\n\n[输出已截断：省略中间 ${omitted} 字符（原始 ${text.length} 字符），保留首 ${headLen} + 尾 ${tailLen}]\n\n${text.slice(-tailLen)}`
+}
+
+// shell:false 直启受信任 CLI：超时/取消走进程树终止，结果 JSON 字段与旧
+// exec_command 前台路径对齐（ok/exit_code/stdout/stderr/timed_out/aborted…），
+// 下游 isToolFailure / agentDocsHint / 审计推断无需感知实现变化。
+function runCliAgentProcess({ executable, argv, displayCommand, timeoutMs, signal }) {
+  return new Promise((resolve) => {
+    throwIfAborted(signal)
+    console.log(`[exec_command] [前台] ${displayCommand} (cwd: ${SANDBOX_ROOT})`)
+    emitEvent('exec_command', {
+      command: displayCommand,
+      background: false,
+      cwd: SANDBOX_ROOT,
+      auto_promote: false,
+      command_profile: 'task',
+    })
+
+    const child = spawn(executable, argv, {
+      cwd: SANDBOX_ROOT,
+      shell: false,        // P1-1 核心：argv 直传，无任何 shell 解释器
+      windowsHide: true,
+      detached: !IS_WIN,   // POSIX 独立进程组 → 进程树终止
+    })
+    child.stdout?.setEncoding('utf8')
+    child.stderr?.setEncoding('utf8')
+
+    let stdout = ''
+    let stderr = ''
+    let timedOut = false
+    let settled = false
+    let timer = null
+
+    const finish = (value) => {
+      if (settled) return
+      settled = true
+      if (timer) clearTimeout(timer)
+      merged?.cleanup()
+      resolve(value)
+    }
+
+    const merged = createMergedAbortSignal(signal)
+    const onAbort = () => {
+      terminateCliAgentProcess(child)
+      finish(toolJson({
+        ok: false,
+        tool: 'exec_command',
+        mode: 'foreground',
+        command_profile: 'task',
+        command: displayCommand,
+        cwd: SANDBOX_ROOT,
+        aborted: true,
+        stdout: trimCliAgentOutput(stdout),
+        stderr: trimCliAgentOutput(stderr),
+        error: 'command aborted',
+      }))
+    }
+    merged?.signal.addEventListener('abort', onAbort, { once: true })
+
+    timer = setTimeout(() => {
+      timedOut = true
+      terminateCliAgentProcess(child)
+      finish(toolJson({
+        ok: false,
+        tool: 'exec_command',
+        mode: 'foreground',
+        command_profile: 'task',
+        command: displayCommand,
+        cwd: SANDBOX_ROOT,
+        timed_out: true,
+        timeout_ms: timeoutMs,
+        stdout: trimCliAgentOutput(stdout),
+        stderr: trimCliAgentOutput(stderr),
+        error: `command timed out after ${timeoutMs / 1000}s`,
+        hint: 'If this is a long-running agent task, rerun with a larger timeout.',
+      }))
+    }, timeoutMs)
+
+    child.stdout?.on('data', (d) => {
+      if (timedOut) return
+      const text = d.toString()
+      stdout += text
+      if (stdout.length > CLI_AGENT_BUFFER_MAX) stdout = stdout.slice(-CLI_AGENT_BUFFER_MAX)
+      emitEvent('exec_output', { mode: 'foreground', stream: 'stdout', command: displayCommand, text: text.slice(0, 300) })
+    })
+    child.stderr?.on('data', (d) => {
+      if (timedOut) return
+      const text = d.toString()
+      stderr += text
+      if (stderr.length > CLI_AGENT_BUFFER_MAX) stderr = stderr.slice(-CLI_AGENT_BUFFER_MAX)
+      emitEvent('exec_output', { mode: 'foreground', stream: 'stderr', command: displayCommand, text: text.slice(0, 300) })
+    })
+
+    child.on('close', (code) => {
+      if (timedOut) return
+      const failureHint = code === 0 ? null : getCommandFailureHint(displayCommand, stderr, stdout)
+      finish(toolJson({
+        ok: code === 0,
+        tool: 'exec_command',
+        mode: 'foreground',
+        command_profile: 'task',
+        command: displayCommand,
+        cwd: SANDBOX_ROOT,
+        exit_code: code,
+        stdout: trimCliAgentOutput(stdout),
+        stderr: trimCliAgentOutput(stderr),
+        error: code === 0 ? null : `command exited with code ${code}`,
+        hint: code === 0
+          ? 'Command completed successfully.'
+          : (failureHint || 'Inspect stderr/stdout before retrying or changing the command.'),
+      }))
+    })
+
+    child.on('error', (err) => {
+      if (timedOut) return
+      finish(toolJson({
+        ok: false,
+        tool: 'exec_command',
+        mode: 'foreground',
+        command_profile: 'task',
+        command: displayCommand,
+        cwd: SANDBOX_ROOT,
+        stdout: trimCliAgentOutput(stdout),
+        stderr: trimCliAgentOutput(stderr),
+        error: err.message,
+      }))
+    })
+  })
+}
+
+async function runCliDelegateProcess(agent, fullPrompt, timeoutMs, signal) {
+  let executable
+  let argv
+  try {
+    executable = resolveTrustedCliExecutable(agent.invoke_cmd)
+    argv = buildCliAgentArgv(agent.invokeArgs, fullPrompt)
+  } catch (err) {
+    console.warn(`[delegate] 拒绝 CLI Agent "${agent.id}"：${err.message}`)
+    return toolJson({
+      ok: false,
+      tool: 'exec_command',
+      mode: 'foreground',
+      command_profile: 'task',
+      code: err.code || 'UNTRUSTED_EXECUTABLE',
+      error: err.message,
+    })
+  }
+  return runCliAgentProcess({
+    executable,
+    argv,
+    displayCommand: formatCliAgentDisplayCommand(executable, argv),
+    timeoutMs,
+    signal,
+  })
+}
+
+// 仅供测试（src/test-cli-injection-fix.js）：P1-1 回归钩子，生产代码勿依赖。
+export const __cliAgentTestHooks = { resolveTrustedCliExecutable, buildCliAgentArgv }
+
+async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: agentContext = '', timeout = 60 }, context = {}) {
   if (!isDelegationAllowed()) {
     return toolJson({ ok: false, error: '尚未获得 Agent 委托权限，请先询问用户并通过 grant_agent_delegation 获取授权。' })
   }
@@ -1296,10 +1617,10 @@ async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: age
   const timeoutSec = Math.min(Math.max(Number(timeout) || 60, 5), 300)
 
   if (agent.invoke_type === 'cli') {
-    const safePrompt = fullPrompt.replace(/"/g, '\\"').replace(/\n/g, ' ')
-    const cmdArgs = (agent.invokeArgs || []).map(a => a === '{prompt}' ? `"${safePrompt}"` : a).join(' ')
-    const cmd = `${agent.invoke_cmd} ${cmdArgs}`
-    const result = await execCommand({ command: cmd, timeout: timeoutSec, background: false }, {})
+    // P1-1：prompt 只作为独立 argv 元素进入 shell:false 子进程，不拼接命令字符串。
+    // 恒前台执行、按调用方 timeout 终止——不再按 prompt 内容分类 profile（旧行为会让
+    // 提示词影响超时上限/后台提升/服务安全拦截，与"prompt 不影响控制流"相悖）。
+    const result = await runCliDelegateProcess(agent, fullPrompt, timeoutSec * 1000, context?.signal)
     // CLI 调用失败时注入文档引导
     try {
       const parsed = typeof result === 'string' ? JSON.parse(result) : result

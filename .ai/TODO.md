@@ -1,8 +1,8 @@
 # 当前任务板（Hermes 每日更新，做完划掉）
 
 ## 立即（本周）
-- [ ] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）
-- [ ] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）
+- [x] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）— 2026-10-17 完成，见 .ai/FIX-claude-20261017.md
+- [x] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）— 2026-10-17 完成止血版（allowlist+来源登记+哈希），完整隔离边界见 D-008
 - [ ] Phase 0：MCP allowlist/取消/生命周期测试补齐（Claude）
 - [ ] Codex 对 Phase 0 修复做 Review + Verify（Codex）
 - [ ] 恢复 2026-10-15 中断会话 01a14023（bai 余额中断，现可 codex resume 换 deepseek/gpt）

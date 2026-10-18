@@ -1,5 +1,6 @@
 import fs from 'fs'
 import path from 'path'
+import { createHash } from 'crypto'
 import { execSync, execFileSync } from 'child_process'
 import { paths } from '../../paths.js'
 import { BUILTIN_TOOL_NAMES } from '../builtin-tools.js'
@@ -11,6 +12,49 @@ const DEFAULT_PERMISSIONS = Object.freeze({
   network: false,
   exec: false,
 })
+
+// ─── P1-2 止血：不可信工具默认拒绝（.ai/REVIEW-codex-20261017.md P1-2 / D-008）──
+// ⚠ analyzeToolCode 的正则 denylist 只是 lint 前置检查，**不是沙箱**：工具代码
+// 仍经 new Function 编译并在 Agent 主进程同一 JS runtime 内执行，helpers 包装
+// 不构成对文件系统 / 进程 / 网络的对象能力隔离。完整进程隔离方案（独立低权限
+// 进程/容器 + 窄 RPC + OS 级资源限额 + 来源签名）见
+// .ai/REVIEW-codex-20261017.md P1-2 与 .ai/DECISIONS.md D-008，后续版本实施。
+// 本阶段只做止血——安装与加载入口 fail-closed：
+//   1) manifest 必须带来源登记（source）与内容哈希（content_hash）；
+//      无来源登记 / 哈希缺失或不匹配 → 一律拒绝并留日志；
+//   2) 第三方工具（source='third_party'，即模型 install_tool 等外部输入通道）
+//      必须显式列入 ARKBRAIN_MARKETPLACE_ALLOWLIST（逗号分隔工具名）才允许
+//      安装 / 加载 / 执行；受信 first-party 通道（source='local'：仓内代码直调
+//      installTool、tool-factory 审核流水线）按来源登记 + 哈希放行。
+// 说明：本阶段无密码学签名机制——来源登记 + 内容哈希是登记与防篡改校验，
+// 不等价于签名；签名体系随完整隔离一并落地（D-008）。
+const REGISTERED_TOOL_SOURCES = Object.freeze(['local', 'third_party'])
+const TRUSTED_TOOL_SOURCES = new Set(['local'])
+
+export function getMarketplaceAllowlist() {
+  return new Set(
+    String(process.env.ARKBRAIN_MARKETPLACE_ALLOWLIST || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+// 内容哈希覆盖 manifest 全部行为相关字段：name/description/parameters/
+// permissions/code 任一被篡改都会在加载时因哈希不匹配被拒。
+export function computeToolContentHash({ name, description, parameters, permissions, code } = {}) {
+  const canonical = JSON.stringify({ name, description, parameters, permissions, code })
+  return createHash('sha256').update(canonical, 'utf-8').digest('hex')
+}
+
+function normalizeToolSource(source) {
+  if (source === undefined || source === null || source === '') return 'local'
+  const value = String(source).trim()
+  if (!REGISTERED_TOOL_SOURCES.includes(value)) {
+    throw new Error(`来源登记无效：source "${value}" 不在 ${REGISTERED_TOOL_SOURCES.join('/')} 内`)
+  }
+  return value
+}
 
 // 运行时注册表：name → { schema, execute }
 const registry = new Map()
@@ -37,6 +81,9 @@ export function normalizeToolPermissions(permissions = {}, { legacy = false } = 
   }
 }
 
+// 静态 denylist 扫描——仅作 lint 前置检查，**不是沙箱**（P1-2：工具代码经
+// new Function 在主进程同 runtime 执行，无对象能力隔离；不可信工具的阻断靠
+// 安装/加载入口的来源登记 + 哈希 + allowlist fail-closed 闸门，见文件头部注释）。
 const CODE_DENY_RULES = [
   { re: /\b(?:eval|Function)\s*\(/, reason: 'dynamic JavaScript evaluation is not allowed' },
   { re: /\bnew\s+Function\b/, reason: 'dynamic JavaScript evaluation is not allowed' },
@@ -233,20 +280,31 @@ export function validateToolManifest({ name, description, parameters, code, perm
 
 // ─── 对外 API ────────────────────────────────────────────────────────────────
 
-export async function installTool({ name, description, parameters, code, permissions }) {
+export async function installTool({ name, description, parameters, code, permissions, source }) {
+  // P1-2 止血：来源登记校验 + 第三方工具 allowlist 闸门（安装入口 fail-closed）
+  const normalizedSource = normalizeToolSource(source)
   const manifest = validateToolManifest({ name, description, parameters, code, permissions })
+
+  if (!TRUSTED_TOOL_SOURCES.has(normalizedSource) && !getMarketplaceAllowlist().has(manifest.name)) {
+    const message = `安装被拒绝：第三方工具 "${manifest.name}" 未列入 ARKBRAIN_MARKETPLACE_ALLOWLIST（P1-2 止血：不可信工具默认拒绝）`
+    console.warn(`[marketplace] ${message}`)
+    throw new Error(message)
+  }
 
   // 先编译，语法错误立即报告
   const executeFn = compileExecute(name, code, manifest.permissions)
 
   ensureToolsDir()
 
+  const contentHash = computeToolContentHash(manifest)
   const meta = {
     name: manifest.name,
     description: manifest.description,
     parameters: manifest.parameters,
     permissions: manifest.permissions,
     code: manifest.code,
+    source: normalizedSource,
+    content_hash: contentHash,
     installed_at: new Date().toISOString(),
   }
   fs.writeFileSync(
@@ -255,8 +313,13 @@ export async function installTool({ name, description, parameters, code, permiss
     'utf-8',
   )
 
-  registry.set(manifest.name, { schema: buildSchema(manifest.name, manifest.description, manifest.parameters), execute: executeFn })
-  console.log(`[marketplace] 工具 "${manifest.name}" 安装完成`)
+  registry.set(manifest.name, {
+    schema: buildSchema(manifest.name, manifest.description, manifest.parameters),
+    execute: executeFn,
+    source: normalizedSource,
+    trusted: TRUSTED_TOOL_SOURCES.has(normalizedSource),
+  })
+  console.log(`[marketplace] 工具 "${manifest.name}" 安装完成（source=${normalizedSource}）`)
   return `工具 "${manifest.name}" 安装成功。下一轮对话起即可调用。`
 }
 
@@ -296,6 +359,12 @@ export function isInstalledTool(name) {
 export async function executeInstalledTool(name, args) {
   const tool = registry.get(name)
   if (!tool) throw new Error(`已安装工具 "${name}" 不存在`)
+  // P1-2 止血：第三方工具执行前重查 allowlist——从允许列表移除即刻失效（可撤销）。
+  if (!tool.trusted && !getMarketplaceAllowlist().has(String(name))) {
+    const message = `执行被拒绝：第三方工具 "${name}" 已不在 ARKBRAIN_MARKETPLACE_ALLOWLIST（P1-2 止血）`
+    console.warn(`[marketplace] ${message}`)
+    throw new Error(message)
+  }
   const result = await tool.execute(args)
   if (result === undefined || result === null) return `工具 "${name}" 执行完成（无返回值）`
   return typeof result === 'string' ? result : JSON.stringify(result)
@@ -316,6 +385,28 @@ export async function loadInstalledTools() {
         console.warn(`[marketplace] 跳过无效工具文件 ${file}`)
         continue
       }
+      // P1-2 止血（加载入口 fail-closed）：来源登记 + 内容哈希 + 第三方 allowlist。
+      // 无来源登记 / 哈希缺失或不匹配的落盘工具一律拒绝加载并留日志——哪怕
+      // 正则扫描放行。注意：静态扫描不是沙箱，完整隔离见 D-008 / REVIEW P1-2。
+      if (!meta.source || !REGISTERED_TOOL_SOURCES.includes(String(meta.source))) {
+        console.warn(`[marketplace] 拒绝加载 ${file}：无来源登记（source 缺失或无效），P1-2 止血`)
+        continue
+      }
+      const expectedHash = computeToolContentHash({
+        name: meta.name,
+        description: meta.description,
+        parameters: meta.parameters,
+        permissions: meta.permissions,
+        code: meta.code,
+      })
+      if (typeof meta.content_hash !== 'string' || meta.content_hash !== expectedHash) {
+        console.warn(`[marketplace] 拒绝加载 ${file}：内容哈希缺失或不匹配（疑似篡改），P1-2 止血`)
+        continue
+      }
+      if (!TRUSTED_TOOL_SOURCES.has(String(meta.source)) && !getMarketplaceAllowlist().has(String(meta.name))) {
+        console.warn(`[marketplace] 拒绝加载 ${file}：第三方工具 "${meta.name}" 未列入 ARKBRAIN_MARKETPLACE_ALLOWLIST，P1-2 止血`)
+        continue
+      }
       // 加载路径与安装路径同样过安全校验：磁盘上的改动不能绕过
       // analyzeToolCode；缺少 permissions 字段也不再等同于开启
       // legacyUnsafeGlobals——缺失时按默认安全权限 {network,exec}=false 处理。
@@ -329,6 +420,8 @@ export async function loadInstalledTools() {
       registry.set(manifest.name, {
         schema: buildSchema(manifest.name, manifest.description, manifest.parameters),
         execute: executeFn,
+        source: String(meta.source),
+        trusted: TRUSTED_TOOL_SOURCES.has(String(meta.source)),
       })
       loaded++
     } catch (err) {

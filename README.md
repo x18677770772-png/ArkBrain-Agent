@@ -196,6 +196,14 @@ ArkBrain-Agent 的长期状态主要保存在本地 SQLite 数据库中，包括
 
 工具市场允许安装自定义工具。安装后的工具会持久化在沙箱相关目录中，并在后续回合按需加入可用工具列表。
 
+**安全边界（P1-2 止血，2026-10-17）**：`analyzeToolCode` 正则静态扫描只是 lint 前置检查，**不是沙箱**——工具代码仍经 `new Function` 在 Agent 主进程同一 JS runtime 内执行，没有对象能力隔离。本阶段实施"不可信工具默认拒绝"：
+
+- 安装/加载的 manifest 必须带来源登记（`source`）与内容哈希（`content_hash`）；无来源登记或哈希不匹配一律拒绝并留日志。
+- 第三方工具（模型 `install_tool` 通道，`source=third_party`）必须显式列入环境变量 `ARKBRAIN_MARKETPLACE_ALLOWLIST`（逗号分隔工具名）才允许安装、加载与执行；撤销 allowlist 即刻失效。
+- 受信 first-party 通道（仓内代码直调 `installTool`、tool-factory 审核流水线，`source=local`）按来源登记 + 哈希放行。
+
+完整进程隔离方案（独立低权限进程/容器 + 窄 RPC + OS 级资源限额 + 来源签名）见 `.ai/REVIEW-codex-20261017.md` P1-2 与 `.ai/DECISIONS.md` D-008，后续版本实施。
+
 ## Brain UI
 
 Brain UI 是项目的主要操作界面，前端位于 `src/ui/brain-ui/`。它负责展示：
