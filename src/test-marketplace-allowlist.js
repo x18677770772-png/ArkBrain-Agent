@@ -4,6 +4,8 @@
 // 覆盖：未登记（无来源/无哈希）工具被拒 + 日志留痕、allowlist 内工具可安装/
 // 加载/执行、哈希不匹配被拒（含受信来源）、第三方安装需 allowlist、来源登记
 // 无效被拒、撤销 allowlist 后执行被拒、受信 local 通道锚定、静态扫描仍生效。
+// Verify 返工轮（2026-10-18）：安装 source 缺省不再默认可信 "local"——按未登记
+// （untrusted）走 allowlist，空列表即拒绝并留痕（见用例 ②b）。
 // 说明：静态扫描不是沙箱；完整进程隔离见 REVIEW P1-2（后续版本）。
 import fs from 'node:fs'
 import os from 'node:os'
@@ -68,6 +70,39 @@ async function expectInstallError(label, args, expectedRe) {
     { name: 'tp_badsrc', description: 'bad source', parameters: baseSchema, code: 'return "x"', source: 'unknown_src' },
     /来源登记无效/,
   )
+}
+
+// ── ②b source 缺省（未登记）→ 按 untrusted 走 allowlist：空列表即拒绝并留痕 ──
+// Verify 返工轮（2026-10-18）：缺省 source 不再默认可信 "local"（未登记默认拒绝）。
+{
+  const warns = []
+  const origWarn = console.warn
+  console.warn = (...args) => { warns.push(args.join(' ')); origWarn(...args) }
+  let err = null
+  try {
+    await installTool({
+      name: 'no_src_tool',
+      description: 'missing source must not default to trusted local',
+      parameters: baseSchema,
+      code: 'return "x"',
+    })
+  } catch (e) {
+    err = e
+  } finally {
+    console.warn = origWarn
+  }
+  check(
+    err !== null && /ARKBRAIN_MARKETPLACE_ALLOWLIST/.test(err.message),
+    'source 缺省时安装被拒绝（未登记默认拒绝，不落为可信 local）',
+    err?.message || 'unexpected success',
+  )
+  check(
+    warns.some(w => w.includes('no_src_tool')),
+    'source 缺省被拒有日志留痕（console.warn）',
+    warns.join(' | ') || 'no warn captured',
+  )
+  check(!isInstalledTool('no_src_tool'), '缺省 source 被拒后不进入运行时注册表')
+  check(!fs.existsSync(path.join(toolsDir, 'no_src_tool.json')), '缺省 source 被拒后不写盘')
 }
 
 // ── ③ allowlist 内的第三方工具：可安装、可执行、落盘带来源与哈希 ───────────

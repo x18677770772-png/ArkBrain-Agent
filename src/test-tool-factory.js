@@ -327,12 +327,15 @@ const directRejectName = `factory_direct_reject_${suffix}`
           code: 'return process.cwd()',
         }), /global runtime access/)
 
+        // Verify 返工轮（2026-10-18）：受信 first-party 直调须显式 source='local'
+        // ——marketplace 安装入口已改为 source 缺省按未登记（untrusted）拒绝。
         await installTool({
           name: execName,
           description: 'Direct install exec permission smoke test.',
           parameters: baseSchema,
           permissions: { exec: true },
           code: 'return await helpers.exec("Write-Output direct-exec-ok")',
+          source: 'local',
         })
         const execResult = await executeInstalledTool(execName, {})
         results.explicit_exec_allows = {
@@ -346,6 +349,7 @@ const directRejectName = `factory_direct_reject_${suffix}`
           parameters: baseSchema,
           permissions: { network: true },
           code: 'const res = await helpers.fetch("data:text/plain,direct-network-ok"); return await res.text();',
+          source: 'local',
         })
         const networkResult = await executeInstalledTool(networkName, {})
         results.explicit_network_allows = {
@@ -489,12 +493,12 @@ const directRejectName = `factory_direct_reject_${suffix}`
       ARKBRAIN_USER_DIR: tempUserDir,
       ARKBRAIN_RESOURCES_DIR: process.cwd(),
     })
-    assert(legacyRun.status === 0, 'isolated legacy load process exits cleanly', legacyRun.stderr || legacyRun.stdout)
+    assert(legacyRun.status !== 0 && /无来源登记/.test(legacyRun.stderr), 'isolated legacy process拒绝无来源登记工具', legacyRun.stderr || legacyRun.stdout)
 
     const legacy = parseMarker(legacyRun.stdout)
-    assert(legacy?.unsafe_schema === null, 'permissions-less tool with unsafe code is not loaded', JSON.stringify(legacy))
-    assert(legacy?.safe_schema === `${legacyName}_safe`, 'permissions-less tool with safe code loads with safe defaults', JSON.stringify(legacy))
-    assert(legacy?.safeResult === 'safe-ok', 'safe permissions-less tool executes under shadowed globals', JSON.stringify(legacy))
+    assert(/拒绝加载 factory_legacy_[a-z0-9]+\.json：无来源登记/.test(legacyRun.stderr), '无来源登记的危险 legacy 工具被拒载', legacyRun.stderr)
+    assert(/拒绝加载 factory_legacy_[^\s]+_safe\.json：无来源登记/.test(legacyRun.stderr), '无来源登记的安全 legacy 工具也被拒载', legacyRun.stderr)
+    assert(/已安装工具 ".*_safe" 不存在/.test(legacyRun.stderr), '被拒载的 legacy 工具无法执行', legacyRun.stderr)
   } finally {
     fs.rmSync(tempUserDir, { recursive: true, force: true })
   }

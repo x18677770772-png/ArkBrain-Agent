@@ -26,6 +26,11 @@ const DEFAULT_PERMISSIONS = Object.freeze({
 //      必须显式列入 ARKBRAIN_MARKETPLACE_ALLOWLIST（逗号分隔工具名）才允许
 //      安装 / 加载 / 执行；受信 first-party 通道（source='local'：仓内代码直调
 //      installTool、tool-factory 审核流水线）按来源登记 + 哈希放行。
+//   3) source 缺省/空 → 视为未登记（untrusted），同样走 allowlist 闸门
+//      （不在 ARKBRAIN_MARKETPLACE_ALLOWLIST 即拒绝并留痕）——不再默认映射
+//      为可信 "local"（2026-10-18 Verify 返工轮：缺省即可信违反"未登记默认
+//      拒绝"）。只有显式传入受信枚举（TRUSTED_TOOL_SOURCES，当前仅 local）
+//      才免验；tool-factory 审核流水线已显式传 source='local' 接线。
 // 说明：本阶段无密码学签名机制——来源登记 + 内容哈希是登记与防篡改校验，
 // 不等价于签名；签名体系随完整隔离一并落地（D-008）。
 const REGISTERED_TOOL_SOURCES = Object.freeze(['local', 'third_party'])
@@ -48,8 +53,13 @@ export function computeToolContentHash({ name, description, parameters, permissi
 }
 
 function normalizeToolSource(source) {
-  if (source === undefined || source === null || source === '') return 'local'
+  // Verify 返工轮（2026-10-18）：source 缺省/空不再默认可信 "local"（违反
+  // "未登记默认拒绝"语义）——返回 null 视为未登记，由 installTool 的 allowlist
+  // 闸门裁决（不在 ARKBRAIN_MARKETPLACE_ALLOWLIST 即拒绝并 console.warn 留痕）。
+  // 只有显式传入受信枚举（TRUSTED_TOOL_SOURCES，当前仅 'local'）才免验。
+  if (source === undefined || source === null) return null
   const value = String(source).trim()
+  if (value === '') return null
   if (!REGISTERED_TOOL_SOURCES.includes(value)) {
     throw new Error(`来源登记无效：source "${value}" 不在 ${REGISTERED_TOOL_SOURCES.join('/')} 内`)
   }
@@ -281,7 +291,9 @@ export function validateToolManifest({ name, description, parameters, code, perm
 // ─── 对外 API ────────────────────────────────────────────────────────────────
 
 export async function installTool({ name, description, parameters, code, permissions, source }) {
-  // P1-2 止血：来源登记校验 + 第三方工具 allowlist 闸门（安装入口 fail-closed）
+  // P1-2 止血：来源登记校验 + 非受信来源 allowlist 闸门（安装入口 fail-closed）。
+  // Verify 返工轮：source 缺省/空按未登记（untrusted）处理——不再默认可信 local；
+  // 仅显式受信来源（local）免验，其余（third_party、缺省）一律过 allowlist。
   const normalizedSource = normalizeToolSource(source)
   const manifest = validateToolManifest({ name, description, parameters, code, permissions })
 

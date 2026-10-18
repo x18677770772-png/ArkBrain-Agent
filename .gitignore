@@ -58,7 +58,10 @@ bower_components
 build/Release
 
 # Dependency directories
-node_modules/
+# node_modules 不带尾斜杠：尾斜杠规则"仅匹配目录"，而 git 对软链接按文件条目
+# 处理——worktree 中指向主仓的 node_modules 软链曾因 `node_modules/` 不覆盖而
+# 被误提交（Verify 返工轮 2026-10-18 移出索引并补此规则）。
+node_modules
 jspm_packages/
 
 # Snowpack dependency directory (https://snowpack.dev/)

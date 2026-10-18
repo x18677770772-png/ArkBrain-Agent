@@ -89,3 +89,44 @@ rm -f src/test-cli-injection-fix.js src/test-marketplace-allowlist.js .ai/FIX-cl
 
 - `git status`：仅上表 8 个文件；无 shell.js/config.js/tool-factory/schemas/agents/mcp/package.json 改动；无既有测试文件改动。
 - 未实现完整进程隔离（按任务与 D-008 属后续版本）；未动 P2/P3 任何问题。
+
+## 八、Verify 返工轮（2026-10-18 · Codex Verify FAIL 两项返工，未 commit）
+
+Codex Verify 对第四节 P1 修复给出 FAIL，指出两处待修（其余通过）。本轮只修这两处 + 对应测试与修 1 的必要接线；未 commit（Verify 通过后统一提交）。
+
+### 修 1：installTool 的 source 缺省不再默认可信 "local"
+
+- **问题**：`normalizeToolSource` 把缺省/空 source 映射为受信 `'local'`，违反"未登记默认拒绝"——未显式登记来源的安装请求可绕过 allowlist 闸门。
+- **改动（src/capabilities/marketplace/index.js）**：
+  1. `normalizeToolSource`：缺省/`null`/空串/纯空白 → 返回 `null`（未登记）；未知非空值仍抛 `来源登记无效`（行为不变，用例②保持通过）。只有**显式传入**受信枚举（`TRUSTED_TOOL_SOURCES`，当前仅 `local`）才免验。
+  2. `installTool` 闸门无需改动：`!TRUSTED_TOOL_SOURCES.has(null)` 恒为真 → 未登记来源一律走 `ARKBRAIN_MARKETPLACE_ALLOWLIST` 校验，不在列表即 `console.warn` 留痕 + throw，不写盘、不进注册表。边角一致性：即使因 allowlist 装入（落盘 `source: null`），加载入口仍按"无来源登记"拒载，全程 fail-closed。
+  3. 文件头注释补第 3 条语义说明；受信枚举维持 `{local}`（如 `verified` 等新受信通道随签名体系 D-008 一并引入，本轮不预置）。
+- **必要接线（修 1 生效的必然组成，同 P1 轮 executor.js `source='third_party'` 接线先例）**：
+  - `src/capabilities/tool-factory.js`：action=install 的 `installTool` 调用显式补 `source: 'local'`——tool-factory 审核流水线是受信 first-party 通道，此举把第三节.4/第五节.5"tool-factory 通道不受影响"的合同从"靠缺省隐式成立"改为"显式登记"；不接线则所有审批通过的工具安装均被拒。
+  - `src/test-tool-factory.js`：direct-perms 隔离脚本中 2 处**成功路径**直调补 `source: 'local'`（该块测试意图是权限语义而非来源缺省；不补则隔离子进程因未捕获拒绝崩溃，连带约 7 条断言全红）。3 处 expectReject 用例未动（lint 前置于来源闸门，行为不变）。
+- **对应测试（src/test-marketplace-allowlist.js）**：新增用例 ②b——无 source 安装被拒（消息含 `ARKBRAIN_MARKETPLACE_ALLOWLIST`）、`console.warn` 留痕、不进注册表、不写盘，共 4 断言；文件头覆盖说明同步。
+
+### 修 2：node_modules 软链移出索引
+
+- `git rm --cached node_modules`：软链（绝对路径指向主仓）移出 git 索引，**本地软链保留**以便跑测试（已复验 rm --cached 后两测试照常运行）。
+- `.gitignore`：原有 `node_modules/`（尾斜杠=仅目录）经实证**不覆盖软链接**——git 对软链按文件条目处理，这正是该软链能绕过忽略规则被误提交的原因；改为无斜杠 `node_modules`（目录/文件/软链全覆盖）并加注释说明。
+
+### 测试结果（真实运行，ELECTRON_RUN_AS_NODE=1 electron，2026-10-18）
+
+| 测试 | 返工前基线 | 返工后 | 结论 |
+|---|---|---|---|
+| `src/test-marketplace-allowlist.js` | 19/19 | **23/23 passed** | 全绿（19 基线 + ②b 新用例 4 断言） |
+| `src/test-tool-factory.js` | 39/43（4 FAIL 全在 legacy 块，见第四节"失败"） | **39/43** | 4 个 FAIL 标签与基线逐一相同（isolated legacy load process exits cleanly + permissions-less ×3），**零新增失败** |
+
+**关于验收口径"确认仍 43/43"**：本仓（f4a92c9）与主仓的 test-tool-factory 基线均为 **39/43**——4 个失败全部出自第四节已记录的 legacy 块（手工落盘无来源登记的 permissions-less 工具，旧断言期望"安全代码仍可加载执行"，已被 P1-2"无登记即拒载"策略 supersede，当时即提交 Codex 裁定）。本轮未动该块（不在"两处待修"清单内，且其结局与修 1 无关——加载路径语义未变）；若裁定将该块断言改为"无登记即拒载"（第四节已建议），改后即可达 43/43，可随时执行。
+
+### 本轮改动清单（git status 实测，共 6 项，未 commit）
+
+| 文件 | 类型 | 内容 |
+|---|---|---|
+| `src/capabilities/marketplace/index.js` | 修改 | 修 1 核心（normalizeToolSource + 注释） |
+| `src/capabilities/tool-factory.js` | 修改 | 接线：installTool 显式 `source='local'`（1 处调用 + 注释） |
+| `src/test-marketplace-allowlist.js` | 修改 | 新增用例 ②b（4 断言）+ 头注释 |
+| `src/test-tool-factory.js` | 修改 | 接线：direct-perms 脚本 2 处成功安装补 `source='local'` |
+| `.gitignore` | 修改 | `node_modules` 无斜杠规则 + 注释 |
+| `node_modules` | 索引删除（D） | 越界软链移出索引，本地软链保留 |

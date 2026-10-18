@@ -303,12 +303,16 @@ export async function execManageToolFactory(args = {}) {
       if (isInstalledTool(proposal.package.name)) {
         return toolJson({ ok: false, action, proposal_id: proposal.id, error: `tool already installed: ${proposal.package.name}` })
       }
+      // P1-2 信任线接线（Verify 返工轮 2026-10-18）：审核流水线是受信 first-party
+      // 通道，显式登记 source='local' 免 allowlist 验证；marketplace 安装入口
+      // 已改为"source 缺省按未登记拒绝"，不再隐式默认可信。
       const result = await installTool({
         name: proposal.package.name,
         description: proposal.package.description,
         parameters: proposal.package.parameters,
         permissions: proposal.package.permissions,
         code: proposal.package.code,
+        source: 'local',
       })
       proposal.status = 'installed'
       proposal.installed_at = nowIso()
