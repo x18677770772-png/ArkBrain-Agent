@@ -125,16 +125,32 @@ export function revokeDelegation() {
 // ── P2-4：逐次授权绑定（.ai/REVIEW-codex-20261017.md P2-4）────────────────────
 // 全局 agent_delegation_allowed 只是前置闸门（一次性用户意愿），不能代替本次
 // 委托的授权票据。可信 UI/runtime 在用户确认后调用 issueDelegationGrant 颁发
-// 一次性票据，绑定 request_id + agent_id + 任务摘要哈希 + 数据范围 + endpoint
-// + 过期时间；executor 在执行边界 consumeDelegationGrant 核验并消费——缺失 /
-// 过期 / 不匹配 / 重放一律拒绝。模型文字（prompt 中伪造"用户已同意"）与
-// grant_agent_delegation 工具参数都不能代替可信层颍发。
+// 一次性票据，绑定 request_id + agent_id + 任务摘要哈希 + 数据范围 + 工具范围
+// + endpoint + 过期时间；executor 在执行边界 consumeDelegationGrant 核验并消费
+// ——缺失 / 过期 / 不匹配 / 越界 / 重放一律拒绝。模型文字（prompt 中伪造"用户
+// 已同意"）与 grant_agent_delegation 工具参数都不能代替可信层签发。
+// 返工轮二（2026-10-19，Codex Verify FAIL 两缺口）：
+// · endpoint 签发必填、消费时任一侧为空即拒绝（不再"一方为空跳过比较"）；
+// · toolScope 签发必填（可为空数组 = 禁全部工具），消费时校验本次委托请求的
+//   工具全部在 toolScope 内，越界拒绝（tool_scope_mismatch）。
 const delegationGrants = new Map()
 const DEFAULT_GRANT_TTL_MS = 5 * 60_000
 const MAX_GRANT_TTL_MS = 30 * 60_000
 
 export function hashDelegationTask(taskSummary) {
   return crypto.createHash('sha256').update(String(taskSummary || '')).digest('hex')
+}
+
+// P2-4 endpoint 归一化公式（可信签发层与执行边界必须共用，保证两侧可比对）：
+// · HTTP agent → endpoint URL（去尾斜杠）；invoke_cmd 为空 → ''（签发即被必填拦截）；
+// · CLI agent  → "cli:<invoke_cmd>"（invoke_cmd 为空时为 "cli:"，保持两侧公式一致；
+//   空 executable 由执行边界的 resolveTrustedCliExecutable 给出 MISSING_EXECUTABLE）。
+export function delegationEndpointForAgent(agent = {}) {
+  const type = String(agent?.invoke_type || '').trim().toLowerCase()
+  const cmd = String(agent?.invoke_cmd || '').trim()
+  if (type === 'http') return cmd.replace(/\/$/, '')
+  if (type === 'cli') return `cli:${cmd}`
+  return cmd ? `${type || 'agent'}:${cmd}` : ''
 }
 
 function pruneDelegationGrants(now = Date.now()) {
@@ -144,11 +160,14 @@ function pruneDelegationGrants(now = Date.now()) {
 }
 
 // 可信 UI/runtime 专用：模型不可调用本函数（无对应工具入口）。
+// 返工轮二：endpoint 与 toolScope 均为签发必填——endpoint 缺失直接抛错；
+// toolScope 必填但可为空数组（空 = 禁全部工具），缺失（undefined）抛错。
 export function issueDelegationGrant({
   requestId,
   agentId,
   taskSummary,
   dataScope = [],
+  toolScope,
   endpoint = '',
   ttlMs = DEFAULT_GRANT_TTL_MS,
 } = {}) {
@@ -156,6 +175,13 @@ export function issueDelegationGrant({
   const aid = String(agentId || '').trim()
   if (!rid) throw new Error('issueDelegationGrant requires requestId')
   if (!aid) throw new Error('issueDelegationGrant requires agentId')
+  const normalizedEndpoint = String(endpoint || '').trim().replace(/\/$/, '')
+  if (!normalizedEndpoint) {
+    throw new Error('issueDelegationGrant requires a non-empty endpoint (bind the delegation target; empty endpoint is rejected fail-closed)')
+  }
+  if (!Array.isArray(toolScope)) {
+    throw new Error('issueDelegationGrant requires toolScope (array; pass [] to deny all tools)')
+  }
   const ttl = Math.min(Math.max(Number(ttlMs) || DEFAULT_GRANT_TTL_MS, 1_000), MAX_GRANT_TTL_MS)
   const token = crypto.randomBytes(16).toString('hex')
   const grant = {
@@ -164,7 +190,8 @@ export function issueDelegationGrant({
     agentId: aid,
     taskDigest: hashDelegationTask(taskSummary),
     dataScope: (Array.isArray(dataScope) ? dataScope : []).map(item => String(item)),
-    endpoint: String(endpoint || '').replace(/\/$/, ''),
+    toolScope: toolScope.map(item => String(item)),
+    endpoint: normalizedEndpoint,
     issuedAt: Date.now(),
     expiresAt: Date.now() + ttl,
     consumed: false,
@@ -177,17 +204,21 @@ export function issueDelegationGrant({
     agentId: grant.agentId,
     taskDigest: grant.taskDigest,
     dataScope: [...grant.dataScope],
+    toolScope: [...grant.toolScope],
     endpoint: grant.endpoint,
     expiresAt: grant.expiresAt,
   }
 }
 
 // 执行边界消费：任一字段不匹配即拒绝（不部分放行），消费后不可重放。
+// 返工轮二：endpoint 任一侧为空即拒绝（fail-closed，不再跳过比较）；tools =
+// 本次委托请求使用的工具，必须全部落在票据 toolScope 内（空 toolScope = 全禁）。
 export function consumeDelegationGrant({
   requestId,
   agentId,
   taskSummary,
   dataScope = [],
+  tools = [],
   endpoint = '',
   grantToken,
 } = {}) {
@@ -215,14 +246,28 @@ export function consumeDelegationGrant({
   if (grant.taskDigest !== hashDelegationTask(taskSummary)) {
     return { ok: false, reason: 'task_digest_mismatch' }
   }
-  const normalizedEndpoint = String(endpoint || '').replace(/\/$/, '')
-  if (grant.endpoint && normalizedEndpoint && grant.endpoint !== normalizedEndpoint) {
+  const normalizedEndpoint = String(endpoint || '').trim().replace(/\/$/, '')
+  if (!grant.endpoint || !normalizedEndpoint) {
+    // fail-closed：票据或本次执行任一侧 endpoint 为空 → 拒绝（修补"一方为空跳过比较"绕过）
+    return { ok: false, reason: 'endpoint_missing' }
+  }
+  if (grant.endpoint !== normalizedEndpoint) {
     return { ok: false, reason: 'endpoint_mismatch' }
   }
   const grantedScope = new Set(grant.dataScope)
   for (const scope of (Array.isArray(dataScope) ? dataScope : [])) {
     if (!grantedScope.has(String(scope))) {
       return { ok: false, reason: 'data_scope_mismatch' }
+    }
+  }
+  // toolScope 校验：请求工具缺省为本边界实际执行的委托工具（不可经空数组绕过），
+  // 空 toolScope 票据在此必然被拒（禁全部工具）。
+  const grantedTools = new Set(Array.isArray(grant.toolScope) ? grant.toolScope : [])
+  const requestedTools = (Array.isArray(tools) && tools.length ? tools : ['delegate_to_agent'])
+    .map(item => String(item))
+  for (const tool of requestedTools) {
+    if (!grantedTools.has(tool)) {
+      return { ok: false, reason: 'tool_scope_mismatch' }
     }
   }
   grant.consumed = true

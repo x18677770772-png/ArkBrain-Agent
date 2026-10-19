@@ -36,7 +36,7 @@ fs.writeFileSync(fixturePath, [
 ].join('\n'), 'utf-8')
 
 const { executeTool, __cliAgentTestHooks } = await import('./capabilities/executor.js')
-const { grantDelegation, getAgentById, issueDelegationGrant } = await import('./agents/registry.js')
+const { grantDelegation, getAgentById, issueDelegationGrant, delegationEndpointForAgent } = await import('./agents/registry.js')
 const { getDB, closeDBForTest, getRecentActionLogs } = await import('./db.js')
 
 grantDelegation()
@@ -67,15 +67,21 @@ upsertAgent({ id: 'test_untrusted_cli', invokeCmd: 'sneaky_not_trusted', invokeA
 upsertAgent({ id: 'test_path_cli', invokeCmd: '/bin/sh', invokeArgs: ['-c', '{prompt}'] })
 upsertAgent({ id: 'test_missing_cli', invokeCmd: '', invokeArgs: ['{prompt}'] })
 
-// P2-4：逐次授权绑定——每次委托前由可信层颍发一次性票据（request_id + agent_id
-// + 任务摘要哈希 + 过期时间），executor 在执行边界核验并消费。全局 grantDelegation()
-// 只是前置闸门，不能代替票据。
+// P2-4：逐次授权绑定——每次委托前由可信层签发一次性票据（request_id + agent_id
+// + 任务摘要哈希 + endpoint + toolScope + 过期时间），executor 在执行边界核验并
+// 消费。全局 grantDelegation() 只是前置闸门，不能代替票据。
+// 返工轮二：endpoint 与 toolScope 签发必填——endpoint 用与执行边界同一公式
+// delegationEndpointForAgent(agent)（CLI → cli:<invoke_cmd>）；toolScope 覆盖
+// 执行边界缺省请求的委托工具本身。
 let delegateReqSeq = 0
 function issueGrantFor(agentId, prompt, requestId) {
+  const agent = getAgentById(agentId)
   return issueDelegationGrant({
     requestId,
     agentId,
     taskSummary: String(prompt || '').trim(),
+    endpoint: delegationEndpointForAgent(agent),
+    toolScope: ['delegate_to_agent'],
     ttlMs: 60_000,
   })
 }

@@ -19,6 +19,7 @@ import { setDocPanelState, getDocPanelState } from '../docs.js'
 import { setUserLocation } from '../weather.js'
 import {
   consumeDelegationGrant,
+  delegationEndpointForAgent,
   getAgentById,
   isDelegationAllowed,
   isHttpAgentEndpointAllowed,
@@ -1637,15 +1638,20 @@ async function execDelegateToAgent({
     || context?.replyTurnId
     || '',
   ).trim()
-  const httpEndpoint = agent.invoke_type === 'http'
-    ? String(agent.invoke_cmd || '').replace(/\/$/, '')
-    : ''
+  // P2-4 返工轮二：endpoint 用与签发层同一公式归一化（HTTP→URL / CLI→cli:<cmd>），
+  // 任一侧为空即在 consumeDelegationGrant 被拒（fail-closed）。
+  const invocationEndpoint = delegationEndpointForAgent(agent)
   const auth = consumeDelegationGrant({
     requestId,
     agentId: String(agent_id || '').trim(),
     taskSummary,
     dataScope: Array.isArray(context?.dataScope) ? context.dataScope : [],
-    endpoint: httpEndpoint,
+    endpoint: invocationEndpoint,
+    // 本次委托请求的工具：可信上下文可显式指定（delegationTools）；缺省为本边界
+    // 实际执行的委托工具本身——空 toolScope 票据在此必然被拒，不可绕过。
+    tools: Array.isArray(context?.delegationTools) && context.delegationTools.length
+      ? context.delegationTools.map(String)
+      : ['delegate_to_agent'],
     grantToken: grant_token || context?.delegationGrantToken || '',
   })
   if (!auth.ok) {

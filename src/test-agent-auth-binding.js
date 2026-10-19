@@ -14,6 +14,10 @@
 //   ⑪ 最小上下文：默认丢弃可选 agentContext
 //   ⑫ grant_agent_delegation 工具写入不产生逐次票据
 //   ⑬ prompt 伪造"用户已同意"不能代替票据
+//   ⑭ 返工轮二：endpoint 签发必填（缺省/空串抛错）+ 消费时空 endpoint 拒绝
+//       （fail-closed，不再一方为空跳过比较）+ endpoint 不匹配拒绝
+//   ⑮ 返工轮二：toolScope 越界拒绝（本次请求工具必须全部在票据 toolScope 内）
+//   ⑯ 返工轮二：空 toolScope = 禁全部工具 + toolScope 签发必填（缺省抛错）
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -85,6 +89,29 @@ function nextReq() {
   return `auth-req-${seq}`
 }
 
+// 返工轮二（P2-4）：endpoint 与 toolScope 现为签发必填。CLI fixture（auth_echo_cli /
+// auth_other_cli）的 invoke_cmd 均为 node——endpoint 与执行边界
+// delegationEndpointForAgent(agent) 公式一致（cli:node），保证两侧可比对。
+const CLI_ENDPOINT = 'cli:node'
+function issueCliGrant({
+  requestId,
+  agentId = 'auth_echo_cli',
+  taskSummary,
+  dataScope,
+  ttlMs,
+  toolScope = ['delegate_to_agent'],
+}) {
+  return issueDelegationGrant({
+    requestId,
+    agentId,
+    taskSummary,
+    dataScope,
+    toolScope,
+    endpoint: CLI_ENDPOINT,
+    ttlMs,
+  })
+}
+
 async function delegate(args, context = {}) {
   const raw = await executeTool('delegate_to_agent', args, { source: 'test', ...context })
   try { return JSON.parse(raw) } catch { return { ok: null, raw } }
@@ -126,7 +153,7 @@ function parseArgv(stdout) {
 {
   const requestId = nextReq()
   const prompt = 'valid grant $(touch /tmp/should-not-exist-p24) task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 30_000 })
   const res = await delegate(
     { agent_id: 'auth_echo_cli', prompt, grant_token: grant.token, timeout: 20 },
     { requestId },
@@ -141,7 +168,7 @@ function parseArgv(stdout) {
 {
   const requestId = nextReq()
   const prompt = 'expired grant task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 1_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 1_000 })
   await new Promise(r => setTimeout(r, 1_100))
   const res = await delegate(
     { agent_id: 'auth_echo_cli', prompt, grant_token: grant.token },
@@ -158,7 +185,7 @@ function parseArgv(stdout) {
 {
   const requestId = nextReq()
   const prompt = 'agent mismatch task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 30_000 })
   const res = await delegate(
     { agent_id: 'auth_other_cli', prompt, grant_token: grant.token },
     { requestId },
@@ -175,7 +202,7 @@ function parseArgv(stdout) {
 {
   const requestId = nextReq()
   const prompt = 'request mismatch task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 30_000 })
   const res = await delegate(
     { agent_id: 'auth_echo_cli', prompt, grant_token: grant.token },
     { requestId: nextReq() }, // 换一个 request
@@ -190,7 +217,7 @@ function parseArgv(stdout) {
 // ── ⑦ 任务摘要不匹配 → 拒绝 ─────────────────────────────────────────────────
 {
   const requestId = nextReq()
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: 'original task', ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: 'original task', ttlMs: 30_000 })
   const res = await delegate(
     { agent_id: 'auth_echo_cli', prompt: 'DIFFERENT task payload', grant_token: grant.token },
     { requestId },
@@ -206,7 +233,7 @@ function parseArgv(stdout) {
 {
   const requestId = nextReq()
   const prompt = 'replay task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 30_000 })
   const first = await delegate(
     { agent_id: 'auth_echo_cli', prompt, grant_token: grant.token },
     { requestId },
@@ -233,6 +260,7 @@ function parseArgv(stdout) {
     taskSummary: prompt,
     ttlMs: 30_000,
     endpoint: 'http://127.0.0.1:59999',
+    toolScope: ['delegate_to_agent'],
   })
   const res = await delegate(
     { agent_id: 'auth_http_agent', prompt, grant_token: grant.token },
@@ -262,6 +290,7 @@ function parseArgv(stdout) {
     taskSummary: prompt,
     ttlMs: 30_000,
     endpoint: 'http://127.0.0.1:59999',
+    toolScope: ['delegate_to_agent'],
   })
   const res = await delegate(
     { agent_id: 'auth_http_agent', prompt, grant_token: grant.token, timeout: 5 },
@@ -282,7 +311,7 @@ function parseArgv(stdout) {
   check(isMinimalDelegationContextEnabled() === true, '默认启用最小委托上下文')
   const requestId = nextReq()
   const prompt = 'minimal context task'
-  const grant = issueDelegationGrant({ requestId, agentId: 'auth_echo_cli', taskSummary: prompt, ttlMs: 30_000 })
+  const grant = issueCliGrant({ requestId, taskSummary: prompt, ttlMs: 30_000 })
   const res = await delegate(
     {
       agent_id: 'auth_echo_cli',
@@ -345,12 +374,145 @@ function parseArgv(stdout) {
   )
 }
 
+// ── ⑭ 返工轮二：endpoint 签发必填 + 消费空值 fail-closed ─────────────────────
+{
+  // 签发：缺 endpoint 直接抛错
+  let err = null
+  try {
+    issueDelegationGrant({
+      requestId: nextReq(),
+      agentId: 'auth_echo_cli',
+      taskSummary: 'no endpoint',
+      ttlMs: 30_000,
+      toolScope: ['delegate_to_agent'],
+    })
+  } catch (e) { err = e }
+  check(err != null && /endpoint/i.test(err.message), 'issueDelegationGrant 缺 endpoint 直接抛错（签发必填）', err?.message)
+
+  // 签发：endpoint 为空白串同样抛错
+  err = null
+  try {
+    issueDelegationGrant({
+      requestId: nextReq(),
+      agentId: 'auth_echo_cli',
+      taskSummary: 'blank endpoint',
+      ttlMs: 30_000,
+      endpoint: '   ',
+      toolScope: ['delegate_to_agent'],
+    })
+  } catch (e) { err = e }
+  check(err != null && /endpoint/i.test(err.message), 'issueDelegationGrant endpoint 空白串同样抛错', err?.message)
+
+  // 消费：票据绑定 endpoint，但本次执行传入空 endpoint → 拒绝（不再跳过比较）
+  const requestId = nextReq()
+  const grant = issueCliGrant({ requestId, taskSummary: 'endpoint fail-closed' })
+  const missingEp = consumeDelegationGrant({
+    requestId,
+    agentId: 'auth_echo_cli',
+    taskSummary: 'endpoint fail-closed',
+    endpoint: '',
+    tools: ['delegate_to_agent'],
+    grantToken: grant.token,
+  })
+  check(
+    missingEp.ok === false && missingEp.reason === 'endpoint_missing',
+    '消费时空 endpoint 被拒（fail-closed，任一为空即拒绝）',
+    JSON.stringify(missingEp),
+  )
+
+  // 消费：endpoint 不一致 → 拒绝
+  const mismatch = consumeDelegationGrant({
+    requestId,
+    agentId: 'auth_echo_cli',
+    taskSummary: 'endpoint fail-closed',
+    endpoint: 'cli:some_other_target',
+    tools: ['delegate_to_agent'],
+    grantToken: grant.token,
+  })
+  check(
+    mismatch.ok === false && mismatch.reason === 'endpoint_mismatch',
+    'endpoint 不匹配被拒',
+    JSON.stringify(mismatch),
+  )
+
+  // 端到端：执行边界用同一公式（cli:node）→ 委托成功
+  const requestId2 = nextReq()
+  const prompt = 'endpoint wired e2e'
+  const grant2 = issueCliGrant({ requestId: requestId2, taskSummary: prompt })
+  const res = await delegate(
+    { agent_id: 'auth_echo_cli', prompt, grant_token: grant2.token, timeout: 20 },
+    { requestId: requestId2 },
+  )
+  check(res?.ok === true, '端到端：签发与执行边界 endpoint 公式一致（cli:node）委托成功', JSON.stringify(res).slice(0, 200))
+}
+
+// ── ⑮ 返工轮二：toolScope 越界拒绝 ─────────────────────────────────────────
+{
+  const requestId = nextReq()
+  const grant = issueCliGrant({ requestId, taskSummary: 'tool scope ok', toolScope: ['delegate_to_agent'] })
+  const inScope = consumeDelegationGrant({
+    requestId,
+    agentId: 'auth_echo_cli',
+    taskSummary: 'tool scope ok',
+    endpoint: CLI_ENDPOINT,
+    tools: ['delegate_to_agent'],
+    grantToken: grant.token,
+  })
+  check(inScope.ok === true, 'toolScope 内工具放行', JSON.stringify(inScope))
+
+  const requestId2 = nextReq()
+  const grant2 = issueCliGrant({ requestId: requestId2, taskSummary: 'tool scope over', toolScope: ['delegate_to_agent'] })
+  const over = consumeDelegationGrant({
+    requestId: requestId2,
+    agentId: 'auth_echo_cli',
+    taskSummary: 'tool scope over',
+    endpoint: CLI_ENDPOINT,
+    tools: ['delegate_to_agent', 'run_command'],
+    grantToken: grant2.token,
+  })
+  check(
+    over.ok === false && over.reason === 'tool_scope_mismatch',
+    '超出票据 toolScope 的工具被拒（越界拒绝）',
+    JSON.stringify(over),
+  )
+}
+
+// ── ⑯ 返工轮二：空 toolScope = 禁全部工具 + toolScope 签发必填 ───────────────
+{
+  const requestId = nextReq()
+  const grant = issueCliGrant({ requestId, taskSummary: 'empty tool scope', toolScope: [] })
+  const denied = consumeDelegationGrant({
+    requestId,
+    agentId: 'auth_echo_cli',
+    taskSummary: 'empty tool scope',
+    endpoint: CLI_ENDPOINT,
+    tools: ['delegate_to_agent'],
+    grantToken: grant.token,
+  })
+  check(
+    denied.ok === false && denied.reason === 'tool_scope_mismatch',
+    '空 toolScope 禁全部工具（含缺省委托工具）',
+    JSON.stringify(denied),
+  )
+
+  let err = null
+  try {
+    issueDelegationGrant({
+      requestId: nextReq(),
+      agentId: 'auth_echo_cli',
+      taskSummary: 'missing toolScope',
+      endpoint: CLI_ENDPOINT,
+      ttlMs: 30_000,
+    })
+  } catch (e) { err = e }
+  check(err != null && /toolScope/.test(err.message), 'issueDelegationGrant 缺 toolScope 直接抛错（必填，可为空数组）', err?.message)
+}
+
 // ── consumeDelegationGrant 单元：dataScope 子集校验 ──────────────────────────
 {
   const requestId = nextReq()
-  const grant = issueDelegationGrant({
+  const grant = issueCliGrant({
     requestId,
-    agentId: 'auth_echo_cli',
     taskSummary: 'scope task',
     dataScope: ['profile:read'],
     ttlMs: 30_000,
@@ -360,13 +522,13 @@ function parseArgv(stdout) {
     agentId: 'auth_echo_cli',
     taskSummary: 'scope task',
     dataScope: ['profile:read'],
+    endpoint: CLI_ENDPOINT,
     grantToken: grant.token,
   })
   check(okSubset.ok === true, 'dataScope 子集匹配放行', JSON.stringify(okSubset))
 
-  const grant2 = issueDelegationGrant({
+  const grant2 = issueCliGrant({
     requestId: nextReq(),
-    agentId: 'auth_echo_cli',
     taskSummary: 'scope task 2',
     dataScope: ['profile:read'],
     ttlMs: 30_000,
@@ -376,6 +538,7 @@ function parseArgv(stdout) {
     agentId: 'auth_echo_cli',
     taskSummary: 'scope task 2',
     dataScope: ['profile:read', 'genes:export'],
+    endpoint: CLI_ENDPOINT,
     grantToken: grant2.token,
   })
   check(oversized.ok === false && oversized.reason === 'data_scope_mismatch', '超出授权 dataScope 被拒', JSON.stringify(oversized))

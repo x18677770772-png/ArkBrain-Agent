@@ -4,11 +4,15 @@
 // 覆盖：
 //   ① 未登记 server 拒载（空 allowlist = 全部拒绝，日志留痕）
 //   ② allowlist 内 server 可载可连
-//   ③ 裸命令名被拒（无 command allowlist）/ allowlist 内裸命令可载 / 绝对路径可载
+//   ③ 裸命令名被拒（无 command allowlist）/ allowlist 内裸命令可载 / 受信绝对路径可载
+//   ③b 绝对路径必须命中受信 registry（ARKBRAIN_MCP_TRUSTED_PATHS 前缀匹配；空
+//       registry = 全拒；".." 不能绕过；COMMAND_ALLOWLIST 绝对路径条目复用）
 //   ④ 工具输出按不可信数据标记（description + payload.untrusted）
 //   ⑤ 连接超时后无残留连接（mock transport）
 //   ⑥ 工具清单变化使缓存失效（ToolListChanged 通知 → 刷新 + allowlist 重套用）
 //   ⑦ shutdown 后不迟到注册 / 断连退避重连计时被取消
+//   ⑧ P2-1 缺口一：缺省 enforceAllowedTools 即强制；标准落盘配置（不设 enforce
+//       字段）+ 空 allowedTools → 该 server 远端工具全拒（fail-closed + 留痕）
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -55,6 +59,9 @@ function resetWarns() {
 const absoluteNode = process.execPath
 const serverPath = path.join(tmp, 'noop-mcp-server.mjs')
 fs.writeFileSync(serverPath, '// allowlist test noop server\n', 'utf-8')
+// P2-1 缺口二（返工轮二）：绝对路径 command 必须命中受信 registry——
+// 测试全程登记被测 electron/node 的绝对路径；未登记路径的用例临时改/删该变量。
+process.env.ARKBRAIN_MCP_TRUSTED_PATHS = absoluteNode
 
 function writeServerStore(servers) {
   fs.mkdirSync(path.dirname(paths.mcpServersFile), { recursive: true })
@@ -133,7 +140,7 @@ function writeServerStore(servers) {
   check(err != null && /required/.test(err.message), '空 command 被拒', err?.message)
 
   const abs = validateMcpStdioCommand(absoluteNode, 'cmd_srv')
-  check(path.isAbsolute(abs) && abs === absoluteNode, '绝对路径 command 放行', abs)
+  check(path.isAbsolute(abs) && abs === absoluteNode, '受信登记的绝对路径 command 放行', abs)
 
   process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST = 'node'
   const named = validateMcpStdioCommand('node', 'cmd_srv')
@@ -160,6 +167,86 @@ function writeServerStore(servers) {
   const loadedBare = getRuntimeMcpServers()
   check(loadedBare.length === 0, '落盘裸命令名配置在加载时被拒', JSON.stringify(loadedBare))
   check(warnsMatching(/cmd_srv|command/i).length > 0, '裸命令名拒载有日志留痕')
+}
+
+// ── ③b P2-1 缺口二：绝对路径必须命中受信 executable registry ─────────────────
+{
+  process.env.ARKBRAIN_MCP_ALLOWLIST = 'trusted_srv'
+  delete process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST
+
+  // 登记路径（精确命中）可载
+  process.env.ARKBRAIN_MCP_TRUSTED_PATHS = absoluteNode
+  let err = null
+  try { validateMcpStdioCommand(absoluteNode, 'trusted_srv') } catch (e) { err = e }
+  check(err == null, '受信登记的绝对路径通过校验（精确命中）', err?.message)
+
+  // 前缀匹配：登记目录前缀 → 其下绝对路径通过
+  process.env.ARKBRAIN_MCP_TRUSTED_PATHS = tmp
+  const prefixedPath = path.join(tmp, 'bin', 'mcp-x')
+  const prefixed = validateMcpStdioCommand(prefixedPath, 'trusted_srv')
+  check(prefixed === prefixedPath, '受信目录前缀下的绝对路径通过（前缀匹配）', prefixed)
+
+  // ".." 归一化后越出受信前缀 → 拒（防字符串前缀绕过）
+  err = null
+  try {
+    validateMcpStdioCommand(`${tmp}${path.sep}..${path.sep}escape-mcp`, 'trusted_srv')
+  } catch (e) { err = e }
+  check(
+    err != null && /ARKBRAIN_MCP_TRUSTED_PATHS/.test(err.message),
+    'normalize 后越出受信前缀的绝对路径被拒（".." 不可绕过）',
+    err?.message,
+  )
+
+  // 未登记绝对路径被拒（登记项只覆盖 execPath）
+  process.env.ARKBRAIN_MCP_TRUSTED_PATHS = absoluteNode
+  err = null
+  try { validateMcpStdioCommand(path.join(tmp, 'evil-mcp'), 'trusted_srv') } catch (e) { err = e }
+  check(
+    err != null && /ARKBRAIN_MCP_TRUSTED_PATHS/.test(err.message),
+    '未登记的绝对路径被拒（fail-closed）',
+    err?.message,
+  )
+
+  // 空 registry = 拒绝全部绝对路径
+  delete process.env.ARKBRAIN_MCP_TRUSTED_PATHS
+  err = null
+  try { validateMcpStdioCommand(absoluteNode, 'trusted_srv') } catch (e) { err = e }
+  check(
+    err != null && /ARKBRAIN_MCP_TRUSTED_PATHS/.test(err.message),
+    '空受信 registry 下绝对路径同样被拒（fail-closed）',
+    err?.message,
+  )
+
+  // 落盘未登记绝对路径配置 → 加载被拒 + 留痕
+  process.env.ARKBRAIN_MCP_TRUSTED_PATHS = absoluteNode
+  writeServerStore([{
+    id: 'trusted_srv',
+    name: '受信路径',
+    enabled: true,
+    transport: 'stdio',
+    command: path.join(tmp, 'evil-mcp'),
+    args: [],
+    envKeys: [],
+    allowedTools: [],
+    timeoutMs: 10_000,
+  }])
+  resetWarns()
+  const loaded = getRuntimeMcpServers()
+  check(loaded.length === 0, '落盘未登记绝对路径配置在加载时被拒', JSON.stringify(loaded))
+  check(
+    warnsMatching(/ARKBRAIN_MCP_TRUSTED_PATHS/).length > 0,
+    '未登记绝对路径拒载有日志留痕',
+    warnLines.slice(-3).join(' | '),
+  )
+
+  // 复用 allowlist：绝对路径条目放进 ARKBRAIN_MCP_COMMAND_ALLOWLIST 也视为受信
+  delete process.env.ARKBRAIN_MCP_TRUSTED_PATHS
+  process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST = absoluteNode
+  err = null
+  try { validateMcpStdioCommand(absoluteNode, 'trusted_srv') } catch (e) { err = e }
+  check(err == null, 'COMMAND_ALLOWLIST 中的绝对路径条目复用为受信前缀', err?.message)
+  delete process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST
+  process.env.ARKBRAIN_MCP_TRUSTED_PATHS = absoluteNode
 }
 
 // ── ④ 工具输出按不可信数据标记 ──────────────────────────────────────────────
@@ -398,6 +485,99 @@ function writeServerStore(servers) {
     check(warnsMatching(/sneaky_srv|ARKBRAIN_MCP_ALLOWLIST/).length > 0, 'reconcile 拒绝有日志留痕')
     await shutdownMcpClients()
   }
+}
+
+// ── ⑧ P2-1 缺口一：缺省 enforce 即强制；标准落盘配置 + 空 allowedTools 全拒 ──
+{
+  const {
+    reconcileMcpClients,
+    shutdownMcpClients,
+    listMcpTools,
+    __internal: cmInternal,
+  } = await import('./mcp/client-manager.js')
+
+  // 单元断言：enforceAllowedTools 语义反转（未显式 false 一律强制）
+  check(
+    cmInternal.isRemoteToolAllowed({ allowedTools: ['echo'] }, 'echo') === true
+      && cmInternal.isRemoteToolAllowed({ allowedTools: ['echo'] }, 'mutate') === false,
+    '单元：缺省字段下 allowlist 内工具放行、未登记工具拒绝',
+  )
+  check(
+    cmInternal.isRemoteToolAllowed({ allowedTools: [] }, 'echo') === false,
+    '单元：缺省字段 + 空 allowedTools → 拒绝全部远端工具',
+  )
+  check(
+    cmInternal.isRemoteToolAllowed({}, 'echo') === false,
+    '单元：allowedTools 缺失 → 拒绝全部远端工具',
+  )
+  check(
+    cmInternal.isRemoteToolAllowed({ enforceAllowedTools: false, allowedTools: [] }, 'echo') === true,
+    '单元：仅显式 enforceAllowedTools:false 才回到宽松放行',
+  )
+
+  // 端到端：标准落盘配置（不设 enforce 字段）+ 空 allowedTools → 目录零工具
+  process.env.ARKBRAIN_MCP_ALLOWLIST = 'defaultdeny_srv'
+  writeServerStore([{
+    id: 'defaultdeny_srv',
+    name: '缺省默认拒绝',
+    enabled: true,
+    transport: 'stdio',
+    command: absoluteNode,
+    args: [],
+    envKeys: [],
+    allowedTools: [], // 标准落盘：不设 enforceAllowedTools 字段
+    timeoutMs: 10_000,
+  }])
+  resetWarns()
+  const loaded = getRuntimeMcpServers()
+  check(
+    loaded.length === 1 && loaded[0]?.enforceAllowedTools === true,
+    '标准落盘配置规范化后 enforceAllowedTools=true（缺省即强制）',
+    JSON.stringify(loaded.map(s => [s.id, s.enforceAllowedTools])),
+  )
+
+  class DefaultDenyClient {
+    constructor() { this.onerror = null; this.onclose = null }
+    async connect() {}
+    async close() { this.onclose?.() }
+    setNotificationHandler() {}
+    async listTools() {
+      return { tools: [
+        { name: 'echo', description: 'echo', inputSchema: { type: 'object', properties: {} }, annotations: {} },
+        { name: 'mutate', description: 'mutate', inputSchema: { type: 'object', properties: {} }, annotations: {} },
+      ] }
+    }
+    async callTool() { return {} }
+  }
+  class DefaultDenyTransport {
+    constructor() { this.stderr = null }
+    async close() {}
+  }
+  const status = await reconcileMcpClients(loaded, {
+    ClientClass: DefaultDenyClient,
+    TransportClass: DefaultDenyTransport,
+  })
+  const srv = status.servers.find(s => s.id === 'defaultdeny_srv')
+  check(
+    srv?.status === 'connected' && srv?.toolCount === 2,
+    '连接成功且远端清单 2 个工具（工具过滤发生在目录层）',
+    JSON.stringify(srv),
+  )
+  check(
+    srv?.loadedToolCount === 0,
+    '空 allowedTools + 缺省 enforce → 工具目录 0 个（全部拒绝）',
+    `loadedToolCount=${srv?.loadedToolCount}`,
+  )
+  check(
+    listMcpTools().filter(t => t.serverId === 'defaultdeny_srv').length === 0,
+    'listMcpTools 不暴露该 server 任何远端工具',
+  )
+  check(
+    warnsMatching(/refusing ALL/).length > 0,
+    '缺省全拒有日志留痕（fail-closed WARN）',
+    warnLines.slice(-3).join(' | '),
+  )
+  await shutdownMcpClients()
 }
 
 // ── setMcpServersConfig：command 校验在保存时同样生效 ────────────────────────

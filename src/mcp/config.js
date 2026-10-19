@@ -15,8 +15,14 @@ const RESERVED_SERVER_IDS = new Set(['builtin_chrome_devtools', 'builtin_playwri
 //   空列表 = 拒绝全部 user MCP server（fail-closed，与 marketplace 同语义）。
 //   内建 server（builtIn chrome 等）不走该通道。
 // · ARKBRAIN_MCP_COMMAND_ALLOWLIST（逗号分隔裸命令名）：stdio command 必须是
-//   绝对路径，或命中该 allowlist 的裸命令名；其余裸命令名（PATH 上任意可执行
-//   文件）一律拒绝——防止篡改 MCP 配置即可在本机拉起任意进程。
+//   命中该 allowlist 的裸命令名；其余裸命令名（PATH 上任意可执行）一律拒绝——
+//   防止篡改 MCP 配置即可在本机拉起任意进程。
+// · ARKBRAIN_MCP_TRUSTED_PATHS（逗号分隔绝对路径前缀）：绝对路径 command 必须
+//   命中受信前缀（等值或前缀+分隔符边界，比较前 path.normalize 防 ".." 绕过）；
+//   allowlist 中的绝对路径条目同样作为受信前缀复用。**空列表 = 拒绝全部绝对
+//   路径**（fail-closed）——任意绝对路径不再自动放行（P2-1 缺口二，2026-10-19 返工）。
+// · allowedTools 缺失/空数组 = 拒绝该 server 全部远端工具（在 normalize 时显式
+//   落 enforceAllowedTools，client-manager.isRemoteToolAllowed 缺省强制，P2-1 缺口一）。
 export function getMcpServerAllowlist() {
   return new Set(
     String(process.env.ARKBRAIN_MCP_ALLOWLIST || '')
@@ -39,19 +45,55 @@ export function isMcpServerAllowlisted(serverId) {
   return getMcpServerAllowlist().has(String(serverId || '').trim().toLowerCase())
 }
 
-// command 校验：绝对路径直接放行（部署方显式配置的可执行路径）；裸命令名必须
-// 命中 ARKBRAIN_MCP_COMMAND_ALLOWLIST。返回规范化 command 或抛错（fail-closed）。
+// 受信 executable 前缀登记（去尾分隔符 + normalize；跳过非绝对路径条目与根 "/"）。
+export function getMcpTrustedPaths() {
+  const rawEntries = [
+    ...String(process.env.ARKBRAIN_MCP_TRUSTED_PATHS || '').split(','),
+    // 复用 command allowlist：其中的绝对路径条目同样视为受信前缀
+    ...String(process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST || '').split(','),
+  ]
+  const out = new Set()
+  for (const entry of rawEntries) {
+    const trimmed = String(entry || '').trim()
+    if (!trimmed || !path.isAbsolute(trimmed)) continue
+    const normalized = path.normalize(trimmed.replace(/[\\/]+$/, ''))
+    if (normalized && normalized !== path.sep) out.add(normalized)
+  }
+  return out
+}
+
+function isTrustedExecutablePath(absPath) {
+  for (const prefix of getMcpTrustedPaths()) {
+    if (absPath === prefix) return true
+    const withSep = prefix.endsWith(path.sep) ? prefix : prefix + path.sep
+    if (absPath.startsWith(withSep)) return true
+  }
+  return false
+}
+
+// command 校验：绝对路径必须命中受信 registry（ARKBRAIN_MCP_TRUSTED_PATHS /
+// command allowlist 中的绝对路径条目，前缀匹配）；裸命令名必须命中
+// ARKBRAIN_MCP_COMMAND_ALLOWLIST。返回规范化 command 或抛错（fail-closed）。
 export function validateMcpStdioCommand(command, serverId) {
   const raw = String(command || '').trim()
   if (!raw) throw new Error(`command is required for MCP server "${serverId}"`)
   if (raw.length > 4096) throw new Error(`command is too long for MCP server "${serverId}"`)
-  if (path.isAbsolute(raw)) return raw
+  if (path.isAbsolute(raw)) {
+    // normalize 后再比前缀，防止 "/受信前缀/../恶意路径" 绕过登记
+    const normalized = path.normalize(raw)
+    if (!isTrustedExecutablePath(normalized)) {
+      throw new Error(
+        `MCP server "${serverId}" command "${raw}" rejected: absolute paths must match a trusted prefix in ARKBRAIN_MCP_TRUSTED_PATHS (or an absolute-path entry in ARKBRAIN_MCP_COMMAND_ALLOWLIST); an empty trusted registry rejects all absolute paths`,
+      )
+    }
+    return normalized
+  }
   const names = getMcpCommandAllowlist()
   const lowered = raw.toLowerCase()
   const base = lowered.replace(/\.(exe|com|cmd|bat)$/i, '')
   if (names.has(lowered) || names.has(base)) return raw
   throw new Error(
-    `MCP server "${serverId}" command "${raw}" rejected: bare command names must be listed in ARKBRAIN_MCP_COMMAND_ALLOWLIST (absolute paths are always accepted)`,
+    `MCP server "${serverId}" command "${raw}" rejected: bare command names must be listed in ARKBRAIN_MCP_COMMAND_ALLOWLIST, or use an absolute path registered in ARKBRAIN_MCP_TRUSTED_PATHS`,
   )
 }
 
@@ -104,7 +146,7 @@ function normalizeStoredServer(raw = {}) {
   }
   const transport = String(raw.transport || 'stdio').trim().toLowerCase()
   if (transport !== 'stdio') throw new Error(`MCP MVP only supports stdio transport (server "${id}")`)
-  // P2-1：command 必须为绝对路径或 ARKBRAIN_MCP_COMMAND_ALLOWLIST 内裸命令名
+  // P2-1：command 必须命中受信 registry（绝对路径前缀 / COMMAND_ALLOWLIST 裸命令名）
   const command = validateMcpStdioCommand(raw.command, id)
   const cwd = String(raw.cwd || '').trim()
   if (cwd.length > 4096) throw new Error(`cwd is too long for MCP server "${id}"`)
@@ -126,6 +168,10 @@ function normalizeStoredServer(raw = {}) {
     cwd,
     envKeys: [...new Set(envKeys)],
     allowedTools: [...new Set(normalizeStringArray(raw.allowedTools, 'allowedTools'))],
+    // P2-1 缺口一（返工轮二）：缺省即强制逐工具 allowlist——仅显式 false 关闭。
+    // allowedTools 缺失/空数组在该语义下 = 拒绝该 server 全部远端工具（fail-closed），
+    // 与 client-manager.isRemoteToolAllowed 的缺省行为保持一致。
+    enforceAllowedTools: raw.enforceAllowedTools === false ? false : true,
     allowAutonomousReadOnly: raw.allowAutonomousReadOnly === true,
     timeoutMs,
   }
@@ -244,6 +290,7 @@ export const __internal = {
   secretRef,
   getMcpServerAllowlist,
   getMcpCommandAllowlist,
+  getMcpTrustedPaths,
   isMcpServerAllowlisted,
   validateMcpStdioCommand,
 }

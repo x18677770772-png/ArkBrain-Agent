@@ -195,6 +195,18 @@ function rebuildToolCatalog() {
       && !(connection.config.builtIn === true && connection.remoteTools?.length > 0)
     ) continue
     if (connection.config.catalogVisible === false) continue
+    // P2-1 缺口一留痕：user server 未登记任何工具（且未显式 opt-out）时整机全拒，
+    // 每次目录重建打一条 WARN，避免"连接成功但零工具"看起来像静默故障。
+    if (
+      connection.config.builtIn !== true
+      && connection.config.enforceAllowedTools !== false
+      && !(connection.config.allowedTools?.length)
+      && (connection.remoteTools?.length || 0) > 0
+    ) {
+      console.warn(
+        `[mcp:${connection.config.id}] allowedTools is missing/empty and enforceAllowedTools is not explicitly false; refusing ALL ${connection.remoteTools.length} remote tools for this server (fail-closed)`,
+      )
+    }
     for (const tool of connection.remoteTools || []) {
       if (!isRemoteToolAllowed(connection.config, tool.name)) continue
       const alias = connection.config.exposeRemoteNames === true
@@ -225,12 +237,16 @@ function isRemoteToolAllowed(server, remoteName) {
       && Array.isArray(server.allowedTools)
       && server.allowedTools.includes(remoteName)
   }
-  if (server?.enforceAllowedTools === true) {
-    return Array.isArray(server.allowedTools) && server.allowedTools.includes(remoteName)
+  // P2-1 缺口一（返工轮二）：语义反转——enforceAllowedTools 未显式设为 false 时
+  // 一律强制逐工具 allowlist；allowedTools 缺失或空数组 = 拒绝该 server 全部远端
+  // 工具（fail-closed）。只有显式 enforceAllowedTools:false 才回到旧宽松语义
+  // （空列表 = 全放行），作为部署方有意识的 opt-out。
+  if (server?.enforceAllowedTools === false) {
+    return !Array.isArray(server?.allowedTools)
+      || server.allowedTools.length === 0
+      || server.allowedTools.includes(remoteName)
   }
-  return !Array.isArray(server?.allowedTools)
-    || server.allowedTools.length === 0
-    || server.allowedTools.includes(remoteName)
+  return Array.isArray(server?.allowedTools) && server.allowedTools.includes(remoteName)
 }
 
 async function listAllTools(client, timeoutMs) {
@@ -381,12 +397,18 @@ async function connectServer(server, { ClientClass = Client, TransportClass = St
   } catch (err) {
     connection.error = err?.message || String(err)
     connection.updatedAt = new Date().toISOString()
-    connection.intentionalClose = true
+    // P2-3/返工轮二修5：connect 失败 ≠ 主动关闭——不标 intentionalClose，
+    // 否则退避重连链在第一次失败后即断（永远凑不满 MAX_RECONNECT_ATTEMPTS 次）。
+    // 超时分支在上方置过 true，这里一并复位，使超时同样进入有界退避重试。
+    connection.intentionalClose = false
     try { await connection.client?.close() } catch {}
     try { await connection.transport?.close?.() } catch {}
     connection.status = 'error'
     rebuildToolCatalog()
     console.warn(`[mcp:${server.id}] connection failed: ${connection.error}`)
+    // 仅当本连接仍是当前注册连接（未被配置替换/shutdown 摘除）时安排有界退避重连；
+    // scheduleReconnect 自带 intentionalClose/shuttingDown/重复 timer/5 次上限守卫。
+    if (connections.get(server.id) === connection) scheduleReconnect(connection)
   }
   return connection
 }

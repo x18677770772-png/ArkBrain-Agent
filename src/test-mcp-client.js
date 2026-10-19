@@ -11,7 +11,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arkbrain-mcp-'))
 process.env.ARKBRAIN_USER_DIR = tmp
 // P2-1：user MCP server 默认拒绝加载，测试显式登记 test_server
 process.env.ARKBRAIN_MCP_ALLOWLIST = 'test_server'
-// command 使用 process.execPath（绝对路径），无需 command allowlist
+// P2-1 缺口二（返工轮二）：绝对路径 command 必须命中受信 registry——
+// 显式登记本进程 electron/node 的绝对路径（空 registry = 拒绝全部绝对路径）。
+process.env.ARKBRAIN_MCP_TRUSTED_PATHS = process.execPath
+// P2-1 缺口一（返工轮二）：allowedTools 缺失/空 = 该 server 工具全拒——
+// e2e 目标是验证两个远端工具全链路，故显式登记 echo/mutate。
 
 let failed = 0
 function assert(condition, label, detail = '') {
@@ -52,7 +56,7 @@ try {
     command: process.execPath,
     args: [serverPath],
     env: { MCP_TEST_SECRET: 'mcp-secret-value' },
-    allowedTools: [],
+    allowedTools: ['echo', 'mutate'],
     allowAutonomousReadOnly: false,
     timeoutMs: 10_000,
   }
