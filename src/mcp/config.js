@@ -9,6 +9,52 @@ const SERVER_ID_RE = /^[a-z][a-z0-9_-]{0,39}$/
 const ENV_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/
 const RESERVED_SERVER_IDS = new Set(['builtin_chrome_devtools', 'builtin_playwright', 'builtin_playwright_reader'])
 
+// ─── P2-1 止血：MCP server / command 默认拒绝（.ai/REVIEW-codex-20261017.md P2-1）──
+// · ARKBRAIN_MCP_ALLOWLIST（逗号分隔 server id）：未登记的 user MCP server 在
+//   运行时（getRuntimeMcpServers / reconcile）一律拒绝加载并 console.warn 留痕。
+//   空列表 = 拒绝全部 user MCP server（fail-closed，与 marketplace 同语义）。
+//   内建 server（builtIn chrome 等）不走该通道。
+// · ARKBRAIN_MCP_COMMAND_ALLOWLIST（逗号分隔裸命令名）：stdio command 必须是
+//   绝对路径，或命中该 allowlist 的裸命令名；其余裸命令名（PATH 上任意可执行
+//   文件）一律拒绝——防止篡改 MCP 配置即可在本机拉起任意进程。
+export function getMcpServerAllowlist() {
+  return new Set(
+    String(process.env.ARKBRAIN_MCP_ALLOWLIST || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+export function getMcpCommandAllowlist() {
+  return new Set(
+    String(process.env.ARKBRAIN_MCP_COMMAND_ALLOWLIST || '')
+      .split(',')
+      .map(s => s.trim().toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+export function isMcpServerAllowlisted(serverId) {
+  return getMcpServerAllowlist().has(String(serverId || '').trim().toLowerCase())
+}
+
+// command 校验：绝对路径直接放行（部署方显式配置的可执行路径）；裸命令名必须
+// 命中 ARKBRAIN_MCP_COMMAND_ALLOWLIST。返回规范化 command 或抛错（fail-closed）。
+export function validateMcpStdioCommand(command, serverId) {
+  const raw = String(command || '').trim()
+  if (!raw) throw new Error(`command is required for MCP server "${serverId}"`)
+  if (raw.length > 4096) throw new Error(`command is too long for MCP server "${serverId}"`)
+  if (path.isAbsolute(raw)) return raw
+  const names = getMcpCommandAllowlist()
+  const lowered = raw.toLowerCase()
+  const base = lowered.replace(/\.(exe|com|cmd|bat)$/i, '')
+  if (names.has(lowered) || names.has(base)) return raw
+  throw new Error(
+    `MCP server "${serverId}" command "${raw}" rejected: bare command names must be listed in ARKBRAIN_MCP_COMMAND_ALLOWLIST (absolute paths are always accepted)`,
+  )
+}
+
 function readStore() {
   try {
     const parsed = JSON.parse(fs.readFileSync(paths.mcpServersFile, 'utf-8'))
@@ -58,9 +104,8 @@ function normalizeStoredServer(raw = {}) {
   }
   const transport = String(raw.transport || 'stdio').trim().toLowerCase()
   if (transport !== 'stdio') throw new Error(`MCP MVP only supports stdio transport (server "${id}")`)
-  const command = String(raw.command || '').trim()
-  if (!command) throw new Error(`command is required for MCP server "${id}"`)
-  if (command.length > 4096) throw new Error(`command is too long for MCP server "${id}"`)
+  // P2-1：command 必须为绝对路径或 ARKBRAIN_MCP_COMMAND_ALLOWLIST 内裸命令名
+  const command = validateMcpStdioCommand(raw.command, id)
   const cwd = String(raw.cwd || '').trim()
   if (cwd.length > 4096) throw new Error(`cwd is too long for MCP server "${id}"`)
   const timeoutMs = Number(raw.timeoutMs ?? 60_000)
@@ -103,23 +148,35 @@ function publicServer(server) {
 export function getMcpServersConfig() {
   const servers = []
   for (const raw of readStore().servers) {
-    try { servers.push(publicServer(normalizeStoredServer(raw))) } catch {}
+    try { servers.push(publicServer(normalizeStoredServer(raw))) } catch (err) {
+      console.warn(`[mcp] config for server "${raw?.id || '?'}" rejected: ${err?.message || err}`)
+    }
   }
   return { version: STORE_VERSION, servers }
 }
 
 export function getRuntimeMcpServers() {
   const servers = []
+  const allowlist = getMcpServerAllowlist()
   for (const raw of readStore().servers) {
     try {
       const server = normalizeStoredServer(raw)
+      // P2-1：未登记 server 默认拒绝加载（空 allowlist = 全部拒绝，fail-closed）
+      if (!allowlist.has(server.id)) {
+        console.warn(
+          `[mcp] server "${server.id}" is not in ARKBRAIN_MCP_ALLOWLIST; refusing to load (add its id to the allowlist to enable it)`,
+        )
+        continue
+      }
       const env = {}
       for (const name of server.envKeys) {
         const value = getSecret(secretRef(server.id, name))
         if (value) env[name] = value
       }
       servers.push({ ...server, env })
-    } catch {}
+    } catch (err) {
+      console.warn(`[mcp] server "${raw?.id || '?'}" rejected at load: ${err?.message || err}`)
+    }
   }
   return servers
 }
@@ -185,4 +242,8 @@ export const __internal = {
   RESERVED_SERVER_IDS,
   normalizeStoredServer,
   secretRef,
+  getMcpServerAllowlist,
+  getMcpCommandAllowlist,
+  isMcpServerAllowlisted,
+  validateMcpStdioCommand,
 }

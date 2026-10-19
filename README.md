@@ -267,6 +267,28 @@ npm run publish
 - 文件与工具能力经过执行器统一路由，部分危险操作会进入确认或策略流程。
 - Electron 桌面端启用上下文隔离，前端通过预加载桥接访问必要能力。
 
+### execSandbox=false 的后果（P2-5 明示，默认即此值）
+
+设置中的「启用执行沙箱」（`security.execSandbox`）**默认关闭**。关闭时：
+
+- `run_command` 的工作目录不再锁定在 `sandbox/`，命令可以访问系统任意路径（含绝对路径、`..`、`~`）；
+- 危险命令启发式（`rm -rf`、`dd of=`、`mkfs`、`shutdisk`/`shutdown`、`git reset --hard`、PowerShell `Invoke-Expression` 等）**全部跳过，不再拦截**；
+- `blockedTools`、autonomous 授权等调用策略仍然生效，但它们**不构成命令内容安全，也不是 OS 级沙箱**——最终命令仍以当前用户权限由 shell 解释执行。
+
+运行时会在进程启动时打一次显著 WARN，并在每次危险命令评估时再打 WARN 列明被跳过的防护项（`[security][execSandbox=false]`）。生产部署或处理不可信内容时，建议在设置中开启执行沙箱，并配合独立低权限账户 / 容器做 OS 级隔离（完整方案见 `.ai/DECISIONS.md` D-008）。
+
+### MCP server / command 默认拒绝（P2-1）
+
+User MCP server 运行时加载与 stdio command 均为 fail-closed：
+
+- `ARKBRAIN_MCP_ALLOWLIST`（逗号分隔 server id）：未登记的 server 拒绝加载并留日志；**空列表 = 拒绝全部 user MCP**。内建 Chrome DevTools server 不走该通道。
+- `ARKBRAIN_MCP_COMMAND_ALLOWLIST`（逗号分隔裸命令名）：`command` 必须是**绝对路径**，或命中该 allowlist 的裸命令名；其余裸命令名一律拒绝（防篡改配置拉起任意进程）。
+- MCP 工具返回内容一律标记 `untrusted: true`（不可信外部数据），不得作为授权/策略依据。
+
+### 子 Agent 逐次授权绑定（P2-4）
+
+`delegate_to_agent` 在全局 `agent_delegation_allowed` 之外，还要求**一次性授权票据**（`request_id + agent_id + 任务摘要哈希 + 过期时间`，由可信 UI/runtime 在用户确认后颁发）。缺失 / 过期 / 不匹配 / 重放一律拒绝；prompt 中伪造"用户已同意"无效。HTTP Agent endpoint 走 `ARKBRAIN_AGENT_HTTP_ALLOWLIST` 白名单（空列表 = 拒绝全部 HTTP 委托）。默认委托上下文最小化（只传任务 prompt，不拼接可选 context）。
+
 ### 公网预览白名单（ARKBRAIN_EXTRA_ALLOWED_ORIGINS）
 
 给 cloudflared 等反代/隧道做临时预览时，用该环境变量放行来源（逗号分隔）：

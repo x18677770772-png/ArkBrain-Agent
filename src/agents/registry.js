@@ -1,4 +1,6 @@
+import crypto from 'crypto'
 import { getDB, getConfig, setConfig } from '../db.js'
+import { config } from '../config.js'
 import { detectAgents } from './detector.js'
 
 const CONFIG_KEY_ASKED = 'agent_delegation_asked'
@@ -118,6 +120,155 @@ export function grantDelegation() {
 
 export function revokeDelegation() {
   setConfig(CONFIG_KEY_ALLOWED, 'false')
+}
+
+// ── P2-4：逐次授权绑定（.ai/REVIEW-codex-20261017.md P2-4）────────────────────
+// 全局 agent_delegation_allowed 只是前置闸门（一次性用户意愿），不能代替本次
+// 委托的授权票据。可信 UI/runtime 在用户确认后调用 issueDelegationGrant 颁发
+// 一次性票据，绑定 request_id + agent_id + 任务摘要哈希 + 数据范围 + endpoint
+// + 过期时间；executor 在执行边界 consumeDelegationGrant 核验并消费——缺失 /
+// 过期 / 不匹配 / 重放一律拒绝。模型文字（prompt 中伪造"用户已同意"）与
+// grant_agent_delegation 工具参数都不能代替可信层颍发。
+const delegationGrants = new Map()
+const DEFAULT_GRANT_TTL_MS = 5 * 60_000
+const MAX_GRANT_TTL_MS = 30 * 60_000
+
+export function hashDelegationTask(taskSummary) {
+  return crypto.createHash('sha256').update(String(taskSummary || '')).digest('hex')
+}
+
+function pruneDelegationGrants(now = Date.now()) {
+  for (const [token, grant] of delegationGrants) {
+    if (grant.consumed || now > grant.expiresAt) delegationGrants.delete(token)
+  }
+}
+
+// 可信 UI/runtime 专用：模型不可调用本函数（无对应工具入口）。
+export function issueDelegationGrant({
+  requestId,
+  agentId,
+  taskSummary,
+  dataScope = [],
+  endpoint = '',
+  ttlMs = DEFAULT_GRANT_TTL_MS,
+} = {}) {
+  const rid = String(requestId || '').trim()
+  const aid = String(agentId || '').trim()
+  if (!rid) throw new Error('issueDelegationGrant requires requestId')
+  if (!aid) throw new Error('issueDelegationGrant requires agentId')
+  const ttl = Math.min(Math.max(Number(ttlMs) || DEFAULT_GRANT_TTL_MS, 1_000), MAX_GRANT_TTL_MS)
+  const token = crypto.randomBytes(16).toString('hex')
+  const grant = {
+    token,
+    requestId: rid,
+    agentId: aid,
+    taskDigest: hashDelegationTask(taskSummary),
+    dataScope: (Array.isArray(dataScope) ? dataScope : []).map(item => String(item)),
+    endpoint: String(endpoint || '').replace(/\/$/, ''),
+    issuedAt: Date.now(),
+    expiresAt: Date.now() + ttl,
+    consumed: false,
+  }
+  pruneDelegationGrants()
+  delegationGrants.set(token, grant)
+  return {
+    token: grant.token,
+    requestId: grant.requestId,
+    agentId: grant.agentId,
+    taskDigest: grant.taskDigest,
+    dataScope: [...grant.dataScope],
+    endpoint: grant.endpoint,
+    expiresAt: grant.expiresAt,
+  }
+}
+
+// 执行边界消费：任一字段不匹配即拒绝（不部分放行），消费后不可重放。
+export function consumeDelegationGrant({
+  requestId,
+  agentId,
+  taskSummary,
+  dataScope = [],
+  endpoint = '',
+  grantToken,
+} = {}) {
+  const token = String(grantToken || '').trim()
+  if (!token || !delegationGrants.has(token)) {
+    // 顺带清理其它过期票据；本 token 未知 → missing
+    pruneDelegationGrants()
+    return { ok: false, reason: 'missing_or_unknown_grant' }
+  }
+  const grant = delegationGrants.get(token)
+  if (grant.consumed) {
+    delegationGrants.delete(token)
+    return { ok: false, reason: 'grant_already_consumed' }
+  }
+  if (Date.now() > grant.expiresAt) {
+    delegationGrants.delete(token)
+    return { ok: false, reason: 'grant_expired' }
+  }
+  if (grant.requestId !== String(requestId || '').trim()) {
+    return { ok: false, reason: 'request_id_mismatch' }
+  }
+  if (grant.agentId !== String(agentId || '').trim()) {
+    return { ok: false, reason: 'agent_id_mismatch' }
+  }
+  if (grant.taskDigest !== hashDelegationTask(taskSummary)) {
+    return { ok: false, reason: 'task_digest_mismatch' }
+  }
+  const normalizedEndpoint = String(endpoint || '').replace(/\/$/, '')
+  if (grant.endpoint && normalizedEndpoint && grant.endpoint !== normalizedEndpoint) {
+    return { ok: false, reason: 'endpoint_mismatch' }
+  }
+  const grantedScope = new Set(grant.dataScope)
+  for (const scope of (Array.isArray(dataScope) ? dataScope : [])) {
+    if (!grantedScope.has(String(scope))) {
+      return { ok: false, reason: 'data_scope_mismatch' }
+    }
+  }
+  grant.consumed = true
+  delegationGrants.delete(token)
+  return { ok: true, grant }
+}
+
+export function revokeDelegationGrants(agentId = null) {
+  if (!agentId) {
+    delegationGrants.clear()
+    return
+  }
+  for (const [token, grant] of delegationGrants) {
+    if (grant.agentId === String(agentId)) delegationGrants.delete(token)
+  }
+}
+
+// ── P2-4：HTTP Agent endpoint 白名单（配置驱动，空列表 = 拒绝全部）────────────
+export function getHttpAgentEndpointAllowlist() {
+  const fromEnv = String(process.env.ARKBRAIN_AGENT_HTTP_ALLOWLIST || '')
+    .split(',')
+    .map(item => item.trim().replace(/\/$/, ''))
+    .filter(Boolean)
+  const fromConfig = Array.isArray(config.agents?.httpEndpointAllowlist)
+    ? config.agents.httpEndpointAllowlist.map(item => String(item).trim().replace(/\/$/, '')).filter(Boolean)
+    : []
+  return [...new Set([...fromEnv, ...fromConfig])]
+}
+
+export function isHttpAgentEndpointAllowed(endpoint) {
+  const raw = String(endpoint || '').trim().replace(/\/$/, '')
+  if (!raw) return false
+  const allowlist = getHttpAgentEndpointAllowlist()
+  if (!allowlist.length) return false
+  return allowlist.some((entry) => {
+    if (raw === entry) return true
+    if (entry.endsWith('*')) return raw.startsWith(entry.slice(0, -1))
+    return raw.startsWith(`${entry}/`)
+  })
+}
+
+// P2-4：委托上下文最小化开关——默认只传任务 prompt，不拼接可选 agentContext。
+export function isMinimalDelegationContextEnabled() {
+  const flag = config.agents?.minimalDelegationContext
+  if (typeof flag === 'boolean') return flag
+  return String(process.env.ARKBRAIN_AGENT_MINIMAL_CONTEXT || '').toLowerCase() !== 'false'
 }
 
 // ── 启动入口：探测 + 落盘 ──────────────────────────────────────────────────

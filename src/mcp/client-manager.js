@@ -8,7 +8,7 @@ import { config } from '../config.js'
 import { persistChatMediaBuffer } from '../chat-media.js'
 import { createMergedAbortSignal } from '../capabilities/abort-utils.js'
 import { assertWebUrlAllowed } from '../capabilities/tools/web/url-policy.js'
-import { getRuntimeMcpServers } from './config.js'
+import { getRuntimeMcpServers, isMcpServerAllowlisted, validateMcpStdioCommand } from './config.js'
 import {
   BUILTIN_BROWSER_ALLOWED_TOOLS,
   BUILTIN_CHROME_DEVTOOLS_ID,
@@ -60,6 +60,68 @@ const toolsByAlias = new Map()
 const pendingConnections = new Map()
 let shuttingDown = false
 let builtInChromeQueue = Promise.resolve()
+
+// ─── P2-3：连接生命周期（.ai/REVIEW-codex-20261017.md P2-3）──────────────────
+// · 连接超时：Promise.race 到点后显式 close transport/client，不留残留子进程；
+// · generation/token：配置替换或 shutdown 后，迟到的 connect 结果不再注册；
+// · 重连退避：非主动断连按有界指数退避重连（内置 chrome 走原生桥接，不走此路径）；
+// · 进程退出回收：process 'exit' 上 best-effort 同步关闭 transport 子进程；
+// · 工具清单变化：refreshConnectionTools 指纹对比后使 toolsByAlias 缓存失效。
+const MAX_RECONNECT_ATTEMPTS = 5
+const RECONNECT_BASE_DELAY_MS = 1_000
+const RECONNECT_MAX_DELAY_MS = 30_000
+const reconnectTimers = new Map()
+const reconnectAttempts = new Map()
+let lastReconcileDeps = {}
+let exitReclaimInstalled = false
+let connectionGeneration = 0
+
+function cancelReconnectTimer(serverId) {
+  const timer = reconnectTimers.get(serverId)
+  if (timer) {
+    clearTimeout(timer)
+    reconnectTimers.delete(serverId)
+  }
+}
+
+function scheduleReconnect(connection) {
+  if (shuttingDown || connection?.intentionalClose) return
+  const server = connection?.config
+  if (!server?.id || server.builtIn === true) return
+  if (reconnectTimers.has(server.id)) return
+  const attempt = (reconnectAttempts.get(server.id) || 0) + 1
+  if (attempt > MAX_RECONNECT_ATTEMPTS) {
+    console.warn(`[mcp:${server.id}] reconnect abandoned after ${MAX_RECONNECT_ATTEMPTS} attempts`)
+    reconnectAttempts.delete(server.id)
+    return
+  }
+  const delay = Math.min(RECONNECT_BASE_DELAY_MS * (2 ** (attempt - 1)), RECONNECT_MAX_DELAY_MS)
+  console.warn(`[mcp:${server.id}] disconnected unexpectedly; reconnect attempt ${attempt}/${MAX_RECONNECT_ATTEMPTS} in ${delay}ms`)
+  const timer = setTimeout(async () => {
+    reconnectTimers.delete(server.id)
+    if (shuttingDown) return
+    const current = connections.get(server.id)
+    if (current?.status === 'connected') return
+    await connectServerOnce({ ...server }, lastReconcileDeps)
+  }, delay)
+  timer.unref?.()
+  reconnectTimers.set(server.id, timer)
+}
+
+function installExitReclaim() {
+  if (exitReclaimInstalled) return
+  exitReclaimInstalled = true
+  // 'exit' 上只能做同步 best-effort：StdioClientTransport.close 会 kill 子进程。
+  process.once('exit', () => {
+    try {
+      for (const connection of connections.values()) {
+        try { connection.intentionalClose = true } catch {}
+        try { connection.transport?.close?.() } catch {}
+        try { connection.client?.close?.() } catch {}
+      }
+    } catch {}
+  })
+}
 
 async function callToolWithScopedSignal(client, request, { timeout, signal } = {}) {
   // The MCP SDK may retain an abort listener until its complete timeout path
@@ -191,10 +253,15 @@ async function closeConnection(connection) {
 
 async function refreshConnectionTools(connection) {
   if (!connection || connection.status !== 'connected') return
+  const before = (connection.remoteTools || []).map(tool => String(tool?.name || '')).sort().join('|')
   try {
     connection.remoteTools = await listAllTools(connection.client, connection.config.timeoutMs)
     connection.error = ''
     connection.updatedAt = new Date().toISOString()
+    const after = (connection.remoteTools || []).map(tool => String(tool?.name || '')).sort().join('|')
+    if (before !== after) {
+      console.warn(`[mcp:${connection.config.id}] tool list changed; invalidating catalog cache (re-applying allowlist)`)
+    }
     rebuildToolCatalog()
   } catch (err) {
     connection.error = err?.message || String(err)
@@ -204,6 +271,7 @@ async function refreshConnectionTools(connection) {
 }
 
 async function connectServer(server, { ClientClass = Client, TransportClass = StdioClientTransport } = {}) {
+  const generation = ++connectionGeneration
   const connection = {
     config: server,
     client: null,
@@ -214,8 +282,21 @@ async function connectServer(server, { ClientClass = Client, TransportClass = St
     intentionalClose: false,
     callQueue: Promise.resolve(),
     updatedAt: new Date().toISOString(),
+    generation,
   }
   connections.set(server.id, connection)
+
+  // P2-1：连接前再校验一次 command（防御纵深——即使配置被绕过 normalize 直塞）
+  try {
+    if (server.builtIn !== true) validateMcpStdioCommand(server.command, server.id)
+  } catch (err) {
+    connection.error = err?.message || String(err)
+    connection.status = 'error'
+    connection.intentionalClose = true
+    rebuildToolCatalog()
+    console.warn(`[mcp:${server.id}] connection refused: ${connection.error}`)
+    return connection
+  }
 
   try {
     const client = new ClientClass({ name: 'arkbrain', version: '2.1.0' })
@@ -223,7 +304,15 @@ async function connectServer(server, { ClientClass = Client, TransportClass = St
       command: server.command,
       args: server.args,
       cwd: server.cwd || undefined,
-      env: server.env,
+      env: {
+        // Electron 以 run-as-node 启动时，若 MCP command 指向 electron 二进制
+        // （如 process.execPath），子进程必须显式带上 ELECTRON_RUN_AS_NODE
+        // ——SDK getDefaultEnvironment 不继承它，否则子进程拉起 GUI 并立即退出。
+        ...(process.env.ELECTRON_RUN_AS_NODE
+          ? { ELECTRON_RUN_AS_NODE: process.env.ELECTRON_RUN_AS_NODE }
+          : {}),
+        ...(server.env || {}),
+      },
       stderr: 'pipe',
     })
     connection.client = client
@@ -243,34 +332,58 @@ async function connectServer(server, { ClientClass = Client, TransportClass = St
         connection.error ||= 'MCP server connection closed'
       }
       rebuildToolCatalog()
+      // P2-3：非主动断连 → 有界退避重连（内置 chrome 走原生 ensure 路径）
+      if (!connection.intentionalClose && !shuttingDown && connections.get(server.id) === connection) {
+        scheduleReconnect(connection)
+      }
     }
     client.setNotificationHandler(ToolListChangedNotificationSchema, async () => {
       await refreshConnectionTools(connection)
     })
+    const connectTimeoutMs = Math.min(server.timeoutMs, 30_000)
     let connectTimer
+    let connectTimedOut = false
     try {
       await Promise.race([
         client.connect(transport),
         new Promise((_, reject) => {
-          connectTimer = setTimeout(
-            () => reject(new Error(`MCP connection timed out after ${Math.min(server.timeoutMs, 30_000)}ms`)),
-            Math.min(server.timeoutMs, 30_000),
-          )
+          connectTimer = setTimeout(() => {
+            connectTimedOut = true
+            reject(new Error(`MCP connection timed out after ${connectTimeoutMs}ms`))
+          }, connectTimeoutMs)
         }),
       ])
     } finally {
       clearTimeout(connectTimer)
     }
+    // P2-3：超时后显式关闭底层 transport/client，确保 stdio 子进程被回收
+    if (connectTimedOut) {
+      connection.intentionalClose = true
+      try { await client.close() } catch {}
+      try { await transport.close?.() } catch {}
+      throw new Error(`MCP connection timed out after ${connectTimeoutMs}ms`)
+    }
+    // P2-3：generation 检查——配置替换 / shutdown 后迟到的连接不得注册
+    if (connections.get(server.id) !== connection) {
+      connection.intentionalClose = true
+      try { await client.close() } catch {}
+      try { await transport.close?.() } catch {}
+      console.warn(`[mcp:${server.id}] stale connection discarded (config replaced or shutdown)`)
+      return connection
+    }
     connection.status = 'connected'
     connection.remoteTools = await listAllTools(client, server.timeoutMs)
     connection.updatedAt = new Date().toISOString()
     rebuildToolCatalog()
+    reconnectAttempts.delete(server.id)
+    cancelReconnectTimer(server.id)
     console.log(`[mcp:${server.id}] connected (${connection.remoteTools.length} tools)`)
   } catch (err) {
     connection.error = err?.message || String(err)
     connection.updatedAt = new Date().toISOString()
     connection.intentionalClose = true
     try { await connection.client?.close() } catch {}
+    try { await connection.transport?.close?.() } catch {}
     connection.status = 'error'
     rebuildToolCatalog()
     console.warn(`[mcp:${server.id}] connection failed: ${connection.error}`)
@@ -299,8 +412,23 @@ async function connectServerOnce(server, deps = {}) {
 
 export async function reconcileMcpClients(servers = getRuntimeMcpServers(), deps = {}) {
   shuttingDown = false
+  lastReconcileDeps = deps
+  installExitReclaim()
   const allServers = desiredMcpServers(servers, deps)
-  const desired = new Map(allServers.filter(server => server.enabled).map(server => [server.id, server]))
+  // P2-1：即使调用方显式传入 servers 数组，user server 也必须在 allowlist 内
+  const desired = new Map(
+    allServers
+      .filter((server) => {
+        if (!server.enabled) return false
+        if (server.builtIn === true) return true
+        if (isMcpServerAllowlisted(server.id)) return true
+        console.warn(
+          `[mcp] server "${server.id}" is not in ARKBRAIN_MCP_ALLOWLIST; refusing to load (add its id to the allowlist to enable it)`,
+        )
+        return false
+      })
+      .map(server => [server.id, server]),
+  )
   const closing = []
   for (const [id, connection] of connections) {
     const next = desired.get(id)
@@ -308,6 +436,8 @@ export async function reconcileMcpClients(servers = getRuntimeMcpServers(), deps
     const nextHash = next ? JSON.stringify(next) : ''
     if (!next || currentHash !== nextHash || connection.status !== 'connected') {
       connections.delete(id)
+      cancelReconnectTimer(id)
+      connection.intentionalClose = true
       closing.push(closeConnection(connection))
     } else {
       desired.delete(id)
@@ -325,6 +455,9 @@ export async function startMcpClients() {
 
 export async function shutdownMcpClients() {
   shuttingDown = true
+  for (const timer of reconnectTimers.values()) clearTimeout(timer)
+  reconnectTimers.clear()
+  reconnectAttempts.clear()
   const active = [...connections.values()]
   connections.clear()
   pendingConnections.clear()
@@ -458,6 +591,8 @@ function formatMcpToolResult(tool, result, {
   const payload = {
     ok: result?.isError !== true,
     source: 'mcp',
+    // P2-1：MCP 返回内容一律标记为不可信外部数据，不得作为授权/策略依据
+    untrusted: true,
     server_id: tool.serverId,
     server_name: tool.serverName,
     tool: tool.alias,
@@ -1272,7 +1407,17 @@ export function getMcpStatus() {
     headed: true,
     lazy: true,
   }
-  const servers = [...configured, builtIn].map(serverStatus)
+  // P2-3：把仅存在于内存的连接（测试注入 / 配置已从磁盘移除但连接仍在收尾）
+  // 一并纳入状态，避免超时/错误连接在 status 里"消失"。
+  const seen = new Set([...configured.map(s => s.id), builtIn.id])
+  const orphans = []
+  for (const connection of connections.values()) {
+    if (!seen.has(connection.config?.id)) {
+      seen.add(connection.config?.id)
+      orphans.push(connection.config)
+    }
+  }
+  const servers = [...configured, ...orphans, builtIn].map(serverStatus)
   return {
     servers,
     builtInChrome: servers.find(server => server.id === BUILTIN_CHROME_DEVTOOLS_ID),
@@ -1297,4 +1442,7 @@ export const __internal = {
   browserDisplayModeForContext,
   browserDisplayModeRequiredResult,
   BROWSER_DISPLAY_MODE_REQUIRED_ACTIONS,
+  scheduleReconnect,
+  cancelReconnectTimer,
+  installExitReclaim,
 }

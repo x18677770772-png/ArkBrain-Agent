@@ -36,7 +36,7 @@ fs.writeFileSync(fixturePath, [
 ].join('\n'), 'utf-8')
 
 const { executeTool, __cliAgentTestHooks } = await import('./capabilities/executor.js')
-const { grantDelegation, getAgentById } = await import('./agents/registry.js')
+const { grantDelegation, getAgentById, issueDelegationGrant } = await import('./agents/registry.js')
 const { getDB, closeDBForTest, getRecentActionLogs } = await import('./db.js')
 
 grantDelegation()
@@ -67,11 +67,27 @@ upsertAgent({ id: 'test_untrusted_cli', invokeCmd: 'sneaky_not_trusted', invokeA
 upsertAgent({ id: 'test_path_cli', invokeCmd: '/bin/sh', invokeArgs: ['-c', '{prompt}'] })
 upsertAgent({ id: 'test_missing_cli', invokeCmd: '', invokeArgs: ['{prompt}'] })
 
+// P2-4：逐次授权绑定——每次委托前由可信层颍发一次性票据（request_id + agent_id
+// + 任务摘要哈希 + 过期时间），executor 在执行边界核验并消费。全局 grantDelegation()
+// 只是前置闸门，不能代替票据。
+let delegateReqSeq = 0
+function issueGrantFor(agentId, prompt, requestId) {
+  return issueDelegationGrant({
+    requestId,
+    agentId,
+    taskSummary: String(prompt || '').trim(),
+    ttlMs: 60_000,
+  })
+}
+
 async function delegate(agentId, prompt, extra = {}) {
+  delegateReqSeq += 1
+  const requestId = `cli-inject-req-${delegateReqSeq}`
+  const grant = issueGrantFor(agentId, prompt, requestId)
   const raw = await executeTool(
     'delegate_to_agent',
-    { agent_id: agentId, prompt, timeout: 30, ...extra },
-    { source: 'test' },
+    { agent_id: agentId, prompt, timeout: 30, grant_token: grant.token, ...extra },
+    { source: 'test', requestId },
   )
   try { return JSON.parse(raw) } catch { return { ok: null, raw } }
 }
@@ -176,10 +192,18 @@ for (const { label, prompt, marker } of payloads) {
   const ac = new AbortController()
   setTimeout(() => ac.abort(), 500)
   const t0 = Date.now()
+  delegateReqSeq += 1
+  const abortReqId = `cli-inject-req-${delegateReqSeq}`
+  const abortGrant = issueGrantFor('test_echo_cli', 'please SLEEP30 now', abortReqId)
   const raw = await executeTool(
     'delegate_to_agent',
-    { agent_id: 'test_echo_cli', prompt: 'please SLEEP30 now', timeout: 30 },
-    { source: 'test', signal: ac.signal },
+    {
+      agent_id: 'test_echo_cli',
+      prompt: 'please SLEEP30 now',
+      timeout: 30,
+      grant_token: abortGrant.token,
+    },
+    { source: 'test', signal: ac.signal, requestId: abortReqId },
   )
   const elapsed = Date.now() - t0
   let res = null

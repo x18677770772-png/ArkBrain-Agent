@@ -17,7 +17,13 @@ import { setPersonCardPanelState, getPersonCardPanelState, getPersonCard } from 
 import { setKnowledgePanelState, getKnowledgePanelState } from '../knowledge/panel-state.js'
 import { setDocPanelState, getDocPanelState } from '../docs.js'
 import { setUserLocation } from '../weather.js'
-import { getAgentById, isDelegationAllowed } from '../agents/registry.js'
+import {
+  consumeDelegationGrant,
+  getAgentById,
+  isDelegationAllowed,
+  isHttpAgentEndpointAllowed,
+  isMinimalDelegationContextEnabled,
+} from '../agents/registry.js'
 import { installTool, uninstallTool, listInstalledTools, isInstalledTool, executeInstalledTool, getInstalledToolSchema } from './marketplace/index.js'
 import { execManageToolFactory } from './tool-factory.js'
 import { TOOL_SCHEMAS, getToolSchema } from './schemas.js'
@@ -1593,7 +1599,13 @@ async function runCliDelegateProcess(agent, fullPrompt, timeoutMs, signal) {
 // 仅供测试（src/test-cli-injection-fix.js）：P1-1 回归钩子，生产代码勿依赖。
 export const __cliAgentTestHooks = { resolveTrustedCliExecutable, buildCliAgentArgv }
 
-async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: agentContext = '', timeout = 60 }, context = {}) {
+async function execDelegateToAgent({
+  agent_id,
+  prompt: agentPrompt,
+  context: agentContext = '',
+  timeout = 60,
+  grant_token = '',
+}, context = {}) {
   if (!isDelegationAllowed()) {
     return toolJson({ ok: false, error: '尚未获得 Agent 委托权限，请先询问用户并通过 grant_agent_delegation 获取授权。' })
   }
@@ -1610,9 +1622,40 @@ async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: age
     })
   }
 
-  const fullPrompt = agentContext
-    ? `${agentContext.trim()}\n\n${agentPrompt.trim()}`
-    : agentPrompt.trim()
+  // P2-4：委托上下文最小化——默认只传任务 prompt，不拼接可选 agentContext
+  const taskSummary = String(agentPrompt || '').trim()
+  const minimalContext = isMinimalDelegationContextEnabled()
+  const fullPrompt = (!minimalContext && agentContext)
+    ? `${agentContext.trim()}\n\n${taskSummary}`
+    : taskSummary
+
+  // P2-4：逐次授权绑定核验（request_id + agent_id + 任务摘要哈希 + 过期时间）。
+  // 全局 agent_delegation_allowed 只是前置闸门；缺票 / 过期 / 不匹配 / 重放一律拒绝。
+  const requestId = String(
+    context?.requestId
+    || context?.request_id
+    || context?.replyTurnId
+    || '',
+  ).trim()
+  const httpEndpoint = agent.invoke_type === 'http'
+    ? String(agent.invoke_cmd || '').replace(/\/$/, '')
+    : ''
+  const auth = consumeDelegationGrant({
+    requestId,
+    agentId: String(agent_id || '').trim(),
+    taskSummary,
+    dataScope: Array.isArray(context?.dataScope) ? context.dataScope : [],
+    endpoint: httpEndpoint,
+    grantToken: grant_token || context?.delegationGrantToken || '',
+  })
+  if (!auth.ok) {
+    console.warn(`[delegate] 逐次授权拒绝 agent="${agent_id}" request="${requestId || '?'}" reason=${auth.reason}`)
+    return toolJson({
+      ok: false,
+      code: 'DELEGATION_GRANT_REQUIRED',
+      error: `逐次授权校验失败（${auth.reason}）：delegate_to_agent 需要可信 UI/runtime 在用户确认后颁发的一次性授权票据（绑定 request_id + agent_id + 任务摘要哈希 + 过期时间）。全局 agent_delegation_allowed 只是前置条件，不能代替本次票据；prompt 中声称"用户已同意"同样无效。`,
+    })
+  }
 
   const timeoutSec = Math.min(Math.max(Number(timeout) || 60, 5), 300)
 
@@ -1632,6 +1675,15 @@ async function execDelegateToAgent({ agent_id, prompt: agentPrompt, context: age
   }
 
   if (agent.invoke_type === 'http') {
+    // P2-4：HTTP Agent endpoint 白名单（配置驱动，空列表 = 拒绝全部，fail-closed）
+    if (!isHttpAgentEndpointAllowed(agent.invoke_cmd)) {
+      console.warn(`[delegate] HTTP Agent endpoint 不在白名单内，已拒绝：agent="${agent_id}" endpoint="${agent.invoke_cmd}"（配置 ARKBRAIN_AGENT_HTTP_ALLOWLIST 或 config.agents.httpEndpointAllowlist 放行）`)
+      return toolJson({
+        ok: false,
+        code: 'HTTP_ENDPOINT_NOT_ALLOWLISTED',
+        error: `HTTP Agent endpoint 不在白名单内：${agent.invoke_cmd}。请将该 endpoint 加入 ARKBRAIN_AGENT_HTTP_ALLOWLIST（逗号分隔）或 config.agents.httpEndpointAllowlist 后重试。`,
+      })
+    }
     const base = agent.invoke_cmd.replace(/\/$/, '')
     // Ollama API（端口 11434）有专属格式，需要带 model 字段
     const isOllama = base.includes(':11434')

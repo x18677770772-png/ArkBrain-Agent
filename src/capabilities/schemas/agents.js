@@ -25,6 +25,10 @@ export const agentsSchemas = {
           timeout: {
             type: 'number',
             description: '等待 Agent 响应的超时秒数，默认 60，最大 300。'
+          },
+          grant_token: {
+            type: 'string',
+            description: '一次性委托授权票据（由可信 UI/runtime 在用户确认后颁发，绑定 request_id + agent_id + 任务摘要 + 过期时间）。缺失或不匹配将拒绝执行；你无法自行伪造。'
           }
         },
         required: ['agent_id', 'prompt']

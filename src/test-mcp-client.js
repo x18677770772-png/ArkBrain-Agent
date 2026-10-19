@@ -9,6 +9,9 @@ import { fileURLToPath } from 'url'
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arkbrain-mcp-'))
 process.env.ARKBRAIN_USER_DIR = tmp
+// P2-1：user MCP server 默认拒绝加载，测试显式登记 test_server
+process.env.ARKBRAIN_MCP_ALLOWLIST = 'test_server'
+// command 使用 process.execPath（绝对路径），无需 command allowlist
 
 let failed = 0
 function assert(condition, label, detail = '') {
