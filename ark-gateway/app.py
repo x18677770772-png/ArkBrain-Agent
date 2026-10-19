@@ -26,7 +26,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 import providers
-from config import get_bool, get_env, get_float, get_int
+from config import get_bool, get_env, get_int, get_price, validate_prices
 from db import create_pool, fetch_today_metrics, insert_llm_call
 from desensitize import Desensitizer
 from migrate import run_migrations
@@ -37,11 +37,54 @@ log = logging.getLogger("ark-gateway")
 PROVIDERS = ("ark", "mimo")
 UPSTREAM_TIMEOUT_S = 120.0
 
+# HTTP 状态 → 统一 error.code（上游错误体补齐/转换用）
+_STATUS_ERROR_CODE = {
+    400: "invalid_request_error", 401: "invalid_api_key", 403: "permission_denied",
+    404: "not_found", 408: "upstream_timeout", 409: "conflict",
+    413: "payload_too_large", 422: "invalid_request_error",
+    429: "rate_limit_exceeded", 500: "internal_upstream_error",
+    502: "upstream_bad_gateway", 503: "upstream_unavailable", 504: "upstream_timeout",
+}
+
+
+def _status_error_code(status: int) -> str:
+    return _STATUS_ERROR_CODE.get(status, "upstream_error")
+
+
+def _normalize_upstream_error(provider: str, status: int, content: Any) -> Any:
+    """上游 4xx/5xx 错误体归一（M1 统一协议契约，Review 返工 P2）。
+
+    - mimo（Anthropic 协议 {"type":"error","error":{...}}）→ OpenAI 风格
+      {"error":{"message","type","code"}}，Anthropic 信封不外泄；
+    - ark/OpenAI 形状原样透传，仅在缺省时补 error.code（HTTP 状态映射）。
+    """
+    if provider == "mimo":
+        err = content.get("error") if isinstance(content, dict) else None
+        if isinstance(err, dict):
+            return {"error": {
+                "message": err.get("message") or err.get("type") or "upstream_error",
+                "type": err.get("type") or "api_error",
+                "code": _status_error_code(status),
+            }}
+        # mimo 返回了非预期结构：兜底包一层，绝不透出 Anthropic 形状
+        message = (json.dumps(content, ensure_ascii=False)
+                   if isinstance(content, (dict, list)) else str(content))
+        return {"error": {"message": message[:500], "type": "api_error",
+                          "code": _status_error_code(status)}}
+
+    # ark / OpenAI 形状：原样透传，仅补缺失的 error.code
+    if isinstance(content, dict) and isinstance(content.get("error"), dict):
+        error = {**content["error"]}
+        error.setdefault("code", _status_error_code(status))
+        return {**content, "error": error}
+    return content
+
 
 # ---------------------------------------------------------------- 启动/配置
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_prices()  # 单价 fail-fast：nan/inf/负值拒绝带病启动（Review 返工 P2）
     app.state.pool = await create_pool()
     applied = await run_migrations(app.state.pool)
     if applied:
@@ -121,13 +164,13 @@ def _content_to_str(content: Any) -> str:
 
 
 def _estimate_cost(provider: str, prompt_tokens: int, completion_tokens: int) -> Decimal:
-    """按 provider 单价表估算（元/百万 token，.env 可配）。"""
+    """按 provider 单价表估算（元/百万 token，.env 可配；启动时已 validate_prices fail-fast）。"""
     if provider == "ark":
-        price_in = get_float("ARK_PRICE_IN", 4.0)
-        price_out = get_float("ARK_PRICE_OUT", 16.0)
+        price_in = get_price("ARK_PRICE_IN", 4.0)
+        price_out = get_price("ARK_PRICE_OUT", 16.0)
     else:
-        price_in = get_float("MIMO_PRICE_IN", 4.0)
-        price_out = get_float("MIMO_PRICE_OUT", 16.0)
+        price_in = get_price("MIMO_PRICE_IN", 4.0)
+        price_out = get_price("MIMO_PRICE_OUT", 16.0)
     cost = prompt_tokens / 1_000_000 * price_in + completion_tokens / 1_000_000 * price_out
     return Decimal(str(round(cost, 6)))
 
@@ -136,6 +179,42 @@ def _upstream_key(provider: str) -> str | None:
     if provider == "ark":
         return get_env("ARK_PLAN_KEY")
     return get_env("MIMO_TOKEN")
+
+
+def _prepare_outbound(req: "ChatRequest") -> tuple[str, list[dict], Desensitizer, str]:
+    """构造 model/出域消息/脱敏器/prompt_sha256（主链路与 429 限流审计共用同一算法）。"""
+    model = req.model or (providers.ARK_DEFAULT_MODEL if req.provider == "ark"
+                          else providers.MIMO_DEFAULT_MODEL)
+    raw_messages = [{"role": m.role, "content": _content_to_str(m.content)}
+                    for m in req.messages]
+    desens = Desensitizer()
+    if get_bool("ARK_GATEWAY_DESENS", True):
+        messages = [{**m, "content": desens.clean(m["content"])} for m in raw_messages]
+    else:
+        messages = raw_messages
+    prompt_text = "\n".join(m["content"] for m in messages)
+    prompt_sha256 = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
+    return model, messages, desens, prompt_sha256
+
+
+async def _write_llm_call(req: "ChatRequest", request_id: str, model: str,
+                          prompt_sha256: str, status: str, response_sha256: str,
+                          ptok: int, ctok: int, duration_ms: int,
+                          desens_hits: dict) -> None:
+    """llm_calls 全量审计写入（ok/error/rate_limited 同一入口；失败留痕不吞主链路）。"""
+    try:
+        await insert_llm_call(
+            app.state.pool,
+            tenant_id=req.tenant_id, request_id=request_id,
+            provider=req.provider, model=model,
+            prompt_sha256=prompt_sha256, response_sha256=response_sha256,
+            prompt_tokens=ptok, completion_tokens=ctok,
+            cost_estimate=_estimate_cost(req.provider, ptok, ctok),
+            duration_ms=duration_ms, actor=req.actor,
+            desens_hits=desens_hits, status=status)
+    except Exception:
+        # 审计失败不能吞掉主链路结果，但必须留痕（全量审计是硬要求，失败要可追查）
+        log.exception("llm_calls audit insert failed request_id=%s", request_id)
 
 
 # ---------------------------------------------------------------- 主端点
@@ -148,6 +227,8 @@ async def healthz() -> dict:
 @app.post("/v1/chat/completions")
 async def chat_completions(req: ChatRequest, request: Request,
                            resp: Response) -> Any:
+    entered_at = time.monotonic()  # 429 审计 duration_ms 计时起点（含脱敏计算耗时）
+
     # ---- 1. 鉴权（共享服务密钥；上游 key 永不出 GW）
     token = _check_auth(request)
     if token is None:
@@ -156,48 +237,39 @@ async def chat_completions(req: ChatRequest, request: Request,
     request_id = uuid.uuid4().hex
     resp.headers["X-Request-Id"] = request_id  # 运维追查 + 审计行定位
 
-    # ---- 2. 限流（每 token 每分钟 N 次，超限 429）
+    # ---- 2. 限流（每 token 每分钟 N 次，超限 429；限流也全量审计，D-011/Review返工P1）
     limit = get_int("ARK_GATEWAY_RATE_LIMIT_PER_MIN", 60)
     if not app.state.limiter.allow(token, limit):
-        return _err(429, "rate_limit_exceeded", f"每分钟最多 {limit} 次调用")
+        # rate_limited 落 llm_calls：prompt_sha256 照算（脱敏后）、tokens/cost=0、
+        # desens_hits 记实际值、duration_ms 记录；带 X-Request-Id 供对账
+        model_rl, _, desens_rl, prompt_sha_rl = _prepare_outbound(req)
+        await _write_llm_call(
+            req, request_id, model_rl, prompt_sha_rl,
+            status="rate_limited", response_sha256="", ptok=0, ctok=0,
+            duration_ms=int((time.monotonic() - entered_at) * 1000),
+            desens_hits=desens_rl.hits)
+        return _err_rid(429, "rate_limit_exceeded", request_id,
+                        f"每分钟最多 {limit} 次调用")
 
     # ---- 3. 基本参数校验
     if req.provider not in PROVIDERS:
         return _err(400, "unknown_provider", f"provider 仅支持 {PROVIDERS}")
     if req.stream:
         return _err(400, "stream_not_supported", "M1 仅支持非流式（stream=true 留后续）")
-    model = req.model or (providers.ARK_DEFAULT_MODEL if req.provider == "ark"
-                          else providers.MIMO_DEFAULT_MODEL)
-    raw_messages = [{"role": m.role, "content": _content_to_str(m.content)} for m in req.messages]
 
     # ---- 4. 脱敏闸门（最迟上游调用前；开关 ARK_GATEWAY_DESENS 默认 on）
+    model, messages, desens, prompt_sha256 = _prepare_outbound(req)
     desens_on = get_bool("ARK_GATEWAY_DESENS", True)
-    desens = Desensitizer()
-    if desens_on:
-        messages = [{**m, "content": desens.clean(m["content"])} for m in raw_messages]
-    else:
-        messages = raw_messages
-    prompt_text = "\n".join(m["content"] for m in messages)
-    prompt_sha256 = hashlib.sha256(prompt_text.encode("utf-8")).hexdigest()
+    # 响应侧还原独立开关（默认 off——上游可编造占位符触发 PII 注入，D-012 安全权衡）
+    restore_on = get_bool("ARK_GATEWAY_RESTORE", False)
 
     extra = dict(req.__pydantic_extra__ or {})  # 采样参数透传
     key = _upstream_key(req.provider)
 
     async def _audit(status: str, response_sha256: str, ptok: int, ctok: int,
                      duration_ms: int) -> None:
-        try:
-            await insert_llm_call(
-                app.state.pool,
-                tenant_id=req.tenant_id, request_id=request_id,
-                provider=req.provider, model=model,
-                prompt_sha256=prompt_sha256, response_sha256=response_sha256,
-                prompt_tokens=ptok, completion_tokens=ctok,
-                cost_estimate=_estimate_cost(req.provider, ptok, ctok),
-                duration_ms=duration_ms, actor=req.actor,
-                desens_hits=desens.hits, status=status)
-        except Exception:
-            # 审计失败不能吞掉主链路结果，但必须留痕（全量审计是硬要求，失败要可追查）
-            log.exception("llm_calls audit insert failed request_id=%s", request_id)
+        await _write_llm_call(req, request_id, model, prompt_sha256, status,
+                              response_sha256, ptok, ctok, duration_ms, desens.hits)
 
     # ---- 5. provider 路由（协议转换在 providers.py）
     if not key:
@@ -231,13 +303,14 @@ async def chat_completions(req: ChatRequest, request: Request,
         return _err_rid(502, "upstream_unreachable", request_id,
                         f"{req.provider} 上游不可达")
 
-    # ---- 6. 响应归一化（mimo：Anthropic → OpenAI）+ 脱敏还原
+    # ---- 6. 响应归一化（mimo：Anthropic → OpenAI，含错误体）+ 脱敏还原
     if upstream_resp.status_code >= 400:
         await _audit("error", hashlib.sha256(raw_body).hexdigest(), 0, 0, duration_ms)
         try:
             content = upstream_resp.json()
         except ValueError:  # 上游错误体非 JSON：截断透传，不裸抛 500
             content = {"error": {"message": raw_body.decode("utf-8", "replace")[:500]}}
+        content = _normalize_upstream_error(req.provider, upstream_resp.status_code, content)
         return JSONResponse(status_code=upstream_resp.status_code,
                             headers={"X-Request-Id": request_id},
                             content=content)
@@ -254,7 +327,8 @@ async def chat_completions(req: ChatRequest, request: Request,
         shaped = upstream_json
     ptok, ctok = providers.extract_usage(shaped)
     assistant_text = providers.extract_assistant_text(shaped)
-    if desens_on and assistant_text and shaped.get("choices"):
+    # 响应还原：默认 off（D-012）；on 时按 desens.restore 三重约束执行
+    if desens_on and restore_on and assistant_text and shaped.get("choices"):
         assistant_text = desens.restore(assistant_text)
         shaped["choices"][0]["message"]["content"] = assistant_text
 

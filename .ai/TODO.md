@@ -8,8 +8,9 @@
 - [ ] 恢复 2026-10-15 中断会话 01a14023（bai 余额中断，现可 codex resume 换 deepseek/gpt）
 
 ## 近期（两周）
-- [x] Phase 1-2 GW M1：ark-gateway 统一网关落地（脱敏闸门/llm_calls 审计/双 provider 路由/成本计量/限流，18/18 测试绿）— 2026-10-20 完成 Build，见 .ai/FIX-claude-20261020.md；待 Codex Review（P→B→R→F→V 的 R）
-- [ ] Codex Review ark-gateway M1（重点：脱敏正则漏检面/审计只存哈希/协议转换边界/密钥不落日志）
+- [x] Phase 1-2 GW M1：ark-gateway 统一网关落地（脱敏闸门/llm_calls 审计/双 provider 路由/成本计量/限流）— 2026-10-20 Build + Review 返工完成（24/24 测试绿），见 .ai/FIX-claude-20261020.md；待 Codex Verify
+- [x] Codex Review ark-gateway M1 — 2026-10-20 完成（FAIL：P1×1 + P2×4 + P3×3，报告 .ai/REVIEW-gw-20261020.md；Claude 同日返工闭环，D-012）
+- [ ] Codex Verify GW M1 返工轮（重点：429 审计可达/restore 三重约束/mimo 错误归一/迁移 advisory lock/单价 fail-fast）
 - [ ] Claude 按 v2.0 文档 §5 接入百川 M3-Plus（GW Provider Adapter #1 设计稿，先不动手写码；M1 已留 TODO 槽位）
 - [ ] Phase 3：主仓 src/llm.js base_url 切到网关（M1 明确不动 src/，切流前先核对 llm_calls 审计完整）
 - [ ] .ai/TODO.md 纳入 ArkBrain Daily 巡检

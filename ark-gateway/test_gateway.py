@@ -83,6 +83,7 @@ def gw(monkeypatch):
     """每个用例独立 TestClient（lifespan 会跑迁移+建池+重置限流器）。"""
     monkeypatch.setenv("ARK_GATEWAY_RATE_LIMIT_PER_MIN", "60")
     monkeypatch.setenv("ARK_GATEWAY_DESENS", "on")
+    monkeypatch.delenv("ARK_GATEWAY_RESTORE", raising=False)  # 响应还原默认 off（D-012）
     db_cleanup()
     import app as app_module
     with TestClient(app_module.app) as client:
@@ -274,8 +275,9 @@ def test_ark_passthrough_desens_audit(gw):
     assert row["desens_hits"] == {"phone": 1, "id": 0, "name": 0, "total": 1}
 
 
-def test_mimo_protocol_conversion_e2e(gw):
-    """mimo 分支：OpenAI 请求→Anthropic 上游；Anthropic 响应→OpenAI 回包；脱敏还原。"""
+def test_mimo_protocol_conversion_e2e(gw, monkeypatch):
+    """mimo 分支：OpenAI 请求→Anthropic 上游；Anthropic 响应→OpenAI 回包；脱敏还原（restore=on）。"""
+    monkeypatch.setenv("ARK_GATEWAY_RESTORE", "on")  # 本用例验证还原路径，需显式开启
     captured = mock_upstream(mimo_ok_response)
     r = gw.post("/v1/chat/completions",
                 headers=AUTH,
@@ -355,6 +357,9 @@ def test_upstream_error_audited(gw):
                 json={"provider": "ark", "actor": "pytest-err",
                       "messages": [{"role": "user", "content": "hi"}]})
     assert r.status_code == 500
+    # ark/OpenAI 错误体原样透传 + 补 error.code（HTTP 状态映射）
+    assert r.json() == {"error": {"message": "boom",
+                                  "code": "internal_upstream_error"}}
     row = db_fetch_call(r.headers["x-request-id"])
     assert row["status"] == "error" and row["prompt_tokens"] == 0
 
@@ -378,3 +383,140 @@ def test_metrics_requires_auth_and_aggregates(gw):
 def test_healthz_no_auth(gw):
     r = gw.get("/healthz")
     assert r.status_code == 200 and r.json()["ok"] is True
+
+
+# ================================================================ Review 返工轮（2026-10-20）
+
+def test_rate_limit_writes_rate_limited_audit(gw, monkeypatch):
+    """P1：429 限流同样落 llm_calls（status=rate_limited 可达），字段语义与主链路一致。"""
+    monkeypatch.setenv("ARK_GATEWAY_RATE_LIMIT_PER_MIN", "1")
+    mock_upstream(ark_ok_response)
+    payload = {"provider": "ark", "actor": "pytest-rl-audit",
+               "messages": [{"role": "user", "content": "电话13812345678咨询"}]}
+    assert gw.post("/v1/chat/completions", headers=AUTH, json=payload).status_code == 200
+    r2 = gw.post("/v1/chat/completions", headers=AUTH, json=payload)
+    assert r2.status_code == 429
+    assert r2.json()["error"]["code"] == "rate_limit_exceeded"
+
+    rid = r2.headers.get("x-request-id")  # 429 也带 X-Request-Id，可对账
+    assert rid
+    row = db_fetch_call(rid)
+    assert row is not None
+    assert row["status"] == "rate_limited"
+    assert row["provider"] == "ark" and row["actor"] == "pytest-rl-audit"
+    # prompt_sha256 照算（脱敏后出域文本哈希，与主链路同一算法）
+    desens_prompt = "电话[PHONE_1]咨询"
+    assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
+    # tokens/cost 置 0；duration_ms/desens_hits 记录实际值
+    assert row["prompt_tokens"] == 0 and row["completion_tokens"] == 0
+    assert float(row["cost_estimate"]) == 0
+    assert row["duration_ms"] >= 0
+    assert row["desens_hits"] == {"phone": 1, "id": 0, "name": 0, "total": 1}
+
+
+def test_upstream_placeholder_no_pii_leak_by_default(gw):
+    """P2-①：默认（ARK_GATEWAY_RESTORE=off）上游回显/伪造占位符不触发 PII 还原。"""
+    def handler(_req, _cap):
+        return httpx.Response(200, json={
+            "id": "chatcmpl-rl", "object": "chat.completion", "model": "m",
+            "choices": [{"index": 0,
+                         "message": {"role": "assistant",
+                                     "content": "回电[PHONE_1]，备用[PHONE_2]"},
+                         "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        })
+    mock_upstream(handler)
+    r = gw.post("/v1/chat/completions", headers=AUTH,
+                json={"provider": "ark", "actor": "pytest-restore-off",
+                      "messages": [{"role": "user", "content": "电话13812345678咨询"}]})
+    assert r.status_code == 200
+    text = r.json()["choices"][0]["message"]["content"]
+    # [PHONE_1] 为本请求真实脱敏占位符、[PHONE_2] 为上游伪造——默认 off 一律原样保留
+    assert "[PHONE_1]" in text and "[PHONE_2]" in text
+    assert "13812345678" not in text  # 不泄漏真实 PII
+
+
+def test_restore_on_restores_legitimate_placeholders(gw, monkeypatch):
+    """P2-②：ARK_GATEWAY_RESTORE=on 时正常还原（响应次数 ≤ 请求次数）。"""
+    monkeypatch.setenv("ARK_GATEWAY_RESTORE", "on")
+    def handler(_req, _cap):
+        return httpx.Response(200, json={
+            "id": "chatcmpl-ron", "object": "chat.completion", "model": "m",
+            "choices": [{"index": 0,
+                         "message": {"role": "assistant", "content": "已记录[PHONE_1]并回电"},
+                         "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        })
+    mock_upstream(handler)
+    r = gw.post("/v1/chat/completions", headers=AUTH,
+                json={"provider": "ark", "actor": "pytest-restore-on",
+                      "messages": [{"role": "user", "content": "电话13812345678咨询"}]})
+    assert r.status_code == 200
+    text = r.json()["choices"][0]["message"]["content"]
+    assert text == "已记录13812345678并回电"  # 合法回显正常还原
+
+
+def test_restore_on_over_count_not_restored(gw, monkeypatch):
+    """P2-③：restore=on 但响应出现次数超过请求 → 该占位符整体不还原（防超量注入）。"""
+    monkeypatch.setenv("ARK_GATEWAY_RESTORE", "on")
+    def handler(_req, _cap):
+        return httpx.Response(200, json={
+            "id": "chatcmpl-ov", "object": "chat.completion", "model": "m",
+            "choices": [{"index": 0,
+                         "message": {"role": "assistant",
+                                     "content": "回电[PHONE_1]、再打[PHONE_1]、找[NAME_1]"},
+                         "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        })
+    mock_upstream(handler)
+    r = gw.post("/v1/chat/completions", headers=AUTH,
+                json={"provider": "ark", "actor": "pytest-restore-over",
+                      "messages": [{"role": "user", "content": "电话13812345678咨询"}]})
+    assert r.status_code == 200
+    text = r.json()["choices"][0]["message"]["content"]
+    # 请求侧 [PHONE_1] 只出现 1 次，响应出现 2 次 → 超次不还原（真实手机号不出现）
+    assert text.count("[PHONE_1]") == 2
+    assert "13812345678" not in text
+    # [NAME_1] 不在本请求 mapping（未生成过）→ 编造占位符原样保留
+    assert "[NAME_1]" in text
+
+
+def test_mimo_error_converted_to_openai_shape(gw):
+    """P2：mimo（Anthropic 协议）4xx/5xx 错误体统一转 OpenAI {"error":{message,type,code}}。"""
+    responses = iter([
+        httpx.Response(429, json={"type": "error",
+                                  "error": {"type": "rate_limit_error",
+                                            "message": "rate limited"}}),
+        httpx.Response(500, json={"type": "error",
+                                  "error": {"type": "api_error",
+                                            "message": "boom upstream"}}),
+    ])
+    mock_upstream(lambda _req, _cap: next(responses))
+    payload = {"provider": "mimo", "actor": "pytest-mimo-err",
+               "messages": [{"role": "user", "content": "hi"}]}
+
+    r1 = gw.post("/v1/chat/completions", headers=AUTH, json=payload)
+    assert r1.status_code == 429
+    assert r1.json() == {"error": {"message": "rate limited",
+                                   "type": "rate_limit_error",
+                                   "code": "rate_limit_exceeded"}}
+    r2 = gw.post("/v1/chat/completions", headers=AUTH, json=payload)
+    assert r2.status_code == 500
+    assert r2.json() == {"error": {"message": "boom upstream",
+                                   "type": "api_error",
+                                   "code": "internal_upstream_error"}}
+    # Anthropic 信封（顶层 type=error）不再透出；审计两行 status=error
+    row = db_fetch_call(r2.headers["x-request-id"])
+    assert row is not None and row["status"] == "error"
+
+
+def test_price_config_fail_fast(monkeypatch):
+    """P2：单价配置拒绝负值/nan/inf/非数字（validate_prices 启动 fail-fast）。"""
+    from config import get_price, validate_prices
+    for bad in ("-1", "-0.5", "nan", "inf", "-inf", "abc"):
+        monkeypatch.setenv("ARK_PRICE_IN", bad)
+        with pytest.raises(ValueError, match="ARK_PRICE_IN"):
+            validate_prices()
+    monkeypatch.setenv("ARK_PRICE_IN", "2.5")
+    validate_prices()  # 合法值通过
+    assert get_price("ARK_PRICE_IN", 4.0) == 2.5

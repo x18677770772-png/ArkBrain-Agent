@@ -1,7 +1,7 @@
 # ark-gateway — 方舟统一网关（M1）
 
 全系统**唯一 LLM 出口**（D-003 / D-011）。业务代码禁止直连任何模型供应商；所有调用
-过本网关：**鉴权 → 限流 → 脱敏闸门 → provider 路由（协议转换）→ 上游 → 响应还原 → llm_calls 审计**。
+过本网关：**鉴权 → 限流 → 脱敏闸门 → provider 路由（协议转换）→ 上游 → 响应还原（默认关，D-012）→ llm_calls 审计（含 429）**。
 
 - 独立轻服务（FastAPI + httpx + asyncpg），不进 Electron、不动 ark-api、不动主仓 `src/`
 - 仅监听 `127.0.0.1:3725`（远程访问走 SSH 隧道，对齐 D-007）
@@ -20,8 +20,9 @@
 │ 4 provider 路由                                                              │
 │    · ark  → OpenAI 直通  https://ark.cn-beijing.volces.com/api/plan/v3/…      │
 │    · mimo → OpenAI→Anthropic 转换 https://token-plan-cn.xiaomimimo.com/…      │
-│ 5 响应还原（占位符→原文，尽力）+ OpenAI 形状归一化                             │
-│ 6 审计落库 llm_calls（只存 sha256 哈希，绝不存原文）+ 成本估算                  │
+│ 5 响应还原（ARK_GATEWAY_RESTORE 默认 off；on 时按次数上限还原，D-012）          │
+│    + OpenAI 形状归一化（mimo 错误体也统一转 OpenAI {"error":{...}}）            │
+│ 6 审计落库 llm_calls（ok/error/rate_limited 全量含 429；只存 sha256 不存原文）  │
 └──────────────────────────────────────────────────────────────────────────────┘
         │ 上游 key（ARK_PLAN_KEY / MIMO_TOKEN）只活在 .env 与内存
         ▼
@@ -37,11 +38,13 @@
 | `ARK_PLAN_KEY` | 火山方舟 Agent Plan 上游 key | （必填，接 ark 时） |
 | `MIMO_TOKEN` | 小米 token plan 上游 key | （必填，接 mimo 时） |
 | `ARK_GATEWAY_DESENS` | 脱敏闸门 `on`/`off` | `on` |
+| `ARK_GATEWAY_RESTORE` | 响应侧占位符还原 `on`/`off`；**默认 off（安全权衡，见 D-012/边界）** | `off` |
 | `ARK_GATEWAY_RATE_LIMIT_PER_MIN` | 每 token 每分钟次数，`<=0` 不限流 | `60` |
-| `ARK_PRICE_IN` / `ARK_PRICE_OUT` | ark 单价（元/百万 token） | `4.0` / `16.0` |
-| `MIMO_PRICE_IN` / `MIMO_PRICE_OUT` | mimo 单价（元/百万 token） | `4.0` / `16.0` |
+| `ARK_PRICE_IN` / `ARK_PRICE_OUT` | ark 单价（元/百万 token）；启动校验拒绝负值/nan/inf（fail-fast） | `4.0` / `16.0` |
+| `MIMO_PRICE_IN` / `MIMO_PRICE_OUT` | mimo 单价（元/百万 token）；同上 fail-fast | `4.0` / `16.0` |
 
-密钥纪律：key 只活在 `.env` 与调用链内存；**不入库**（`llm_calls` 只落 sha256）、**不入日志**。
+密钥纪律：key 只活在 `.env` 与调用链内存；**不入库**（`llm_calls` 只落 sha256）、**不入日志**；
+创建/轮换 `.env` 后必须 `chmod 600 ark-gateway/.env`（最小文件权限，防同机其他用户读取）。
 
 ## 启动
 
@@ -67,9 +70,10 @@ curl -X POST http://127.0.0.1:3725/v1/chat/completions \
 
 - `provider`：`ark` | `mimo`（必填）；`model` 缺省用 provider 默认（`deepseek-v4.1-flash` / `mimo-v2.6-flash`）
 - 响应即标准 OpenAI `chat.completion`（mimo 的 Anthropic 协议已双向转换，业务方无感）
-- 扩展字段：`tenant_id`（默认 1）、`actor`（审计用，默认 `unknown`）；`temperature`/`top_p`/`max_tokens`/`stop` 透传
-- 错误响应带 `X-Request-Id`，可对 `llm_calls.request_id` 追查审计行
-- `GET /admin/metrics`（同 token 鉴权）：今日调用数/成本/各 provider 用量/脱敏命中总数
+- 扩展字段：`tenant_id`（默认 1）、`actor`（审计用，默认 `unknown`）——**两字段需由上游认证服务注入，网关不校验归属**，不可当作授权/计费归属依据（P3 已记录）；`temperature`/`top_p`/`max_tokens`/`stop` 透传
+- 错误响应带 `X-Request-Id`（含 429），可对 `llm_calls.request_id` 追查审计行
+- `GET /admin/metrics`（同 token 鉴权）：今日调用数/成本/各 provider 用量/脱敏命中总数。
+  注意：**metrics 与业务接口共用 `ARK_GATEWAY_TOKEN`**，任何持 token 的调用方都能读指标（无独立 admin scope，P3 已记录，暂按 D-011 共享密钥契约接受）
 - M1 限制：仅非流式（`stream=true` → 400）；消息角色仅 `system`/`user`/`assistant`
 
 ## 业务方切换到网关（以将来 Phase 3 的 llm.js 为例）
@@ -81,16 +85,28 @@ curl -X POST http://127.0.0.1:3725/v1/chat/completions \
 ## 测试
 
 ```bash
-cd ark-gateway && python3 -m pytest test_gateway.py -v   # 18 项：脱敏三模式/协议转换/审计/限流/鉴权
+cd ark-gateway
+env -i HOME=/root PATH=/usr/local/bin:/usr/bin:/bin /usr/bin/python3 -m pytest test_gateway.py -q
+# 24 项：脱敏三模式/协议转换/审计（含 429 rate_limited）/限流/鉴权/响应还原防注入/错误归一/单价校验
 ```
 
 上游一律 httpx `MockTransport` 模拟（不真调、不需要真 key）；DB 断言走真 arkbrain-pg，
 测试行 `actor='pytest%'` 标记、每用例清理。
+（用 `env -i` 干净环境跑：系统 `python3` 直跑会被 hermes venv 的 pydantic_core 污染。）
 
 ## 边界与残余风险（明示）
 
 - 只做 LLM 出入口与安全：不做业务编排、不做 Agent 逻辑、不做患者/健康数据规则（那是 MEM/LAB 域）
 - 脱敏是正则闸门，不是万能 DLP：健康数据变体可能漏检（蓝图已留「命中采样人审队列」为后续）
-- 限流是单进程内存态（单实例部署）；重启清零、多实例不共享（限流不是计费）
+- **响应还原安全权衡（D-012）**：上游模型可在输出中编造/回显 `[PHONE_n]` 等占位符，若无条件
+  还原会把网关映射的真实 PII 注入响应（绕过出域脱敏边界的响应侧通道）。因此
+  `ARK_GATEWAY_RESTORE` **默认 off**——响应保留占位符原文回传；显式开启时也仅还原
+  「本次请求真实生成过、且响应出现次数 ≤ 请求出现次数」的占位符，每占位符最多还原一次。
+  代价：默认情况下业务方拿到的响应可能含 `[PHONE_1]` 字样（对还原有依赖的调用方需显式
+  `on` 并接受上述限制）；收益：上游无法诱导网关还原未授权 PII。
+- 限流是单进程内存态（单实例部署）；重启清零、多实例不共享（限流不是计费）；429 同样落
+  `llm_calls`（`status=rate_limited`）供对账
 - 灰度分流槽 / L3 provider（百川 M3-Plus 等）预留接口本轮未实现（见 app.py/providers.py 内 TODO 注释）
-- 上游 4xx/5xx 原样透传（标准网关行为）；上游超时 120s → 504；审计 `status=error` 留痕
+- 上游 4xx/5xx：ark（OpenAI 形状）原样透传并补 `error.code`（HTTP 状态映射）；
+  mimo（Anthropic 形状）统一转换为 OpenAI `{"error":{"message","type","code"}}` 不外泄协议信封；
+  上游超时 120s → 504；审计 `status=error` 留痕

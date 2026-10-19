@@ -4,8 +4,9 @@
   1. 手机号：1[3-9] 共 11 位 → [PHONE_n]
   2. 身份证号：18 位 + GB11643 校验位算法（校验不过不拦，避免误杀订单号等）→ [ID_n]
   3. 姓+称谓：单姓 + 先生/女士/小姐（姓氏白名单收窄，"欧阳女士/老先生"等不拦）→ [NAME_n]
-同值同占位符（跨消息段全局一致）；响应侧按映射尽力还原。
-开关：ARK_GATEWAY_DESENS=on/off（默认 on）。
+同值同占位符（跨消息段全局一致）；响应侧还原受三重安全约束（见 restore，D-012）。
+开关：ARK_GATEWAY_DESENS=on/off（默认 on）；响应还原 ARK_GATEWAY_RESTORE=on/off（默认 off，
+——上游可编造占位符触发 PII 注入，默认关闭是安全权衡，详见 restore 与 D-012）。
 """
 import re
 from dataclasses import dataclass, field
@@ -58,6 +59,7 @@ class Desensitizer:
     """一次请求一个实例：跨消息段共享占位符序号（同值同占位符）。"""
     counters: dict[str, int] = field(default_factory=lambda: {"phone": 0, "id": 0, "name": 0})
     mapping: dict[str, str] = field(default_factory=dict)      # 占位符 → 原文（响应还原用）
+    req_ph_counts: dict[str, int] = field(default_factory=dict)  # 占位符在请求侧出现次数（还原上限依据）
     _value_to_ph: dict[str, str] = field(default_factory=dict)
 
     def _placeholder(self, kind: str, value: str) -> str:
@@ -79,11 +81,26 @@ class Desensitizer:
             return self._placeholder("id", m.group(0))
 
         text = ID_RE.sub(_id_sub, text)
-        return _NAME_RE.sub(lambda m: self._placeholder("name", m.group("body")), text)
+        text = _NAME_RE.sub(lambda m: self._placeholder("name", m.group("body")), text)
+        # 记录本段清洗后各占位符实际出现次数（累积；响应还原的次数上限依据）
+        for placeholder in self.mapping:
+            count = text.count(placeholder)
+            if count:
+                self.req_ph_counts[placeholder] = self.req_ph_counts.get(placeholder, 0) + count
+        return text
 
     def restore(self, text: str) -> str:
-        """响应侧尽力还原：占位符换回原文（业务方拿到完整回答）。"""
+        """响应侧还原（仅 ARK_GATEWAY_RESTORE=on 时由 app.py 调用，默认 off）。
+
+        安全约束（防上游编造占位符触发真实 PII 注入，Review 返工 P2 / D-012）：
+        1) 只还原本请求 clean() 实际生成过的占位符（不在 mapping 里的一律原样保留）；
+        2) 占位符在响应中的出现次数必须 ≤ 请求侧出现次数，超出则该占位符整体不还原；
+        3) 每个占位符单次有界替换（一次 str.replace，不做递归/二次还原）。
+        """
         for placeholder, original in self.mapping.items():
+            resp_count = text.count(placeholder)
+            if resp_count == 0 or resp_count > self.req_ph_counts.get(placeholder, 0):
+                continue
             text = text.replace(placeholder, original)
         return text
 
