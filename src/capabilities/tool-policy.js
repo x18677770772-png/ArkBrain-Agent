@@ -1,4 +1,6 @@
 import { config } from '../config.js'
+import { createRequire } from 'node:module'
+const _require = createRequire(import.meta.url)
 import { getMcpToolMetadata, isMcpTool } from '../mcp/client-manager.js'
 import { isExplicitAgentBrowserDataDeletionRequest } from '../mcp/browser-data-intent.js'
 import { isSystemBrowserRequest } from '../mcp/browser-display.js'
@@ -224,15 +226,35 @@ export function isDangerousShellCommand(command) {
   if (config.security?.execSandbox !== false) {
     return collectDangerousShellReasons(text)
   }
-  // P2-5 明示：不改变默认行为（仍返回 [] 不拦截），但每次评估打 WARN 列明跳过项。
+  // 返工轮二（Codex 裁定）：①持久化——append 写 logs/execsandbox-warn.log（console.warn 依赖外部收集 stderr，不保证落盘）；
+  // ②脱敏——日志不记命令原文（命令可能含敏感文本），只记规则名/长度/sha256 前 12 位。
   const wouldHaveFlagged = collectDangerousShellReasons(text)
+  const skippedDesc = SKIPPED_EXEC_SANDBOX_PROTECTIONS.join('; ')
+  const hitDesc = wouldHaveFlagged.length
+    ? `本应命中的启发式: ${wouldHaveFlagged.join('; ')}。`
+    : '本命令未命中启发式（不代表安全）。'
   console.warn(
-    `[security][execSandbox=false] 危险命令启发式已跳过（不拦截）。命令: ${JSON.stringify(text.slice(0, 200))}。`
-    + `被跳过的防护: ${SKIPPED_EXEC_SANDBOX_PROTECTIONS.join('; ')}。`
-    + (wouldHaveFlagged.length
-      ? `本应命中的启发式: ${wouldHaveFlagged.join('; ')}。`
-      : '本命令未命中启发式（不代表安全）。'),
+    `[security][execSandbox=false] 危险命令启发式已跳过（不拦截）。`
+    + `被跳过的防护: ${skippedDesc}。`
+    + hitDesc,
   )
+  try {
+    // createRequire：本函数为同步签名，不能用 await import；ESM 下经 createRequire 引入 node 内建
+    const { createHash } = _require('node:crypto')
+    const { appendFileSync, mkdirSync } = _require('node:fs')
+    const { dirname, join } = _require('node:path')
+    const cmdSha12 = createHash('sha256').update(text).digest('hex').slice(0, 12)
+    // 本文件位于 src/capabilities/，logs 目录在仓库根：向上三级（capabilities → src → 仓库根）
+    const repoRoot = dirname(dirname(dirname(import.meta.url.replace('file://', ''))))
+    const logsDir = join(repoRoot, 'logs')
+    mkdirSync(logsDir, { recursive: true })
+    appendFileSync(
+      join(logsDir, 'execsandbox-warn.log'),
+      `${new Date().toISOString()} | execSandbox=false | 规则命中: ${wouldHaveFlagged.length ? wouldHaveFlagged.join(';') : '无'} | 命令长度: ${text.length} | sha256(前12): ${cmdSha12}\n`,
+    )
+  } catch (err) {
+    // 日志写入失败不阻塞命令评估（明示尽力而为）
+  }
   return []
 }
 
