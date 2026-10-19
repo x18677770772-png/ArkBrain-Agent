@@ -3,7 +3,7 @@
 ## 分层
 - **L1 编排**：ArkBrain-Agent（Node/Electron，~20 万行）。主循环 `src/index.js`、LLM `src/llm.js`、工具 `src/capabilities/executor.js`、记忆 `src/memory/`、Scene 协议 `UI=f(scene)`、ACI 预判注入、tick 心跳。
 - **L2 领域（Python 唯一单写者）**：`ark-api/`（FastAPI, 127.0.0.1:3724，经 3721 薄代理暴露 /slice/*）。检测录入→diff 签发→preference_pairs 落库（A5 纵切片已跑通）。Node 侧禁止业务写 PG，只建 DTO 层。
-- **L3 治理**：GW 网关=唯一 LLM 出口（脱敏/审计 llm_calls/成本/限流/L3 灰度槽，待建）；PG=唯一业务真源（plans/preference_pairs/consents/lab_results/llm_calls/audit_log/signoffs…）；SQLite 仅门店缓存+离线 outbox。
+- **L3 治理**：GW 网关=`ark-gateway/`（FastAPI，127.0.0.1:3725，2026-10-20 M1 落地）=唯一 LLM 出口：脱敏三模式闸门（手机/身份证校验位/单姓称谓）→ 双 provider 路由（ark OpenAI 直通 + mimo Anthropic 协议双向转换）→ 审计 llm_calls（只存 sha256，独立迁移 ark-gateway/migrations/）→ 成本计量+metrics → 每 token 限流；L3 灰度槽/百川接入留 TODO（D-011）；PG=唯一业务真源（plans/preference_pairs/consents/lab_results/llm_calls/audit_log/signoffs…）；SQLite 仅门店缓存+离线 outbox。
 - **双壳一脑**：Shell-A 门店 Electron（DSK 裁剪版）+ Shell-B 总部 Vue3（WEB），共享 design-tokens/kind 语义，不共享运行时。
 
 ## 12 模块 MVP 九件套

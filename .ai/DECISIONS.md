@@ -52,3 +52,25 @@ Phase 0 P2 加固包（P2-1/3/4/5）确立两条 fail-closed 语义，后续功�
 - P2-5 只做明示：`execSandbox=false`（当前默认）时启动打一次 WARN、每次危险命令评估再打 WARN 列明被跳过防护项；**默认行为未改**（仍不拦截）。cwd 与危险命令启发式的控制面拆分、OS 级隔离仍属后续完整方案（D-008）。
 - P2-4 票据存内存（进程内 Map），重启即失效——属预期（一次性）；跨进程/持久化授权不在本轮范围。
 - UI/runtime 确认回调自动颍发票据的接线（security-confirm → issueDelegationGrant）属后续轮次；当前无票即拒是刻意的 fail-closed。
+
+## D-011 GW 唯一出口执行细则（2026-10-20，ark-gateway M1 落地）
+
+D-003「LLM 唯一出口」的可执行版本，ark-gateway/（FastAPI，127.0.0.1:3725，env -i + /usr/bin/python3）为唯一合法出口：
+
+**① 接入契约**
+- 业务方 `POST /v1/chat/completions`（OpenAI 兼容）+ `Authorization: Bearer $ARK_GATEWAY_TOKEN`（服务间共享密钥）+ body `provider`（`ark`|`mimo`）。上游 key（ARK_PLAN_KEY/MIMO_TOKEN）只活在 ark-gateway/.env 与网关内存，业务方永远接触不到；未配 ARK_GATEWAY_TOKEN 网关 fail-closed 全 401。
+- M1 仅非流式、仅 system/user/assistant 角色；`stream=true`/tool 角色 → 400。灰度分流槽与 L3 provider（百川 M3-Plus 等）本轮只留 TODO 注释不实现。
+
+**② 脱敏闸门铁律（裁决1/裁决8）**
+- 顺序不可变：脱敏最迟在上游调用前执行（Adapter 前）。三模式：手机号 `1[3-9]\d{9}` / 18 位身份证+GB11643 校验位（校验不过不拦防误杀）/ 单姓+先生女士小姐（姓氏白名单，复姓与"老先生"等词组不拦）；同值同占位符（跨消息段一致）；响应侧按映射尽力还原。
+- 开关 `ARK_GATEWAY_DESENS`（默认 on）只用于受控排查，生产默认不得关。
+
+**③ 审计与计量**
+- 每次调用（含上游报错）落 `llm_calls`（复用 arkbrain-pg）：**只存 sha256 哈希不存原文**（prompt_sha256=脱敏后出域文本）；status 枚举 ok/error/rate_limited；响应头 `X-Request-Id` 可对账。
+- DDL 位置切分：`llm_calls` 属 GW 治理域，迁移放 `ark-gateway/migrations/`、记账表 `gw_schema_migrations`，与 ark-api 的 `migrations/`+`schema_migrations` 互不干扰（ADR-103 按服务切分，不是另立真源）。
+- 成本按 provider 单价表估算（.env 可配）；`GET /admin/metrics` 今日调用/成本/各 provider 用量（同 token 鉴权）。
+
+**④ 边界**
+- 网关只管 LLM 调用面：不做业务编排/Agent 逻辑；患者/健康数据规则属 MEM/LAB 域。限流=单进程内存态固定窗（重启清零，非计费）。脱敏是正则闸门不是万能 DLP，健康数据变体漏检风险明示（后续命中采样人审队列）。
+- 全体业务方（含 Hermes/ark-api/主仓 llm.js——Phase 3 才切）不许绕过网关直连供应商；发现绕过按违规处理。
+- 环境处置记录：开发库曾有无主旧表 llm_calls（0 行、形状不符、仓内无出处），已改名 `llm_calls_legacy_unused_20261020` 保留现场，由 GW 迁移建正式表。
