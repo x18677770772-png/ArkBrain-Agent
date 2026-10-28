@@ -93,3 +93,6 @@ Codex Review（REVIEW-gw-20261020）判 FAIL 的 P2「上游输出可通过占�
 - 代价：默认 off 下，业务方拿到的响应可能残留 `[PHONE_1]` 等占位符——依赖还原的调用方需显式开启 `on`，并接受上述次数上限（超次不还原可能留下占位符）。
 - 收益：上游（含 prompt injection 场景）无法诱导网关把未授权的真实 PII 写进响应；还原行为可审计、可按请求计量。
 - 同轮闭环（对应 REVIEW-gw-20261020 问题清单）：429 限流落 `llm_calls`（status=rate_limited，P1）；mimo 错误体统一转 OpenAI `{"error":{message,type,code}}`（P2）；迁移加 PG advisory lock 固定 key（P2）；单价配置 nan/inf/负值启动 fail-fast（P2）；README 补 `.env chmod 600`、metrics 共用 token、tenant_id/actor 归属不校验（P3，仅记录）。
+
+## D-012 GW 响应还原边界（2026-10-21）
+ARK_GATEWAY_RESTORE 默认 off（安全默认）。on 时已知边界：原文字面量占位符可能与脱敏产生的占位符碰撞导致 restore 误还原。修复方案（随机后缀占位符）待后续版本实施。超量还原（有界替换）已修复。GW Review R2 中 4/5 项 PASS。
