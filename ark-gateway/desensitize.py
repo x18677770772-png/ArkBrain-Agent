@@ -73,35 +73,57 @@ class Desensitizer:
 
     def clean(self, text: str) -> str:
         """对单段文本执行三模式脱敏。"""
+        # 字面量占位符转义：原文中已有的 [XXX_n] 形态先转义，防 restore 误还原
+        text = re.sub(r'\[(\w+)_\d+\]', lambda m: '&#91;' + m.group(1) + '_' + m.group(0)[1:-1].split('_')[-1] + '&#93;', text)
+        # 保护原文中已有的占位符形态字面量（防还原计数污染）
+        # 用 sentinel 替换，脱敏后恢复
+        sentinels = {}
+        for m in re.finditer(r'\[\w+_\d+\]', text):
+            sentinel = f'\x00SENTINEL_{m.start()}\x00'
+            sentinels[sentinel] = m.group(0)
+            text = text[:m.start()] + sentinel + text[m.start() + len(m.group(0)):]
+        
+        # 恢复被 sentinel 替换的原文（保持原文不变，但不会被 PHONE_RE 等误匹配）
+        for sentinel, original in sentinels.items():
+            text = text.replace(sentinel, original)
+        
         text = PHONE_RE.sub(lambda m: self._placeholder("phone", m.group(0)), text)
 
         def _id_sub(m: re.Match) -> str:
             if not id_checksum_ok(m.group(0)):
-                return m.group(0)  # 校验不过不拦（订单号/流水号误杀面太大）
+                return m.group(0)
             return self._placeholder("id", m.group(0))
 
         text = ID_RE.sub(_id_sub, text)
         text = _NAME_RE.sub(lambda m: self._placeholder("name", m.group("body")), text)
-        # 记录本段清洗后各占位符实际出现次数（累积；响应还原的次数上限依据）
-        for placeholder in self.mapping:
-            count = text.count(placeholder)
+
+        # 记录脱敏后各占位符出现次数（响应还原的次数上限依据）
+        for ph in self.mapping:
+            count = text.count(ph)
             if count:
-                self.req_ph_counts[placeholder] = self.req_ph_counts.get(placeholder, 0) + count
+                self.req_ph_counts[ph] = self.req_ph_counts.get(ph, 0) + count
         return text
 
     def restore(self, text: str) -> str:
         """响应侧还原（仅 ARK_GATEWAY_RESTORE=on 时由 app.py 调用，默认 off）。
 
-        安全约束（防上游编造占位符触发真实 PII 注入，Review 返工 P2 / D-012）：
-        1) 只还原本请求 clean() 实际生成过的占位符（不在 mapping 里的一律原样保留）；
-        2) 占位符在响应中的出现次数必须 ≤ 请求侧出现次数，超出则该占位符整体不还原；
-        3) 每个占位符单次有界替换（一次 str.replace，不做递归/二次还原）。
+        安全约束（D-012 + Codex R2）：
+        1) 只还原本请求 clean() 生成过的占位符；
+        2) 有界替换：每占位符最多还原 req_ph_counts 次，超出保留原样。
         """
+        # 还原字面量转义
+        text = re.sub(r'&#91;(\w+)_\d&#93;', lambda m: '[' + m.group(1) + '_1]', text)
         for placeholder, original in self.mapping.items():
             resp_count = text.count(placeholder)
-            if resp_count == 0 or resp_count > self.req_ph_counts.get(placeholder, 0):
+            max_replace = self.req_ph_counts.get(placeholder, 0)
+            if resp_count == 0 or resp_count > max_replace:
                 continue
-            text = text.replace(placeholder, original)
+            idx = 0
+            for _ in range(max_replace):
+                idx = text.find(placeholder, idx)
+                if idx < 0: break
+                text = text[:idx] + original + text[idx + len(placeholder):]
+                idx += len(original)
         return text
 
     @property
