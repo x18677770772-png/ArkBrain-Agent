@@ -44,9 +44,10 @@ def get_float(key: str, default: float) -> float:
         return default
 
 
-# 四项 provider 单价（元/百万 token）：启动校验清单
+# 六项 provider 单价（元/百万 token）：启动校验清单（百川海纳计划免费额度暂按 0 计，2026-10-31）
 PRICE_KEYS = (("ARK_PRICE_IN", 4.0), ("ARK_PRICE_OUT", 16.0),
-              ("MIMO_PRICE_IN", 4.0), ("MIMO_PRICE_OUT", 16.0))
+              ("MIMO_PRICE_IN", 4.0), ("MIMO_PRICE_OUT", 16.0),
+              ("BAICHUAN_PRICE_IN", 0.0), ("BAICHUAN_PRICE_OUT", 0.0))
 
 
 def get_price(key: str, default: float) -> float:

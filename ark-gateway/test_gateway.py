@@ -24,6 +24,7 @@ os.environ.setdefault("DATABASE_URL", "postgresql://arkbrain:arkbrain@127.0.0.1:
 os.environ.setdefault("ARK_GATEWAY_TOKEN", "test-gw-token")
 os.environ.setdefault("ARK_PLAN_KEY", "test-ark-upstream-key")
 os.environ.setdefault("MIMO_TOKEN", "test-mimo-upstream-key")
+os.environ.setdefault("BAICHUAN_API_KEY", "test-baichuan-upstream-key")
 os.environ.setdefault("ARK_GATEWAY_DESENS", "on")
 os.environ.setdefault("ARK_GATEWAY_RATE_LIMIT_PER_MIN", "60")
 
@@ -115,6 +116,17 @@ def ark_ok_response(_request, _captured):
                      "message": {"role": "assistant", "content": "收到，正在整理方案"},
                      "finish_reason": "stop"}],
         "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+    })
+
+
+def baichuan_ok_response(_request, _captured):
+    return httpx.Response(200, json={
+        "id": "chatcmpl-baichuan-1", "object": "chat.completion",
+        "model": "Baichuan-M3-Plus",
+        "choices": [{"index": 0, "finish_reason": "stop",
+                     "message": {"role": "assistant", "content": "建议固定作息并减少睡前光照"}}],
+        "usage": {"prompt_tokens": 12, "completion_tokens": 6, "total_tokens": 18},
+        "search_count": 1,
     })
 
 
@@ -273,6 +285,38 @@ def test_ark_passthrough_desens_audit(gw):
     assert row["duration_ms"] >= 0
     assert row["actor"] == "pytest-ark"
     assert row["desens_hits"] == {"phone": 1, "id": 0, "name": 0, "total": 1}
+
+
+def test_baichuan_passthrough_desens_audit(gw):
+    """baichuan 分支（D-013）：OpenAI 直通；脱敏出域；审计只存哈希。"""
+    captured = mock_upstream(baichuan_ok_response)
+    prompt = "客户手机号13812345678，问下睡眠建议"
+    r = gw.post("/v1/chat/completions",
+                headers=AUTH,
+                json={"provider": "baichuan", "model": "Baichuan-M3-Plus",
+                      "actor": "pytest-baichuan", "messages": [{"role": "user", "content": prompt}]})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["object"] == "chat.completion"
+    assert body["choices"][0]["message"]["content"] == "建议固定作息并减少睡前光照"
+
+    # 出域：百川端点、脱敏、key 正确
+    assert captured["url"].endswith("/v1/chat/completions")
+    assert "api.baichuan-ai.com" in captured["url"]
+    assert "13812345678" not in json.dumps(captured["body"], ensure_ascii=False)
+    assert "[PHONE_1]" in json.dumps(captured["body"], ensure_ascii=False)
+    assert captured["headers"]["authorization"] == "Bearer test-baichuan-upstream-key"
+
+    # 审计行
+    request_id = r.headers["x-request-id"]
+    row = db_fetch_call(request_id)
+    assert row is not None and row["status"] == "ok"
+    assert row["provider"] == "baichuan" and row["model"] == "Baichuan-M3-Plus"
+    desens_prompt = "客户手机号[PHONE_1]，问下睡眠建议"
+    assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
+    assert row["prompt_tokens"] == 12 and row["completion_tokens"] == 6
+    assert float(row["cost_estimate"]) == pytest.approx(0.0)
+    assert row["actor"] == "pytest-baichuan"
 
 
 def test_mimo_protocol_conversion_e2e(gw, monkeypatch):

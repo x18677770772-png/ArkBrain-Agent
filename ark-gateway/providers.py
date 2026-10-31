@@ -1,18 +1,20 @@
 """上游 Provider Adapter（裁决1：GW 内部多 Provider Adapter，业务零感知）。
 
-M1 只接两个 provider：
+M1+ 接三个 provider（D-013）：
   - ark ：火山方舟 Agent Plan，OpenAI 协议直通（deepseek-v4.1-flash）
   - mimo：小米 token plan，Anthropic 协议（mimo-v2.6-flash）——本文件做协议转换
-TODO(M1+): 灰度分流槽 / L3 provider 预留接口（百川 M3-Plus 等）——本轮不实现，只留注释。
+  - baichuan：百川 M3-Plus，OpenAI 协议直通（自带循证 grounding/search_count）——首个扩位
 """
 import httpx
 
 # 上游端点（只读常量；key 从 .env 注入，不写死）
 ARK_URL = "https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions"
 MIMO_URL = "https://token-plan-cn.xiaomimimo.com/anthropic/v1/messages"
+BAICHUAN_URL = "https://api.baichuan-ai.com/v1/chat/completions"
 
 ARK_DEFAULT_MODEL = "deepseek-v4.1-flash"
 MIMO_DEFAULT_MODEL = "mimo-v2.6-flash"
+BAICHUAN_DEFAULT_MODEL = "Baichuan-M3-Plus"
 
 # 透传字段（OpenAI 侧常见采样参数；两侧协议都认识的直接带）
 _PASSTHROUGH = ("temperature", "top_p")
@@ -36,6 +38,22 @@ def build_ark_request(model: str, messages: list[dict], extra: dict,
             body[key] = extra[key]
     return httpx.Request(
         "POST", ARK_URL,
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json=body,
+    )
+
+
+def build_baichuan_request(model: str, messages: list[dict], extra: dict,
+                           api_key: str) -> httpx.Request:
+    """baichuan：OpenAI 协议直通（M3-Plus 自带 grounding，响应含 search_count 透传）。"""
+    body: dict = {"model": model, "messages": messages}
+    if "max_tokens" in extra and extra["max_tokens"] is not None:
+        body["max_tokens"] = extra["max_tokens"]
+    for key in _PASSTHROUGH:
+        if key in extra and extra[key] is not None:
+            body[key] = extra[key]
+    return httpx.Request(
+        "POST", BAICHUAN_URL,
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json=body,
     )
