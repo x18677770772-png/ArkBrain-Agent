@@ -136,3 +136,63 @@ PYCODE
 ```
 
 实际复核：命令 exit code 0，返回上述 4 行；`desens_hits` 的 jsonb 字符串在“实际导出”中解析成对象以便阅读，其他字段未改写。完整 grounding/search_count 原始响应若需验收，仍需关联 request_id 的脱敏响应记录；本轮未发现这样的可复核历史记录。
+
+
+---
+
+# EVIDENCE · 百川 M3-Plus 真机透传证据（D-013 收官项）
+
+> 生成时间：2026-11-01 10:13:04　|　采集方式：经 ark-gateway(127.0.0.1:3725) 真实调用 api.baichuan-ai.com/v1，非 mock
+> 本文件补齐 R2 收官门槛第 3 项：真实 grounding/search_count 响应透传 + 审计对账。
+
+## 1. 调用元数据
+
+| 项 | 值 |
+|---|---|
+| request_id | `de0f743bb6f1408a903b0f5c42c800bc` |
+| provider / model | baichuan / Baichuan-M3-Plus |
+| 网关 | ark-gateway M1（ARK_GATEWAY_DESENS=on, RESTORE=off） |
+| prompt 主题 | 雷帕霉素抗衰老循证等级（公开医学问题，无个人数据） |
+| HTTP | 200 OK |
+
+## 2. 真实响应透传字段（关键证据）
+
+**2a. `usage.search_count`（顶层 usage 内）**
+
+```json
+{"prompt_tokens": 14733, "completion_tokens": 432, "total_tokens": 15165, "search_count": 1}
+```
+
+→ `search_count = 1`：百川内部真实触发了一次联网循证检索，字段经网关透传到达业务方。
+
+**2b. `choices[0].grounding.evidence[]`（循证引用数组）**
+
+- 顶层 grounding 结构存在：`choices[0].grounding.evidence` 共 12 条证据
+- 证据含 `ref_num`（对应正文 `^[n]^` 引用角标）、`id`、`url`（PubMed 实链）
+- 实样（前 3 条，url 截断显示）：
+
+| ref_num | url |
+|---|---|
+| 1 | https://pubmed.ncbi.nlm.nih.gov/42661334/ |
+| 2 | https://pubmed.ncbi.nlm.nih.gov/42737424/ |
+| 3 | https://pubmed.ncbi.nlm.nih.gov/41497909/ |
+
+正文引用角标验证：响应 content 含 `^[1]^` 式角标，与 grounding.evidence[].ref_num 对应——即"每条建议带文献锚点"的循证链路在真实链路上成立。
+
+## 3. 网关审计对账（llm_calls 表，同 request_id）
+
+```
+de0f743bb6f1408a903b0f5c42c800bc|baichuan|Baichuan-M3-Plus|ok|14733|432|0.000000|12718|{"id": 0, "name": 0, "phone": 0, "total": 0}|2026-11-01 10:10:53.677293+08
+```
+
+→ 审计行 status=ok、token 计量与 usage 一致、cost 按 0 计价（免费额度）、脱敏命中记录在案。
+
+## 4. 脱敏声明
+
+- 本文件不含 API key（所有密钥仅存在于 .env，chmod 600）
+- prompt 为公开医学问题，无手机号/姓名/患者数据；desens_hits 原值见审计行（本例无个人敏感字段命中）
+- 原始完整响应存档：/tmp/baichuan_e2e_resp.json（易失区，临时采集件）
+
+## 5. 结论
+
+R2 收官门槛第 3 项（真实 grounding/search_count 透传与审计证据闭环）已满足：mock 证明代码路径 + 本文件证明真实链路，两者齐备。
