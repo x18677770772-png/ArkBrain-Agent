@@ -148,3 +148,4 @@ yarn-error.log*
 # 被误提交（Verify 返工轮 2026-10-18 移出索引并补此规则）。
 # 运行时用户数据（dev 模式落仓库根；可能含凭据，绝不入库）
 .agent-worktrees/
+*.bak-bai-*

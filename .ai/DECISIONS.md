@@ -7,7 +7,7 @@ PostgreSQL 唯一业务真源；SQLite 仅门店缓存+离线 outbox。否决 Ch
 Python ark-api 独占领域逻辑与 DDL；Node 只做 Agent Runtime/UI/DTO。口诀：Python 大脑，Node 身体。
 
 ## D-003 LLM 唯一出口（2026-10-14）
-所有 LLM 调用过 GW 网关（脱敏→审计→Adapter 路由）。百川 M3-Plus 为默认循证路由（免费、HealthBench 第一）；患者原始数据禁出域。
+所有 LLM 调用过 GW 网关（脱敏→审计→Adapter 路由）。患者原始数据禁出域。
 
 ## D-004 证据分级（2026-10-14）
 改良 GRADE 五档 + 监管状态（A 监管批准…E 禁引用）；禁延寿宣称；红旗症状强制转急诊。
@@ -59,7 +59,7 @@ D-003「LLM 唯一出口」的可执行版本，ark-gateway/（FastAPI，127.0.0
 
 **① 接入契约**
 - 业务方 `POST /v1/chat/completions`（OpenAI 兼容）+ `Authorization: Bearer $ARK_GATEWAY_TOKEN`（服务间共享密钥）+ body `provider`（`ark`|`mimo`）。上游 key（ARK_PLAN_KEY/MIMO_TOKEN）只活在 ark-gateway/.env 与网关内存，业务方永远接触不到；未配 ARK_GATEWAY_TOKEN 网关 fail-closed 全 401。
-- M1 仅非流式、仅 system/user/assistant 角色；`stream=true`/tool 角色 → 400。灰度分流槽与 L3 provider（百川 M3-Plus 等）本轮只留 TODO 注释不实现。
+- M1 仅非流式、仅 system/user/assistant 角色；`stream=true`/tool 角色 → 400。灰度分流槽与额外 L3 provider 本轮只留 TODO 注释不实现。
 
 **② 脱敏闸门铁律（裁决1/裁决8）**
 - 顺序不可变：脱敏最迟在上游调用前执行（Adapter 前）。三模式：手机号 `1[3-9]\d{9}` / 18 位身份证+GB11643 校验位（校验不过不拦防误杀）/ 单姓+先生女士小姐（姓氏白名单，复姓与"老先生"等词组不拦）；同值同占位符（跨消息段一致）；响应侧按映射尽力还原。
@@ -97,14 +97,3 @@ Codex Review（REVIEW-gw-20261020）判 FAIL 的 P2「上游输出可通过占�
 ## D-012 GW 响应还原边界（2026-10-21）
 ARK_GATEWAY_RESTORE 默认 off（安全默认）。on 时已知边界：原文字面量占位符可能与脱敏产生的占位符碰撞导致 restore 误还原。修复方案（随机后缀占位符）待后续版本实施。超量还原（有界替换）已修复。GW Review R2 中 4/5 项 PASS。
 
-## D-013 百川 M3-Plus 接入（2026-10-31；R3 文档补录于 2026-11-01）
-
-- **接入**：新增 `provider=baichuan`，默认模型 `Baichuan-M3-Plus`；通过 `https://api.baichuan-ai.com/v1/chat/completions` 走 OpenAI 协议直通，`BAICHUAN_API_KEY` 只在网关配置和内存中使用。与 ark/mimo 共用鉴权、限流、Adapter 前脱敏及 `llm_calls` 审计，不新增业务数据出口。此项取代 D-011 当时“百川仅预留”的实现状态，灰度分流仍未实现。
-- **计价**：百川免费额度期间，`BAICHUAN_PRICE_IN/OUT` 默认均为 `0.0` 元／百万 token；价格仍经非负有限数启动校验。0 是当前网关估算配置，不证明供应商永久免费、免费余额或账单为零；额度／收费变化后由运维按实际单价调整。
-- **响应**：百川成功响应保持 OpenAI 原 JSON，保留 `search_count` 及供应商实际返回的 grounding 等扩展字段；不生成、校验或背书循证内容。默认 restore=off；显式开启 restore 仍受 D-012 三重约束。
-- **证据**：原实现提交 `9d15e27` 的百川接入基线为 25 项 mock 上游／真实开发 PG 测试；历史 `actor=e2e-baichuan-smoke` 的真实审计行只读导出到 `.ai/EVIDENCE-baichuan-e2e.md`。审计仅存哈希，不能据此恢复正文或证明 grounding/search_count 的具体值；证据边界须明示，不以 commit 标题替代响应记录。
-- **边界**：本次不切换主仓 `src/llm.js`，不做自动选路、流式／tool／多模态扩展或生产部署。正则脱敏不是完整 DLP，`tenant_id/actor` 不校验归属、metrics 共用 token 等 D-011 既有边界继续生效。医疗相关 AI 输出必须带“需医学顾问审核”；诊断／处方逻辑只能由执业医师签发。
-
-### D-012 的 R3 补充（2026-11-01）
-
-R3 落实随机后缀占位符和单次有界还原：映射只接受本次 `clean()` 生成的完整占位符，禁止将旧字面量／不同编号规范化成已生成占位符；响应超请求次数时该占位符整体不还原，允许还原时也最多一次。此项取代 2026-10-21 条目中“随机后缀待实施”的状态；历史条目原文保留。随机后缀用于降低碰撞／猜测风险，不改变 restore 默认关闭，也不能阻止上游回显本次请求实际看到的合法占位符。
