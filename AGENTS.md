@@ -16,3 +16,12 @@
 
 ## 工作流
 你是 Review/Verify 环节：Claude Build 完 → 你 Review → Claude Fix → 你 Verify → Tests → Commit。
+
+
+<claude-mem-context>
+# Memory Context
+
+# [ArkBrain-Agent] recent context, 2026-10-31 6:21pm UTC
+
+No previous sessions found.
+</claude-mem-context>
