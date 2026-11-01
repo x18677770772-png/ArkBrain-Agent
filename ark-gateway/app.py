@@ -8,7 +8,7 @@
 调用链（裁决1 顺序铁律）：
   鉴权 → 限流 → 脱敏闸门 → provider 路由/协议转换 → 上游 → 响应还原 → llm_calls 审计
 边界：只做 LLM 出入口与安全，不做业务编排/Agent 逻辑；业务方谁也不许绕过（D-003）。
-TODO(M1+): 灰度分流槽 / L3 provider 预留（百川 M3-Plus 等）——本轮不实现，只留注释。
+TODO(M1+): 灰度分流槽 / L3 provider 预留——本轮不实现，只留注释。
 """
 import hashlib
 import hmac

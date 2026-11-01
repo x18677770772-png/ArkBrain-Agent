@@ -149,3 +149,4 @@ yarn-error.log*
 # 运行时用户数据（dev 模式落仓库根；可能含凭据，绝不入库）
 .agent-worktrees/
 *.bak-bai-*
+.env.bak-*
