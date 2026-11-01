@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -127,15 +128,22 @@ def baichuan_ok_response(_request, _captured):
                      "message": {"role": "assistant", "content": "建议固定作息并减少睡前光照"}}],
         "usage": {"prompt_tokens": 12, "completion_tokens": 6, "total_tokens": 18},
         "search_count": 1,
+        "grounding": {"sources": [{"url": "https://example.org/evidence"}]},
     })
 
 
+def placeholders(text, kind="PHONE"):
+    return re.findall(r"\[" + kind + r"_\d+_[a-p]{32}\]", text)
+
+
 def mimo_ok_response(_request, _captured):
-    # 上游只见占位符，回显占位符（真实模型行为）——还原路径由此被真正锻炼
+    # 模拟上游回显本请求占位符，锻炼实际还原路径。
+    sent = _captured["body"]["messages"][0]["content"]
+    name, phone = placeholders(sent, "NAME")[0], placeholders(sent)[0]
     return httpx.Response(200, json={
         "id": "msg_test_1", "type": "message", "role": "assistant",
         "model": "mimo-v2.6-flash",
-        "content": [{"type": "text", "text": "已记录[NAME_1]的诉求：回访电话[PHONE_1]"}],
+        "content": [{"type": "text", "text": f"已记录{name}的诉求：回访电话{phone}"}],
         "stop_reason": "end_turn",
         "usage": {"input_tokens": 8, "output_tokens": 4},
     })
@@ -147,9 +155,10 @@ def test_phone_replaced_and_deduped():
     d = Desensitizer()
     out = d.clean("联系电话13812345678，备用13812345678，另一13911112222")
     assert "13812345678" not in out and "13911112222" not in out
-    assert out.count("[PHONE_1]") == 2 and "[PHONE_2]" in out  # 同值同占位符
+    phs = placeholders(out)
+    assert len(phs) == 3 and phs[0] == phs[1] and phs[0] != phs[2]
     assert d.hits == {"phone": 2, "id": 0, "name": 0, "total": 2}
-    assert d.restore(out) == "联系电话13812345678，备用13812345678，另一13911112222"
+    assert d.restore(out) == f"联系电话13812345678，备用{phs[0]}，另一13911112222"
 
 
 def test_phone_boundaries():
@@ -165,7 +174,7 @@ def test_id_checksum_and_replace():
     assert not id_checksum_ok(INVALID_ID)
     d = Desensitizer()
     out = d.clean(f"身份证{VALID_ID}登记")
-    assert VALID_ID not in out and "[ID_1]" in out
+    assert VALID_ID not in out and len(placeholders(out, "ID")) == 1
     assert d.hits["id"] == 1
     # 校验不过的 18 位不拦（订单号等防误杀）
     d2 = Desensitizer()
@@ -177,21 +186,22 @@ def test_name_title_patterns():
     d = Desensitizer()
     out = d.clean("请通知王先生和李女士复诊，另告知欧阳女士与老先生时间")
     assert "王先生" not in out and "李女士" not in out
-    assert "[NAME_1]" in out and "[NAME_2]" in out
+    assert len(set(placeholders(out, "NAME"))) == 2
     # 复姓"欧阳女士"与词组"老先生"不拦（只拦单姓+称谓）
     assert "欧阳女士" in out and "老先生" in out
     assert d.hits["name"] == 2
     # 同姓同称谓跨次同占位符
     d3 = Desensitizer()
     out3 = d3.clean("张先生来电。张先生又来电。")
-    assert out3 == "[NAME_1]来电。[NAME_1]又来电。"
+    ph = placeholders(out3, "NAME")[0]
+    assert out3 == f"{ph}来电。{ph}又来电。"
 
 
 def test_all_three_modes_combined():
     d = Desensitizer()
     text = f"患者{VALID_ID}，电话13812345678，联系王先生医生"
     out = d.clean(text)
-    assert "[ID_1]" in out and "[PHONE_1]" in out and "[NAME_1]" in out
+    assert len(placeholders(out, "ID")) == 1 and len(placeholders(out)) == 1 and len(placeholders(out, "NAME")) == 1
     assert d.hits == {"phone": 1, "id": 1, "name": 1, "total": 3}
     assert d.restore(out) == text
 
@@ -267,7 +277,7 @@ def test_ark_passthrough_desens_audit(gw):
     # 出域内容已脱敏（上游收到的是占位符，不是手机号原文）
     assert captured["url"].endswith("/api/plan/v3/chat/completions")
     assert "13812345678" not in json.dumps(captured["body"], ensure_ascii=False)
-    assert "[PHONE_1]" in json.dumps(captured["body"], ensure_ascii=False)
+    assert len(placeholders(json.dumps(captured["body"], ensure_ascii=False))) == 1
     assert captured["headers"]["authorization"] == "Bearer test-ark-upstream-key"
 
     # 审计行：哈希而非原文；token/成本/脱敏命中齐全
@@ -276,7 +286,7 @@ def test_ark_passthrough_desens_audit(gw):
     assert row is not None
     assert row["status"] == "ok"
     assert row["provider"] == "ark" and row["model"] == "deepseek-v4.1-flash"
-    desens_prompt = "客户手机号[PHONE_1]，问下饮食建议"
+    desens_prompt = captured["body"]["messages"][0]["content"]
     assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
     assert row["prompt_sha256"] != hashlib.sha256(prompt.encode()).hexdigest()  # 绝不存原文哈希等价物混淆
     assert row["response_sha256"] == hashlib.sha256("收到，正在整理方案".encode()).hexdigest()
@@ -300,11 +310,14 @@ def test_baichuan_passthrough_desens_audit(gw):
     assert body["object"] == "chat.completion"
     assert body["choices"][0]["message"]["content"] == "建议固定作息并减少睡前光照"
 
+    assert body["search_count"] == 1
+    assert body["grounding"] == {"sources": [{"url": "https://example.org/evidence"}]}
+
     # 出域：百川端点、脱敏、key 正确
     assert captured["url"].endswith("/v1/chat/completions")
     assert "api.baichuan-ai.com" in captured["url"]
     assert "13812345678" not in json.dumps(captured["body"], ensure_ascii=False)
-    assert "[PHONE_1]" in json.dumps(captured["body"], ensure_ascii=False)
+    assert len(placeholders(json.dumps(captured["body"], ensure_ascii=False))) == 1
     assert captured["headers"]["authorization"] == "Bearer test-baichuan-upstream-key"
 
     # 审计行
@@ -312,7 +325,7 @@ def test_baichuan_passthrough_desens_audit(gw):
     row = db_fetch_call(request_id)
     assert row is not None and row["status"] == "ok"
     assert row["provider"] == "baichuan" and row["model"] == "Baichuan-M3-Plus"
-    desens_prompt = "客户手机号[PHONE_1]，问下睡眠建议"
+    desens_prompt = captured["body"]["messages"][0]["content"]
     assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
     assert row["prompt_tokens"] == 12 and row["completion_tokens"] == 6
     assert float(row["cost_estimate"]) == pytest.approx(0.0)
@@ -341,7 +354,8 @@ def test_mimo_protocol_conversion_e2e(gw, monkeypatch):
     assert sent["model"] == "mimo-v2.6-flash"
     assert sent["system"] == "你是长寿医学助手"
     # 称谓模式：王先生 → [NAME_1]（脱敏在 Adapter 前，铁律）
-    assert sent["messages"] == [{"role": "user", "content": "[NAME_1]的回访电话是[PHONE_1]"}]
+    sent_text = sent["messages"][0]["content"]
+    assert sent_text == f"{placeholders(sent_text, 'NAME')[0]}的回访电话是{placeholders(sent_text)[0]}"
     assert sent["max_tokens"] == 4096                    # 缺省补齐
     assert sent["temperature"] == 0.3
     assert "13812345678" not in json.dumps(sent, ensure_ascii=False)
@@ -434,6 +448,7 @@ def test_healthz_no_auth(gw):
 def test_rate_limit_writes_rate_limited_audit(gw, monkeypatch):
     """P1：429 限流同样落 llm_calls（status=rate_limited 可达），字段语义与主链路一致。"""
     monkeypatch.setenv("ARK_GATEWAY_RATE_LIMIT_PER_MIN", "1")
+    monkeypatch.setattr("desensitize.secrets.token_hex", lambda _n: "a" * 32)
     mock_upstream(ark_ok_response)
     payload = {"provider": "ark", "actor": "pytest-rl-audit",
                "messages": [{"role": "user", "content": "电话13812345678咨询"}]}
@@ -449,7 +464,7 @@ def test_rate_limit_writes_rate_limited_audit(gw, monkeypatch):
     assert row["status"] == "rate_limited"
     assert row["provider"] == "ark" and row["actor"] == "pytest-rl-audit"
     # prompt_sha256 照算（脱敏后出域文本哈希，与主链路同一算法）
-    desens_prompt = "电话[PHONE_1]咨询"
+    desens_prompt = "电话[PHONE_1_" + "a" * 32 + "]咨询"
     assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
     # tokens/cost 置 0；duration_ms/desens_hits 记录实际值
     assert row["prompt_tokens"] == 0 and row["completion_tokens"] == 0
@@ -461,11 +476,12 @@ def test_rate_limit_writes_rate_limited_audit(gw, monkeypatch):
 def test_upstream_placeholder_no_pii_leak_by_default(gw):
     """P2-①：默认（ARK_GATEWAY_RESTORE=off）上游回显/伪造占位符不触发 PII 还原。"""
     def handler(_req, _cap):
+        phone = placeholders(_cap["body"]["messages"][0]["content"])[0]
         return httpx.Response(200, json={
             "id": "chatcmpl-rl", "object": "chat.completion", "model": "m",
             "choices": [{"index": 0,
                          "message": {"role": "assistant",
-                                     "content": "回电[PHONE_1]，备用[PHONE_2]"},
+                                     "content": f"回电{phone}，备用[PHONE_2]"},
                          "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
         })
@@ -476,7 +492,7 @@ def test_upstream_placeholder_no_pii_leak_by_default(gw):
     assert r.status_code == 200
     text = r.json()["choices"][0]["message"]["content"]
     # [PHONE_1] 为本请求真实脱敏占位符、[PHONE_2] 为上游伪造——默认 off 一律原样保留
-    assert "[PHONE_1]" in text and "[PHONE_2]" in text
+    assert len(placeholders(text)) == 1 and "[PHONE_2]" in text
     assert "13812345678" not in text  # 不泄漏真实 PII
 
 
@@ -484,10 +500,11 @@ def test_restore_on_restores_legitimate_placeholders(gw, monkeypatch):
     """P2-②：ARK_GATEWAY_RESTORE=on 时正常还原（响应次数 ≤ 请求次数）。"""
     monkeypatch.setenv("ARK_GATEWAY_RESTORE", "on")
     def handler(_req, _cap):
+        phone = placeholders(_cap["body"]["messages"][0]["content"])[0]
         return httpx.Response(200, json={
             "id": "chatcmpl-ron", "object": "chat.completion", "model": "m",
             "choices": [{"index": 0,
-                         "message": {"role": "assistant", "content": "已记录[PHONE_1]并回电"},
+                         "message": {"role": "assistant", "content": f"已记录{phone}并回电"},
                          "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
         })
@@ -504,11 +521,12 @@ def test_restore_on_over_count_not_restored(gw, monkeypatch):
     """P2-③：restore=on 但响应出现次数超过请求 → 该占位符整体不还原（防超量注入）。"""
     monkeypatch.setenv("ARK_GATEWAY_RESTORE", "on")
     def handler(_req, _cap):
+        phone = placeholders(_cap["body"]["messages"][0]["content"])[0]
         return httpx.Response(200, json={
             "id": "chatcmpl-ov", "object": "chat.completion", "model": "m",
             "choices": [{"index": 0,
                          "message": {"role": "assistant",
-                                     "content": "回电[PHONE_1]、再打[PHONE_1]、找[NAME_1]"},
+                                     "content": f"回电{phone}、再打{phone}、找[NAME_1]"},
                          "finish_reason": "stop"}],
             "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
         })
@@ -519,7 +537,7 @@ def test_restore_on_over_count_not_restored(gw, monkeypatch):
     assert r.status_code == 200
     text = r.json()["choices"][0]["message"]["content"]
     # 请求侧 [PHONE_1] 只出现 1 次，响应出现 2 次 → 超次不还原（真实手机号不出现）
-    assert text.count("[PHONE_1]") == 2
+    assert len(placeholders(text)) == 2
     assert "13812345678" not in text
     # [NAME_1] 不在本请求 mapping（未生成过）→ 编造占位符原样保留
     assert "[NAME_1]" in text
@@ -564,3 +582,60 @@ def test_price_config_fail_fast(monkeypatch):
     monkeypatch.setenv("ARK_PRICE_IN", "2.5")
     validate_prices()  # 合法值通过
     assert get_price("ARK_PRICE_IN", 4.0) == 2.5
+
+
+def test_restore_repeated_request_and_response_only_once():
+    d = Desensitizer()
+    cleaned = d.clean('13812345678 13812345678')
+    placeholder = next(iter(d.mapping))
+    assert cleaned == f'{placeholder} {placeholder}'
+    assert d.restore(cleaned) == f'13812345678 {placeholder}'
+    assert d.restore(f'{cleaned} {placeholder}') == f'{cleaned} {placeholder}'
+
+
+def test_restore_literal_indices_and_cross_request_are_not_mapped():
+    d = Desensitizer()
+    literals = '[PHONE_1] [PHONE_2] &#91;PHONE_2&#93;'
+    cleaned = d.clean('13812345678 ' + literals)
+    placeholder = next(iter(d.mapping))
+    assert placeholder not in literals
+    assert cleaned == placeholder + ' ' + literals
+    assert d.restore(literals) == literals
+    assert d.restore(cleaned) == '13812345678 ' + literals
+    other = Desensitizer()
+    other_cleaned = other.clean('13911112222')
+    assert other_cleaned != placeholder
+    assert d.restore(other_cleaned) == other_cleaned
+
+
+def test_restore_counts_only_clean_generated_occurrences():
+    d = Desensitizer()
+    placeholder = d.clean('13812345678')
+    # 已知占位符作为下一段原文字面量输入，不增加生成次数。
+    assert d.clean(placeholder) == placeholder
+    assert d.restore(f'{placeholder} {placeholder}') == f'{placeholder} {placeholder}'
+
+
+@pytest.mark.parametrize('message,error_type,want_message,want_type', [
+    ({'detail': 'bad'}, ['api_error'], '{"detail": "bad"}', '["api_error"]'),
+    (['bad'], {'kind': 'bad'}, '["bad"]', '{"kind": "bad"}'),
+    (123, 456, '123', '456'),
+    (0, False, '0', 'false'),
+    (None, None, 'upstream_error', 'api_error'),
+    ({}, [], '{}', '[]'),
+])
+def test_mimo_nested_error_types_keep_status_request_id_and_audit(
+        gw, message, error_type, want_message, want_type):
+    body = {'type': 'error', 'error': {'message': message, 'type': error_type}}
+    mock_upstream(lambda _req, _cap: httpx.Response(502, json=body))
+    r = gw.post('/v1/chat/completions', headers=AUTH, json={
+        'provider': 'mimo', 'actor': 'pytest-mimo-nested',
+        'messages': [{'role': 'user', 'content': 'hi'}]})
+    assert r.status_code == 502
+    assert r.json() == {'error': {'message': want_message, 'type': want_type,
+                                 'code': 'upstream_bad_gateway'}}
+    row = db_fetch_call(r.headers['x-request-id'])
+    assert row is not None and row['status'] == 'error'
+    assert row['provider'] == 'mimo' and row['actor'] == 'pytest-mimo-nested'
+    assert row['response_sha256'] == hashlib.sha256(
+        httpx.Response(502, json=body).content).hexdigest()

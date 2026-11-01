@@ -1,14 +1,15 @@
 """脱敏闸门（裁决1：脱敏在 Adapter 前；裁决8：患者可识别信息禁出域）。
 
 三模式（正则，出域前执行，最迟上游调用前）：
-  1. 手机号：1[3-9] 共 11 位 → [PHONE_n]
-  2. 身份证号：18 位 + GB11643 校验位算法（校验不过不拦，避免误杀订单号等）→ [ID_n]
-  3. 姓+称谓：单姓 + 先生/女士/小姐（姓氏白名单收窄，"欧阳女士/老先生"等不拦）→ [NAME_n]
+  1. 手机号：1[3-9] 共 11 位 → [PHONE_n_<随机后缀>]
+  2. 身份证号：18 位 + GB11643 校验位算法（校验不过不拦，避免误杀订单号等）→ [ID_n_<随机后缀>]
+  3. 姓+称谓：单姓 + 先生/女士/小姐（姓氏白名单收窄，"欧阳女士/老先生"等不拦）→ [NAME_n_<随机后缀>]
 同值同占位符（跨消息段全局一致）；响应侧还原受三重安全约束（见 restore，D-012）。
 开关：ARK_GATEWAY_DESENS=on/off（默认 on）；响应还原 ARK_GATEWAY_RESTORE=on/off（默认 off，
 ——上游可编造占位符触发 PII 注入，默认关闭是安全权衡，详见 restore 与 D-012）。
 """
 import re
+import secrets
 from dataclasses import dataclass, field
 
 # ---------------------------------------------------------------- 三模式正则
@@ -62,31 +63,24 @@ class Desensitizer:
     req_ph_counts: dict[str, int] = field(default_factory=dict)  # 占位符在请求侧出现次数（还原上限依据）
     _value_to_ph: dict[str, str] = field(default_factory=dict)
 
+    # 128-bit 随机数映射为纯字母，避免后缀再命中手机号／身份证正则。
+    _nonce: str = field(default_factory=lambda: secrets.token_hex(16).translate(
+        str.maketrans("0123456789", "ghijklmnop")), init=False, repr=False)
+
     def _placeholder(self, kind: str, value: str) -> str:
         if value in self._value_to_ph:
-            return self._value_to_ph[value]
+            placeholder = self._value_to_ph[value]
+            self.req_ph_counts[placeholder] += 1
+            return placeholder
         self.counters[kind] += 1
-        placeholder = f"[{kind.upper()}_{self.counters[kind]}]"
+        placeholder = f"[{kind.upper()}_{self.counters[kind]}_{self._nonce}]"
         self._value_to_ph[value] = placeholder
         self.mapping[placeholder] = value
+        self.req_ph_counts[placeholder] = 1
         return placeholder
 
     def clean(self, text: str) -> str:
         """对单段文本执行三模式脱敏。"""
-        # 字面量占位符转义：原文中已有的 [XXX_n] 形态先转义，防 restore 误还原
-        text = re.sub(r'\[(\w+)_\d+\]', lambda m: '&#91;' + m.group(1) + '_' + m.group(0)[1:-1].split('_')[-1] + '&#93;', text)
-        # 保护原文中已有的占位符形态字面量（防还原计数污染）
-        # 用 sentinel 替换，脱敏后恢复
-        sentinels = {}
-        for m in re.finditer(r'\[\w+_\d+\]', text):
-            sentinel = f'\x00SENTINEL_{m.start()}\x00'
-            sentinels[sentinel] = m.group(0)
-            text = text[:m.start()] + sentinel + text[m.start() + len(m.group(0)):]
-        
-        # 恢复被 sentinel 替换的原文（保持原文不变，但不会被 PHONE_RE 等误匹配）
-        for sentinel, original in sentinels.items():
-            text = text.replace(sentinel, original)
-        
         text = PHONE_RE.sub(lambda m: self._placeholder("phone", m.group(0)), text)
 
         def _id_sub(m: re.Match) -> str:
@@ -97,34 +91,29 @@ class Desensitizer:
         text = ID_RE.sub(_id_sub, text)
         text = _NAME_RE.sub(lambda m: self._placeholder("name", m.group("body")), text)
 
-        # 记录脱敏后各占位符出现次数（响应还原的次数上限依据）
-        for ph in self.mapping:
-            count = text.count(ph)
-            if count:
-                self.req_ph_counts[ph] = self.req_ph_counts.get(ph, 0) + count
         return text
 
     def restore(self, text: str) -> str:
-        """响应侧还原（仅 ARK_GATEWAY_RESTORE=on 时由 app.py 调用，默认 off）。
+        """仅还原本请求生成的映射；超请求次数整体保留，否则最多一次。
 
-        安全约束（D-012 + Codex R2）：
-        1) 只还原本请求 clean() 生成过的占位符；
-        2) 有界替换：每占位符最多还原 req_ph_counts 次，超出保留原样。
+        单遍扫描原始响应，避免把替换插入的原文再次解释为占位符。
+        字面量和 HTML 实体不解码；默认仍由 app.py 关闭还原（D-012）。
         """
-        # 还原字面量转义
-        text = re.sub(r'&#91;(\w+)_\d&#93;', lambda m: '[' + m.group(1) + '_1]', text)
-        for placeholder, original in self.mapping.items():
-            resp_count = text.count(placeholder)
-            max_replace = self.req_ph_counts.get(placeholder, 0)
-            if resp_count == 0 or resp_count > max_replace:
-                continue
-            idx = 0
-            for _ in range(max_replace):
-                idx = text.find(placeholder, idx)
-                if idx < 0: break
-                text = text[:idx] + original + text[idx + len(placeholder):]
-                idx += len(original)
-        return text
+        allowed = {ph for ph in self.mapping
+                   if 0 < text.count(ph) <= self.req_ph_counts.get(ph, 0)}
+        if not allowed:
+            return text
+        pattern = re.compile("|".join(re.escape(ph) for ph in allowed))
+        restored = set()
+
+        def replace(match: re.Match) -> str:
+            ph = match.group(0)
+            if ph in restored:
+                return ph
+            restored.add(ph)
+            return self.mapping[ph]
+
+        return pattern.sub(replace, text)
 
     @property
     def hits(self) -> dict[str, int]:

@@ -51,6 +51,15 @@ def _status_error_code(status: int) -> str:
     return _STATUS_ERROR_CODE.get(status, "upstream_error")
 
 
+def _error_string(value: Any, fallback: str) -> str:
+    """JSON 错误字段始终为稳定字符串；空值使用固定兜底。"""
+    if value is None or value == "":
+        return fallback
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
 def _normalize_upstream_error(provider: str, status: int, content: Any) -> Any:
     """上游 4xx/5xx 错误体归一（M1 统一协议契约，Review 返工 P2）。
 
@@ -62,8 +71,9 @@ def _normalize_upstream_error(provider: str, status: int, content: Any) -> Any:
         err = content.get("error") if isinstance(content, dict) else None
         if isinstance(err, dict):
             return {"error": {
-                "message": err.get("message") or err.get("type") or "upstream_error",
-                "type": err.get("type") or "api_error",
+                "message": _error_string(err.get("message"),
+                                         _error_string(err.get("type"), "upstream_error")),
+                "type": _error_string(err.get("type"), "api_error"),
                 "code": _status_error_code(status),
             }}
         # mimo 返回了非预期结构：兜底包一层，绝不透出 Anthropic 形状
