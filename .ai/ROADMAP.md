@@ -5,7 +5,6 @@
 - v2.0 融合文档已就绪，Claude 按附录 C 第一条指令做只读审查开工
 
 ## 2026-11 ~ 12（Phase 1-4 交织 GW→IAM→MEM→LAB→PLN→DSK）
-- 身份版本化迁移（arkbrain_longevity_expert）+ GW 网关落地（百川 M3-Plus 为默认循证路由）
 - evidence_documents + 长寿语料挂载（Open Genes 2410 / DrugAge 3423 / Biolearn / PMC）
 - 7 张 ChatGPT 领域表并入蓝图表（migrations）+ 6 能力合同 + 端到端用例
 - A5 切片产品化：偏好对日产量 > 0，医生签发流可用 → 门诊开业包可卖

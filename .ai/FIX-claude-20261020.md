@@ -63,7 +63,6 @@ test_healthz_no_auth PASSED
 ## 已知边界（README/DECISIONS 已明示，Review 时请一并挑战）
 
 - 脱敏=正则闸门非万能 DLP；限流=单进程内存态；上游 4xx/5xx 原样透传；M1 非流式、无 tool 角色。
-- 灰度分流槽/L3 provider/百川 M3-Plus 只留 TODO 注释（按本轮边界刻意不做）。
 - prompt_sha256 取「脱敏后出域文本」（防 PII 字典撞库），非原始 prompt——语义已写入 D-011。
 
 ---
