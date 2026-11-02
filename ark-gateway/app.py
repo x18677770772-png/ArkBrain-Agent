@@ -8,7 +8,7 @@
 调用链（裁决1 顺序铁律）：
   鉴权 → 限流 → 脱敏闸门 → provider 路由/协议转换 → 上游 → 响应还原 → llm_calls 审计
 边界：只做 LLM 出入口与安全，不做业务编排/Agent 逻辑；业务方谁也不许绕过（D-003）。
-TODO(M1+): 灰度分流槽 / L3 provider 预留——本轮不实现，只留注释。
+TODO(M1+): 灰度分流槽 / L3 provider 预留（百川 M3-Plus 等）——本轮不实现，只留注释。
 """
 import hashlib
 import hmac
@@ -34,7 +34,7 @@ from ratelimit import RateLimiter
 
 log = logging.getLogger("ark-gateway")
 
-PROVIDERS = ("ark", "mimo")
+PROVIDERS = ("ark", "mimo", "baichuan")
 UPSTREAM_TIMEOUT_S = 120.0
 
 # HTTP 状态 → 统一 error.code（上游错误体补齐/转换用）
@@ -178,6 +178,9 @@ def _estimate_cost(provider: str, prompt_tokens: int, completion_tokens: int) ->
     if provider == "ark":
         price_in = get_price("ARK_PRICE_IN", 4.0)
         price_out = get_price("ARK_PRICE_OUT", 16.0)
+    elif provider == "baichuan":
+        price_in = get_price("BAICHUAN_PRICE_IN", 0.0)
+        price_out = get_price("BAICHUAN_PRICE_OUT", 0.0)
     else:
         price_in = get_price("MIMO_PRICE_IN", 4.0)
         price_out = get_price("MIMO_PRICE_OUT", 16.0)
@@ -188,6 +191,8 @@ def _estimate_cost(provider: str, prompt_tokens: int, completion_tokens: int) ->
 def _upstream_key(provider: str) -> str | None:
     if provider == "ark":
         return get_env("ARK_PLAN_KEY")
+    if provider == "baichuan":
+        return get_env("BAICHUAN_API_KEY")
     return get_env("MIMO_TOKEN")
 
 
@@ -195,6 +200,8 @@ def _prepare_outbound(req: "ChatRequest") -> tuple[str, list[dict], Desensitizer
     """构造 model/出域消息/脱敏器/prompt_sha256（主链路与 429 限流审计共用同一算法）。"""
     if req.provider == "ark":
         model = req.model or providers.ARK_DEFAULT_MODEL
+    elif req.provider == "baichuan":
+        model = req.model or providers.BAICHUAN_DEFAULT_MODEL
     else:
         model = req.model or providers.MIMO_DEFAULT_MODEL
     raw_messages = [{"role": m.role, "content": _content_to_str(m.content)}
@@ -291,6 +298,8 @@ async def chat_completions(req: ChatRequest, request: Request,
 
     if req.provider == "ark":
         upstream_req = providers.build_ark_request(model, messages, extra, key)
+    elif req.provider == "baichuan":
+        upstream_req = providers.build_baichuan_request(model, messages, extra, key)
     else:
         try:
             upstream_req = providers.build_mimo_request(model, messages, extra, key)
