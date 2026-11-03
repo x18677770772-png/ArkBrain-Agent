@@ -16,7 +16,7 @@
 - [ ] AgentMonitor 工作台试用反馈（Seven）
 
 ## 排队
-- [ ] evidence_documents 表设计评审（Codex 参与挑战）— 表已落地（migrations/0002 + 设计文档 .ai/DESIGN-evidence-documents.md + 冒烟 5 项绿），待 Codex 评审；挑战清单见设计文档 §8
+- [ ] evidence_documents 表设计评审（Codex 参与挑战）— 表已建+冒烟6绿+迁移已应用（2026-11-04），Codex 挑战评审运行中— 表已落地（migrations/0002 + 设计文档 .ai/DESIGN-evidence-documents.md + 冒烟 5 项绿），待 Codex 评审；挑战清单见设计文档 §8
 - [x] GW 网关全轮报告归档 — Review/R2/终验/final2 四份报告均在 .ai/（2026-11-01 收官）
 - [ ] 评测指标定义（引用正确率/红旗拦截率）初稿
 
