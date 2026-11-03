@@ -108,3 +108,15 @@ ARK_GATEWAY_RESTORE 默认 off（安全默认）。on 时已知边界：原文�
 ### D-012 的 R3 补充（2026-11-01）
 
 R3 落实随机后缀占位符和单次有界还原：映射只接受本次 `clean()` 生成的完整占位符，禁止将旧字面量／不同编号规范化成已生成占位符；响应超请求次数时该占位符整体不还原，允许还原时也最多一次。此项取代 2026-10-21 条目中“随机后缀待实施”的状态；历史条目原文保留。随机后缀用于降低碰撞／猜测风险，不改变 restore 默认关闭，也不能阻止上游回显本次请求实际看到的合法占位符。
+
+## D-014 证据层表结构：单表 + doc_type 判别（2026-11-03）
+
+Phase 1 数据层第一张表 `evidence_documents`（迁移 `migrations/0002_evidence_documents.sql`）的结构裁决，完整论证见 `.ai/DESIGN-evidence-documents.md`：
+
+- **共表**：单表 + `doc_type` 判别 + `payload jsonb` 兜底（不按 gene/drug/literature/guideline/dataset/clock 分表）。理由：评测链路跨类型反查需单一索引与统一 SQL；异构字段多而浅（Open Genes 34 键 / DrugAge 15 列 / Europe PMC 7 键），拉平会产生上百稀疏可空列；量级独大时可按 doc_type 做 LIST 分区，单表模型无需先拆后合。推翻条件已写入设计文档 §1.4。
+- **唯一性按实测收窄**：`doi_pmid` 部分唯一索引仅限 `doc_type='literature'`（DrugAge 3423 行仅 664 个 PMID，PMID 33008901 独占 449 行，全表唯一必冲突）；`doc_key` 只作反查锚点不设唯一（Open Genes 2410 行仅 2406 symbol）；记录身份由 `(source_system, source_id, source_version)` 三元组唯一保证——加版本维是为让 `status='superseded'` 的新旧并存语义自洽。
+- **CJK 二元切分自建**：PG 默认解析器不切中文，故自建 IMMUTABLE 函数 `evidence_cjk_bigrams` / `evidence_search_query`（索引侧与检索侧必须同用同函数，否则 tsquery 与 tsvector 不同构）。分词配置选 `simple` 而非 `english`——english 停用词含 not/no/without，会毁掉医学否定语义，且随词典版本漂移破坏评测基线可复现。
+- **向量检索占位**：开发库 PG 16 官方镜像无 pgvector（实测 `CREATE EXTENSION vector` 不可用），`embedding` 先用 `real[]`，迁移 0003 改 `vector(N)` + hnsw（维度待嵌入模型定）。
+- **本轮对恢复稿的唯一偏离**：`content_tsv` 生成表达式由 `evidence_cjk_bigrams(content_text)` 改为 `evidence_cjk_bigrams(title || ' ' || content_text)`——使行是否可检索不依赖导入层是否记得把 title 复制进 content_text（隐式契约 → 显式列）。代价是标题词在 tsvector 中可能重复一次，不影响命中与否。
+- **已知缺口（明示不粉饰）**：pgvector 待 0003；`answer_citations` 表未建（引用正确率评测链路①断裂，须另立表不可硬塞 payload）；撤稿传播未落库（派生证据的「背书已塌」在 status 三态中无处安放，本轮用检索期谓词兜并须封装为唯一取候选入口）；撤稿通知自身标识未存；`cited_by` 为数组非关联表（无法记录逐字引用片段）；`source_system` CHECK 写死 5 个源；Open Genes 88% 最低置信级需分级压缩否则五档无区分度。
+- **纪律**：本迁移只建表结构与检索基建，不导入全量语料；实测后 `evidence_documents` 为 0 行。
