@@ -120,3 +120,80 @@ Phase 1 数据层第一张表 `evidence_documents`（迁移 `migrations/0002_evi
 - **本轮对恢复稿的唯一偏离**：`content_tsv` 生成表达式由 `evidence_cjk_bigrams(content_text)` 改为 `evidence_cjk_bigrams(title || ' ' || content_text)`——使行是否可检索不依赖导入层是否记得把 title 复制进 content_text（隐式契约 → 显式列）。代价是标题词在 tsvector 中可能重复一次，不影响命中与否。
 - **已知缺口（明示不粉饰）**：pgvector 待 0003；`answer_citations` 表未建（引用正确率评测链路①断裂，须另立表不可硬塞 payload）；撤稿传播未落库（派生证据的「背书已塌」在 status 三态中无处安放，本轮用检索期谓词兜并须封装为唯一取候选入口）；撤稿通知自身标识未存；`cited_by` 为数组非关联表（无法记录逐字引用片段）；`source_system` CHECK 写死 5 个源；Open Genes 88% 最低置信级需分级压缩否则五档无区分度。
 - **纪律**：本迁移只建表结构与检索基建，不导入全量语料；实测后 `evidence_documents` 为 0 行。
+
+## D-015 证据层返工轮裁决（F1–F5，2026-11-04）
+
+Codex 挑战评审（`.ai/REVIEW-evidence-documents.md`，结论：打回，F1–F5 必改）的返工裁决。
+本条取代 D-014 中与本条冲突的部分（唯一性边界、撤稿传播口径、分级可回放口径）。
+
+**① 文献实体/版本去重边界（F1）**
+- 采用**两层边界**：文献**实体** = literature 行的规范主标识符 `doi_pmid_norm`；
+  证据**版本** = `(source_system, source_id, source_version)` 三元组。
+- 唯一性收窄为**部分唯一索引** `evidence_documents_doi_pmid_active_uidx`：
+  同一文献实体同时**至多一条 active（当前）版本**；历史版本（superseded/retracted）
+  自由共存且仍可按 id 定位。
+- **不选** `(doi_pmid, source_version)` 复合唯一：`source_version` 是各源自由文本、跨源无可比序，
+  且该键表达不了「同一实体同时只有一条 active」——v1/v2 可同时 active，「当前版本」失去定义。
+- 跨通道合并：同一文献的元数据 JSONL 与 OA 全文 XML 两条都 active 会被拒 → 导入层须按
+  `doi_pmid` 合并到一行。导入层契约：主标识符必须一致（优先 DOI，无则 PMID）。
+- **不加**「同一来源记录至多一条 active」的全局唯一索引（G11）：`source_id` 语义未在真实语料上
+  核验，若某源的 `source_id` 是「按文献」而非「按记录」，该索引会逼导入层把**独立证据**
+  误标 superseded。版本收敛改为读取期检测（`version_resolution='ambiguous_multiple_current'`），
+  **不丢数据**。
+
+**② 撤稿传播与统一入口（F2）**
+- 保留生命周期三态，**不升第四态**（Codex 裁定选项 A）。派生证据行**绝不**被写成
+  `status='retracted'`（伪写会误导审计）——其失格只在**检索期排除**。
+- 标识符统一归一化（剥 `pmid:`/`pubmed:`/`doi:` 前缀 + 小写）+ **别名集合** `alt_ids`：
+  引用侧 `cited_by_norm` 与文献侧 `identifiers_norm` 求交才判传播。
+  此前只拼 `'pmid:'||doi_pmid`，导致 `cited_by` 存 `'doi:'` 的引用**全部漏排**（Codex 已实测）。
+- 传播两条口径：**①引用侧**（本行引用的文献实体被撤 → 本行失格）、
+  **②实体侧**（本行所属文献实体存在被撤稿版本 → 本行失格；v1 撤稿后 v2 即使 active 也不可引用）。
+  任一背书被撤即失格（保守口径）；**保守排除 ≠ 认定所有论断已被推翻**，两问分开裁决。
+- 谓词落成**唯一可执行入口**：DB 函数 `evidence_eligible_candidates(doc_key, tenant_id, doc_types)`
+  + Python 门面 `ark-api/evidence_query.py::eligible_evidence(doc_key, tenant_id=1)` /
+  `retract_literature(ref)`。**禁止业务方裸写 `WHERE status='active'`**。
+- 撤稿写入只作用于文献版本行（`doc_type='literature'` 且 `status='active'`）；
+  新增 `retraction_notice_id` 列关闭原 G4（不能写 payload——payload 是冻结的分级输入快照）。
+
+**③ 撤回的承诺（F3）**
+- **撤回**「`doc_key` + (status='active', source_version 最新) 收敛到一行」：
+  同 doc_key 可对应多条**独立**证据，取「最新」会把真正被引用的那条替换成另一条；
+  `source_version` 跨源无可比序；历史引用行 superseded/retracted 后按 active 反查会消失或错绑。
+- **替代口径**：版本收敛只以**生命周期状态**判定（不用 source_version 排序）；
+  单行由 `answer_citations.evidence_id` **不可变绑定**获得（该表 0004 预留，本轮只定字段规格：
+  `evidence_id` + `verbatim_span` + `citation_snapshot` + `resolve_status` 歧义显式标未解析/多候选）。
+- **分级可回放契约** = **规则名@版本 + 输入快照**（选此一项，非「承诺不可变性」）：
+  `grade_basis` 强制 `<rule_name>@v<version>`（DB CHECK）；
+  输入快照 = `payload` + `checksum`（sha256 十六进制，DB CHECK）；
+  四元组（payload/grade/grade_basis/checksum）写入后被触发器冻结，修订走「新版本行 + 旧行 superseded」。
+  代价：payload 不可就地补写（故另设 `retraction_notice_id` 独立列）。
+
+**④ 拆表触发条件改为可证伪（F4）**
+- 原「某 doc_type 行数 > 全表 90%」**删除**（Codex：9/10 占比超 90% 也推不出成本失控，占比不是成本证据）。
+- 改为「指标 + 阈值 + 测量方法」：绝对体量（行数 + p95 延迟 + `EXPLAIN (ANALYZE, BUFFERS)` 佐证）、
+  查询延迟（代表性规模实测）、维护成本（VACUUM 时长 + 膨胀率）、
+  权限隔离（先评估 RLS）、强约束不可表达（须给 CHECK 表达不了的具体反例）。
+- **阈值本身是待标定的承诺**（语料未入库，无法实测），须入库后复核回填。
+- 修正「按 doc_type LIST 分区 → 表名/列/索引/查询全部不变」：**删除该表述**。
+  PG 分区表唯一约束必须含全部分区键（Codex 实测报错
+  `unique constraint on partitioned table must include all partitioning columns`），
+  故分区会稀释本表两个唯一索引的语义，是**有迁移代价**的选项。
+- 更正三处不实表述：「6 个索引」→ 0002 实为 **8 个**（7 显式 + 1 主键），0003 后共 **12 个**；
+  「6 passed」→ 如实（本轮 15 项，见下）；「其余逐字一致」→「其余**有效 SQL 逻辑**一致」。
+
+**⑤ 测试隔离（F5）**
+- 每次 run 独占 schema（`pytest_ev_<uuid4>`，连接 `search_path` 钉住），迁移与全部查询都在该
+  schema 内，结束整体 DROP —— 与 `public` 及其它 run 完全隔离。
+- 负向用例精确断言 `asyncpg.UniqueViolationError` / `CheckViolationError` /
+  `exceptions.RaiseError` **及其约束名**，不再「抛了任意异常就算约束生效」。
+- 补 F1/F2/F3 回归：版本并存、重复当前版本被拒、历史行按 id 可定位、
+  PMID/DOI/别名三种传播、未受影响对照、撤稿写入范围、分级四元组冻结。
+
+**⑥ 本轮未验证（不粉饰）**：撤稿传播的 GIN 反查性能**未**在代表性规模实测（G13）；
+真实导入幂等**未**测（本轮无导入器、无 checksum UPSERT 链路，「同三元组重复插入被拒」
+不等于「重复导入不产生新行」）；语料未入库，分级压缩阈值未标定（G10）。
+
+**⑦ 升级方法（已记账库的实库升级）**：本轮新增迁移 `0003_evidence_version_fix.sql`
+（**不改 0002** —— `schema_migrations` 已记账，runner 会跳过，改 0002 对已记账库无效）。
+0003 可重复执行且能收敛到目标状态（含清理非本签名的同族函数重载、替换同名但规则不同的约束）。

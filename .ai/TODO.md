@@ -16,7 +16,16 @@
 - [ ] AgentMonitor 工作台试用反馈（Seven）
 
 ## 排队
-- [ ] evidence_documents 表设计评审（Codex 参与挑战）— 表已建+冒烟6绿+迁移已应用（2026-11-04），Codex 挑战评审运行中— 表已落地（migrations/0002 + 设计文档 .ai/DESIGN-evidence-documents.md + 冒烟 5 项绿），待 Codex 评审；挑战清单见设计文档 §8
+- [ ] evidence_documents 表设计评审（Codex 参与挑战）— **R-fix 返工轮已完成（2026-11-04），待 Codex Verify**
+  - Codex 挑战评审结论=打回（F1–F5），报告 .ai/REVIEW-evidence-documents.md
+  - 返工已落地：迁移 `migrations/0003_evidence_version_fix.sql`（F1 版本唯一性 + F2 撤稿传播/统一入口 + F3 分级可回放）
+  - 唯一入口 `ark-api/evidence_query.py`（`eligible_evidence` / `retract_literature`）
+  - 测试隔离改造：每 run 独占 schema（`pytest_ev_<uuid4>`），15 项绿（原 5 项）
+  - DESIGN 修订：撤回「收敛到一行」承诺（F3）、补可回放契约与 answer_citations 字段规格、
+    拆表触发条件改可证伪、索引数与「逐字一致」表述更正（F4）
+  - 裁决记录见 .ai/DECISIONS.md D-015
+  - 未验证项（不粉饰）：撤稿传播 GIN 反查性能未在代表性规模实测（G13）；真实导入幂等未测（无导入器）；
+    分级压缩阈值未标定（G10）；answer_citations 表待 0004（G2）
 - [x] GW 网关全轮报告归档 — Review/R2/终验/final2 四份报告均在 .ai/（2026-11-01 收官）
 - [ ] 评测指标定义（引用正确率/红旗拦截率）初稿
 

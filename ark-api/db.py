@@ -33,8 +33,15 @@ async def _init_conn(conn: asyncpg.Connection) -> None:
     )
 
 
-async def create_pool() -> asyncpg.Pool:
-    return await asyncpg.create_pool(load_dsn(), min_size=1, max_size=6, init=_init_conn)
+async def create_pool(server_settings: dict | None = None) -> asyncpg.Pool:
+    """建连接池。
+
+    server_settings 用于把连接钉在某个 schema 上（测试隔离专用）：
+    传入 {"search_path": "pytest_xxx"} 时，该 schema 内建的表/函数优先可见，
+    跨 run / 跨进程互不干扰。生产调用不传，行为与原来一致。
+    """
+    kwargs = {"server_settings": server_settings} if server_settings else {}
+    return await asyncpg.create_pool(load_dsn(), min_size=1, max_size=6, init=_init_conn, **kwargs)
 
 
 async def get_counts(pool: asyncpg.Pool) -> dict:
