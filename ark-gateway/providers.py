@@ -8,11 +8,11 @@ M1+ 接三个 provider（D-013）：
 import httpx
 
 # 上游端点（只读常量；key 从 .env 注入，不写死）
-ARK_URL = "https://ark.cn-beijing.volces.com/api/plan/v3/chat/completions"
+ARK_URL = "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions"
 MIMO_URL = "https://token-plan-cn.xiaomimimo.com/anthropic/v1/messages"
 BAICHUAN_URL = "https://api.baichuan-ai.com/v1/chat/completions"
 
-ARK_DEFAULT_MODEL = "deepseek-v4.1-flash"
+ARK_DEFAULT_MODEL = "ark-code-latest"
 MIMO_DEFAULT_MODEL = "mimo-v2.6-flash"
 BAICHUAN_DEFAULT_MODEL = "Baichuan-M3-Plus"
 

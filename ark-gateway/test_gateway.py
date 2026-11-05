@@ -112,7 +112,7 @@ def mock_upstream(handler):
 def ark_ok_response(_request, _captured):
     return httpx.Response(200, json={
         "id": "chatcmpl-ark-1", "object": "chat.completion",
-        "model": "deepseek-v4.1-flash",
+        "model": "ark-code-latest",
         "choices": [{"index": 0,
                      "message": {"role": "assistant", "content": "收到，正在整理方案"},
                      "finish_reason": "stop"}],
@@ -267,7 +267,7 @@ def test_ark_passthrough_desens_audit(gw):
     prompt = "客户手机号13812345678，问下饮食建议"
     r = gw.post("/v1/chat/completions",
                 headers=AUTH,
-                json={"provider": "ark", "model": "deepseek-v4.1-flash",
+                json={"provider": "ark", "model": "ark-code-latest",
                       "actor": "pytest-ark", "messages": [{"role": "user", "content": prompt}]})
     assert r.status_code == 200
     body = r.json()
@@ -275,7 +275,7 @@ def test_ark_passthrough_desens_audit(gw):
     assert body["choices"][0]["message"]["content"] == "收到，正在整理方案"
 
     # 出域内容已脱敏（上游收到的是占位符，不是手机号原文）
-    assert captured["url"].endswith("/api/plan/v3/chat/completions")
+    assert captured["url"].endswith("/api/coding/v3/chat/completions")
     assert "13812345678" not in json.dumps(captured["body"], ensure_ascii=False)
     assert len(placeholders(json.dumps(captured["body"], ensure_ascii=False))) == 1
     assert captured["headers"]["authorization"] == "Bearer test-ark-upstream-key"
@@ -285,7 +285,7 @@ def test_ark_passthrough_desens_audit(gw):
     row = db_fetch_call(request_id)
     assert row is not None
     assert row["status"] == "ok"
-    assert row["provider"] == "ark" and row["model"] == "deepseek-v4.1-flash"
+    assert row["provider"] == "ark" and row["model"] == "ark-code-latest"
     desens_prompt = captured["body"]["messages"][0]["content"]
     assert row["prompt_sha256"] == hashlib.sha256(desens_prompt.encode()).hexdigest()
     assert row["prompt_sha256"] != hashlib.sha256(prompt.encode()).hexdigest()  # 绝不存原文哈希等价物混淆
