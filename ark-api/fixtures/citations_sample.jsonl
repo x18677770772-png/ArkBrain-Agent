@@ -1,0 +1,7 @@
+{"answer_id":"ans-ghrh","question":"GHRH 是否已有基因证据？","answer_text":"GHRH 的基因证据可供检索 ^[1]^；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"doc_key","ref_id":"GHRH"}]}
+{"answer_id":"ans-pmid","question":"能否定位一篇已入库文献？","answer_text":"可按 PMID 定位文献记录 ^[1]^，具体论断仍需阅读原文；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"pmid","ref_id":"PMID:42549039"}]}
+{"answer_id":"ans-clock","question":"有哪些甲基化时钟条目？","answer_text":"库内包含 abec 与 altumage 条目 ^[1]^ ^[2]^；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"doc_key","ref_id":"abec"},{"raw":"^[2]^","ref_type":"doc_key","ref_id":"altumage"}]}
+{"answer_id":"ans-doi","question":"时钟所引 DOI 是否已有独立证据行？","answer_text":"尝试按 DOI 定位原始文献 ^[1]^。真实 DOI 不保证已有入库记录；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"doi","ref_id":"https://doi.org/10.7554/eLife.61073"}]}
+{"answer_id":"ans-rapamycin","question":"如何查找 rapamycin 相关文献？","answer_text":"可尝试按经典小鼠研究 PMID 检索 ^[1]^，本例不作人体疗效判断；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"pmid","ref_id":"19587680"}]}
+{"answer_id":"ans-deliberate-wrong","question":"故意错引能否被发现？","answer_text":"故意引用不存在的证据锚点 ^[1]^，用于验证 not_found；需医学顾问审核。","citations":[{"raw":"^[1]^","ref_type":"doc_key","ref_id":"DELIBERATE_WRONG_EVIDENCE_DOES_NOT_EXIST"}]}
+{"answer_id":"ans-no-citation","question":"空引用如何计数？","answer_text":"此条只验证空引用输入，不提供医学结论；需医学顾问审核。","citations":[]}
