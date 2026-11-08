@@ -28,14 +28,20 @@
 **理由 1｜评测链路天然跨类型，分表则无法用单一索引打通。**
 引用正确率评测的最小查询单元是「一次检索同时命中 gene/drug/literature，取回每条的
 分级 + 撤稿状态 + 反查锚点」。共表下这是**一条 SQL + 一套索引**；分表下必须 UNION ALL 六张表，
-且每张表都要有同名同义的 grade/status/doc_key 列——一旦某类型漏建索引，评测结果就静默失真
-（少召回而非报错，这是最坏的失败模式）。
+且每张表都要有同名同义的 grade/status/doc_key 列——分表还会把「一次检索要跨六张表」的成本
+推到每个调用点，索引维护与口径同步都要乘六。
+【勘误】此前本节曾断言「漏建索引会导致静默少召回」，该论证不成立并已撤回：
+漏索引的后果首先是**性能下降**，不是静默改变结果集；且跨表 UNION ALL／视图同样能统一查询。
+共表裁决不依赖此论据。
 
 **理由 2｜异构字段「多而浅」，拉平成宽表会产出上百个稀疏可空列。**
 实测（见 §4）：Open Genes 有 34 个顶层键、DrugAge 有 15 个 CSV 列、Europe PMC 记录有 7 个键。
 六类合计若各自拉平，宽度轻松过百列，而每列在六类中的填充率都极低——
-一张 100 列、每行有效 8 列的表，既拖慢扫描也让 CHECK 约束写不出来。
+一张 100 列、每行有效 8 列的表，扫描与维护成本都会被无效列拖累。
 `payload jsonb` 做 schema-less 兜底 + GIN/表达式索引按需提升，是异构数据的标准解法。
+【勘误】此前本节曾断言「稀疏宽表让 CHECK 约束写不出来」，该论证不成立并已撤回：
+类型条件 CHECK（如 `CHECK (doc_type <> 'gene' OR …)`）在宽表上完全可表达，
+见 §1.2 理由 3 与 §3 的约束清单；共表裁决不依赖此论据。
 
 **理由 3｜类型特有约束用局部规则表达，不用拆表。**
 真正需要强约束的只有两处，都已用**部分索引**就地表达（而非拆表）：
@@ -499,7 +505,7 @@ content_text（**隐式契约**，忘了就静默检索不到——最坏的失�
 | 迁移可执行 | `psql` 全量跑 0001→0002→0003 | ✅ 无错误（函数/表/索引/约束/触发器全建） |
 | 迁移幂等 | 0003 连跑两次；`run_migrations` 连跑两次 | ✅ 第二次无新增、对象无重复 |
 | 遗留重载清理 | 在「已有旧签名 (text,smallint,text[])」的库上跑 0003 | ✅ 旧签名被删，只剩 (text,integer,text[]) 一个，无二义 |
-| 表结构核对 | `pg_indexes`/`pg_constraint`/`information_schema.columns` | 12 索引、33 列、7 约束（4 CHECK + PK + FK + grade_basis CHECK） |
+| 表结构核对 | `pg_indexes`/`pg_constraint`/`information_schema.columns`（public schema 实测） | **12 索引、33 列、6 个 CHECK 约束 + PK + FK**。六个 CHECK：`doc_type_check` / `source_system_check` / `evidence_grade_check` / `status_check` / **`checksum_check`（`^[0-9a-f]{64}$`，此前实测表漏记）** / `grade_basis_check`（`<rule>@v<N>` 格式，0003 引入） |
 | CJK 二元切分 | `evidence_cjk_bigrams('表观遗传时钟与衰老')` | ✅ `表观 观遗 遗传 传时 时钟 钟与 与衰 衰老`（重叠 bigram） |
 | 中英混排 | `evidence_cjk_bigrams('Telomere shortening 表观遗传')` | ✅ `Telomere shortening 表观 观遗 遗传`（拉丁文原样保留） |
 | 中文检索命中 | `content_tsv @@ evidence_search_query('遗传')` | ✅ 命中（title-only 行） |
