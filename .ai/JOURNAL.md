@@ -85,3 +85,56 @@
 - docs: GW M1 收官 — Codex 终验【收官】(6/6 PASS)，M1→R2→R3→终验四轮闭环
 - docs: 终局 Verify 报告归档 — F-01/F-02/回归/文档 5/6 PASS，仅剩真实响应透传证据一项
 - TODO 未完成: 7 项
+
+## 2026-11-02 开发纪要（自动）
+- 当日提交: 5 个
+- restore: 恢复百川 M3-Plus 接入（医疗垂直基座，误清理前状态 c033e6e）— 三provider/34测试绿/真机e2e通过(search_count=1+grounding)
+- docs: 历史规划文档剥离百川路由假设（用户指令：b.ai的都删除）
+- chore: 清除 app.py 末处百川注释 + .env 备份不入库
+- docs: 删除含百川的 VERIFY 验收报告 + JOURNAL 清理（GW 已回退双 provider，报告不再对应现状）
+- docs: 清理 .ai/ 文档层百川残留（架构/路线/待办/历史报告）
+- TODO 未完成: 6 项
+
+## 2026-11-03 开发纪要（自动）
+- 当日提交: 0 个
+- TODO 未完成: 6 项
+
+## 2026-11-04 开发纪要（自动）
+- 当日提交: 3 个
+- fix: R-fix evidence F1-F5 — 0003版本索引修正/evidence_query统一入口(归一化PMID+DOI)/DESIGN可回放契约/测试隔离schema+精确异常断言(16+34绿)
+- docs: evidence_documents Codex 挑战评审归档 — 打回(F1版本冲突/F2撤稿漏DOI/F3收敛承诺/F4论证/F5测试隔离)，Claude Fix 待派
+- feat: Phase1-evidence 落地 — evidence_documents 证据层建表 + 设计文档 + 冒烟
+- TODO 未完成: 6 项
+
+## 2026-11-05 开发纪要（自动）
+- 当日提交: 1 个
+- feat(gateway): ark provider 切 coding plan — ARK_URL→/api/coding/v3, 默认模型→ark-code-latest, 新 key 注入; 34测试绿+真机e2e(脱敏/审计正常)
+- TODO 未完成: 6 项
+
+## 2026-11-06 开发纪要（自动）
+- 当日提交: 0 个
+- TODO 未完成: 6 项
+
+## 2026-11-07 开发纪要（自动）
+- 当日提交: 1 个
+- docs: Codex 复验归档 — F1/F2/F3/F5 PASS，F4 文档残留 P3 待修
+- TODO 未完成: 6 项
+
+## 2026-11-08 开发纪要（自动）
+- 当日提交: 2 个
+- feat(eval): 引用正确率评测器
+- feat(evidence): 语料导入器 + 20 项测试 + F4 文档撤回
+- TODO 未完成: 6 项
+
+## 2026-11-09 开发纪要（自动）
+- 当日提交: 1 个
+- feat(eval): 真实回答→引用评测端到端流水线
+- TODO 未完成: 7 项
+
+## 2026-11-10 开发纪要（自动）
+- 当日提交: 0 个
+- TODO 未完成: 7 项
+
+## 2026-11-11 开发纪要（自动）
+- 当日提交: 0 个
+- TODO 未完成: 7 项
