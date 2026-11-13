@@ -29,7 +29,7 @@ def database():
 @pytest.fixture
 def env(database):
     assert database.schema.startswith("pytest_ev_")
-    database.execute("TRUNCATE evidence_documents")
+    database.execute("TRUNCATE answer_citations, evidence_documents")
     return database
 
 
