@@ -9,6 +9,7 @@
 | drugage/drugage.csv | drugage | drug_evidence | 3423（含 7 行完全重复 -> 3416 条不同记录）|
 | literature/europepmc-epigenetic-clock.jsonl | europe_pmc | literature | 5 |
 | datasets/clock_descriptions.csv | europe_pmc | clock | 233 |
+| literature-cn/literature-enriched.jsonl | cn_journal_zh / cn_journal_en / cn_journal_meta | literature | 5000（按内容层级分三层，见 .ai/FIX-cn-corpus.md）|
 
 本轮只导小样本（--limit），不导全量。
 
@@ -70,7 +71,16 @@ GRADE_BASIS_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.\-/+]*@v[0-9]+$")
 CHECKSUM_RE = re.compile(r"^[0-9a-f]{64}$")
 
 DOC_TYPES = ("gene", "drug_evidence", "literature", "guideline", "dataset", "clock")
-SOURCE_SYSTEMS = ("opengenes", "drugage", "europe_pmc", "nhanes", "biolearn")
+#: source_system 枚举 —— 与 DB CHECK 同集合（0004 起含 cn_journal_* 三层）。
+#: cn_journal_zh/en/meta = 中文期刊文献语料（corpus/literature-cn）按**内容层级**分层，
+#: 与既有 europe_pmc 语料区分（详见 .ai/FIX-cn-corpus.md）。
+SOURCE_SYSTEMS = (
+    "opengenes", "drugage", "europe_pmc",
+    "cn_journal_zh", "cn_journal_en", "cn_journal_meta",
+    "nhanes", "biolearn",
+)
+#: 中文期刊语料的三个内容层级。
+CN_SOURCE_SYSTEMS = ("cn_journal_zh", "cn_journal_en", "cn_journal_meta")
 EVIDENCE_GRADES = ("strongest", "high", "moderate", "low", "weakest")
 
 
@@ -182,6 +192,77 @@ def load_literature(path: Path) -> list[dict[str, Any]]:
             except json.JSONDecodeError as exc:
                 raise ValueError(f"{path}:{lineno} JSON 解析失败: {exc}") from exc
     return records
+
+
+def load_literature_cn(path: Path) -> list[dict[str, Any]]:
+    """读 literature-cn/literature-enriched.jsonl（中文文献语料）。
+
+    与 load_literature 的区别：本语料是**三源混合**（Europe PMC 的 MED / CBA / PMC
+    三个 source 通道），每条的可用标识符不同：
+
+    | _raw.source | 条数（实测 5,000 条语料） | 标识符      |
+    |-------------|--------------------------|-------------|
+    | MED         | 4,259                    | pmid        |
+    | CBA         |   728                    | _raw.id    |
+    | PMC         |    13                    | pmcid      |
+
+    故本 loader **不做**「每条必须有 pmid」的假设，只做最低限度校验：
+    记录必须是 dict，且至少有一个可用标识符（pmid / pmcid / _raw.id）——
+    三个都没有的行无法在库里唯一定位，入库会退化成内容哈希派生 id，
+    那种行在导入时应显式报错，而不是悄悄落库。
+
+    语料里的 abstract 由 ark-api/enrich_abstracts.py 回补（原始抓取用
+    resultType=lite，不带摘要）；本 loader 不要求 abstract 非空 —— 没补回来的
+    行仍然是合法文献行，只是正文为空。
+    """
+    records: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as fh:
+        for lineno, line in enumerate(fh, start=1):
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"{path}:{lineno} JSON 解析失败: {exc}") from exc
+            if not isinstance(record, dict):
+                raise ValueError(f"{path}:{lineno} 不是 JSON 对象")
+            kind, _ = literature_cn_ident(record)
+            if kind == "hash":
+                # kind == 'hash' 意味着三源标识符全空（退化成了内容哈希派生 id）。
+                # 那种行在库里无法回溯到源库标识，且哈希会随任何字段变动而变，
+                # 故在导入层就拒绝，不静默落库。
+                raise ValueError(
+                    f"{path}:{lineno} 无可用标识符（pmid / pmcid / _raw.id 均为空）"
+                )
+            records.append(record)
+    return records
+
+
+def literature_cn_ident(record: dict[str, Any]) -> tuple[str, str]:
+    """中文文献行的标识符 -> (kind, ident)。
+
+    kind ∈ {med, pmc, cba, hash}。三个来源的 ID 是**不同编号空间**
+    （MED 用 PMID、PMC 用 PMCID、CBA 用 CBA 序号），故 kind 必须参与
+    source_id 的拼接 —— 否则 CBA 的 '640314' 与 MED 的 PMID '640314'
+    会撞成同一个 (source_system, source_id, source_version) 三元组，
+    后导的行会静默覆盖前一行（DESIGN §4.2 记录过 DrugAge 的同类事故）。
+
+    三者都没有时退化为 'hash'：用内容哈希派生一个稳定 id（仍可重复导入，
+    只是失去可回溯的源库标识）。实测本语料 0 条走该分支。
+    """
+    pmid = normalize_pmid(record.get("pmid"))
+    if pmid:
+        return "med", pmid
+    pmcid = _clean(record.get("pmcid"))
+    if pmcid:
+        return "pmc", pmcid
+    raw = record.get("_raw") or {}
+    raw_source = _clean(raw.get("source")).upper()
+    raw_id = _clean(raw.get("id"))
+    if raw_source in ("MED", "CBA", "PMC") and raw_id:
+        return raw_source.lower(), raw_id
+    return "hash", checksum_of(record)[:16]
 
 
 def load_clocks(path: Path) -> list[dict[str, Any]]:
@@ -599,6 +680,176 @@ def build_literature_row(record: dict[str, Any], source_version: str) -> dict[st
     }
 
 
+#: CJK 汉字区段（扩展 A + 统一表意文字 + 兼容汉字）。与 DB 侧
+#: evidence_cjk_bigrams() 的取字范围保持一致。
+_CJK_CHAR_RE = re.compile(r"[㐀-䶿一-鿿豈-﫿]")
+
+#: 摘要语种判定阈值：CJK 字符占比 >= 该值判为中文。
+#: 低于该值但含拉丁字母 -> 英文；都不含 -> unknown。
+CJK_RATIO_THRESHOLD = 0.10
+
+
+def detect_text_language(text: str) -> str:
+    """文本语种判定 -> 'chi' / 'eng' / 'unknown'。
+
+    中文文献语料的**实测事实**（2026-11-13，全量 5,000 条）：
+    Europe PMC 对 language=chi 的中国医学期刊返回的 abstractText 是
+    **英文翻译版**（journal 提交给 MED 的是英文题录），中文原文只在期刊
+    官网 / CNKI 等付费库里有，Europe PMC 不提供。
+    故入库时必须显式标注摘要实际语种，否则下游会误以为
+    「中文文献库 = 库里全是中文」，中文检索命中率会静默归零。
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return "unknown"
+    if len(_CJK_CHAR_RE.findall(stripped)) / len(stripped) >= CJK_RATIO_THRESHOLD:
+        return "chi"
+    if re.search(r"[A-Za-z]", stripped):
+        return "eng"
+    return "unknown"
+
+
+def cn_content_tier(record: dict[str, Any]) -> str:
+    """中文期刊文献的内容层级 -> 'zh' / 'en' / 'meta'。
+
+    判定（实测 2026-11-13，全量 5,000 条）：
+      zh   —— 有真中文内容：中文摘要（abstract_lang=chi）或中文正文（has_zh_body）
+      en   —— 只有英文翻译摘要
+      meta —— 连摘要都没有（仅标题/期刊/年份/DOI 等元数据）
+
+    zh 的两条来源：
+      · 中文摘要 —— 183 条 OA 记录里 177 条，其 PMC 全文 XML 的 <abstract>
+        节点就是中文原文（均长 681 字符）。
+      · 只有中文正文 —— 另外 6 条（共识/指南类）XML 里**没有 <abstract> 节点**
+        （实测 6/183），但正文中文占比 22~61%。它们没有中文摘要，但有真中文
+        正文，中文检索能命中，故同归 zh 层。
+    """
+    if (record.get("abstract_lang") or "").strip() == "chi":
+        return "zh"
+    if bool(record.get("has_zh_body")):
+        return "zh"
+    if _clean(record.get("abstract")):
+        return "en"
+    return "meta"
+
+
+def build_literature_cn_row(record: dict[str, Any], source_version: str) -> dict[str, Any]:
+    """中文期刊文献记录（corpus/literature-cn）-> evidence_documents 行。
+
+    与 build_literature_row 的差异（及原因）：
+
+    · source_system 按**内容层级**取三选一：'cn_journal_zh' / 'cn_journal_en' /
+      'cn_journal_meta'。这批语料里同时存在真中文、英文翻译摘要、仅元数据三种
+      内容状态，检索用途完全不同（中文提问只能命中有真中文的那层），
+      放进 source_system 才能让检索侧一句 WHERE 就完成路由。
+
+    · source_id 带来源前缀（'med:42927958' / 'cba:640314' / 'pmc:PMC13268819'）
+      —— 三个来源的 ID 是不同编号空间，不加前缀理论上会撞
+      （DESIGN §4.2 记录过 DrugAge 因 id 撞车互相覆盖的事故）。
+
+    · doc_key：MED 行用**裸 pmid**（与既有 europe_pmc 文献行一致，故按 PMID
+      的引用能解析到本行）；无 pmid 的行用带前缀的 source_id（保持 doc_key
+      唯一，不与任何 PMID 语义混淆）。
+
+    · doi_pmid：只有 MED 行有 PMID -> doi_pmid = pmid（版本组落进 'lit:<pmid>'
+      实体命名空间，与既有文献行同一套语义）。CBA / PMC 行 Europe PMC 未给
+      PMID / DOI -> doi_pmid 留空（宁可没有主标识符，也不要拿别的编号空间
+      的号来冒充，否则撤稿信号会误命中别的论文）。
+
+    · alt_ids：放 DOI 与 PMCID（'PMC...' 前缀天然不与数字 PMID 撞号）。
+      **不**放 CBA 序号 —— 它是数字，留给 source_id / doc_key 就够，
+      放进标识符集合会让数字 PMID 的撤稿信号有假命中面。
+
+    · content_text 按层构造：
+      zh   —— title + 中文摘要 + 中文关键词 + 中文正文（截断 20,000）
+      en   —— title + 英文摘要 + journal + year
+      meta —— title + journal + year（不含摘要 —— 没有摘要可放）
+      摘要与正文必须进 content_text：检索侧（content_tsv 生成列）只索引
+      title + content_text，不看 payload。
+    """
+    grade, basis = grade_literature(record)
+    kind, ident = literature_cn_ident(record)
+    pmid = normalize_pmid(record.get("pmid"))
+    pmcid = _clean(record.get("pmcid"))
+    doi = normalize_doi(record.get("doi"))
+    title = _clean(record.get("title"))
+    journal = _clean(record.get("journal")) or None
+    year = _float_or_none(record.get("year"))
+    abstract = _clean(record.get("abstract"))
+    keywords = _clean(record.get("keywords"))
+    fulltext_zh = _clean(record.get("fulltext_zh"))
+
+    tier = cn_content_tier(record)
+    source_system = f"cn_journal_{tier}"
+
+    source_id = f"{kind}:{ident}"
+    doc_key = pmid if pmid else source_id
+
+    alt_ids: list[str] = []
+    if doi:
+        alt_ids.append(doi)
+    if pmcid:
+        alt_ids.append(pmcid)
+
+    if tier == "zh":
+        parts = [title, abstract, keywords, fulltext_zh, journal or "",
+                 str(int(year)) if year is not None else ""]
+    elif tier == "en":
+        parts = [title, abstract, journal or "",
+                 str(int(year)) if year is not None else ""]
+    else:  # meta
+        parts = [title, journal or "",
+                 str(int(year)) if year is not None else "", doi or ""]
+    content_text = " ".join(p for p in parts if p)[:20000]
+
+    # payload：源记录 + 派生标注（派生标注是确定性函数，不含时间戳，
+    # 故 checksum 稳定、重复导入命中 UPSERT 幂等）。
+    payload = dict(record)
+    payload["_derived"] = {
+        "content_tier": tier,
+        "content_lang": "chi" if tier == "zh" else ("eng" if tier == "en" else "none"),
+        "needs_zh_abstract": tier != "zh",
+        "abstract_language": (record.get("abstract_lang") or "").strip() or "unknown",
+        "abstract_source": (record.get("abstract_source") or "").strip(),
+        "source_channel": kind.upper(),
+    }
+
+    return {
+        "doc_type": "literature",
+        "source_system": source_system,
+        "source_id": source_id,
+        "source_version": source_version,
+        "doc_key": doc_key,
+        "title": title,
+        "authors": _split_author_string(record.get("authorString")),
+        "journal": journal,
+        "pub_year": int(year) if year is not None else None,
+        "doi_pmid": pmid,
+        "alt_ids": alt_ids,
+        "url": None,
+        "evidence_grade": grade,
+        "grade_basis": basis,
+        "payload": payload,
+        "cited_by": [],
+        "content_text": content_text,
+        "checksum": checksum_of(payload),
+    }
+
+
+def _split_author_string(raw: Any) -> list[str]:
+    """authorString -> 作者列表。
+
+    语料格式 'Zhang QJ, Yan L, Xiong SJ.' -> ['Zhang QJ', 'Yan L', 'Xiong SJ']。
+    空串 / 非串一律返回 []。分号与中文顿号也一并切（不同期刊分隔符不一）。
+    末尾的句点去掉（语料里作者串以 '.' 收尾，属标点不是作者名的一部分）。
+    """
+    text = _clean(raw)
+    if not text:
+        return []
+    parts = [p.strip().rstrip(".") for p in re.split(r"[,;、，；]", text)]
+    return [p for p in parts if p]
+
+
 def build_clock_row(row: dict[str, Any], source_version: str) -> dict[str, Any]:
     """时钟方法条目 -> evidence_documents 行。"""
     grade, basis = grade_clock(row)
@@ -686,16 +937,65 @@ def validate_row(row: dict[str, Any]) -> None:
             raise ValueError(f"cited_by 前缀非法: {ref}")
 
 
+#: 跨层退役：同一篇论文换了内容层级（en -> zh）时，先把旧层的 active 行
+#: 置为 superseded，再插新层。
+#:
+#: 【为什么必须做】
+#: 0003 建了部分唯一索引：
+#:     UNIQUE (doi_pmid_norm) WHERE doc_type='literature' AND status='active'
+#: 同一篇论文在新层（source_system 不同 -> 三元组不同 -> 走 INSERT 新行）
+#: 落库时，若旧层那行还 active，同一个 doi_pmid_norm 就会撞这个唯一索引，
+#: 报 duplicate key 而不是干净地「旧行 superseded + 新行 active」。
+#: 故插入前必须先把旧层的 active 行退役。
+#:
+#: 【只动 status，不动冻结四元组】
+#: status 是可写列（0003 明示：状态字段仍可写），payload / evidence_grade /
+#: grade_basis / checksum 不碰 —— 冻结契约不破。
+_RETIRE_OTHER_TIER_SQL = """
+UPDATE evidence_documents
+   SET status = 'superseded', updated_at = now()
+ WHERE doc_type = 'literature'
+   AND source_system = ANY($1::text[])
+   AND source_system <> $2
+   AND doi_pmid_norm IS NOT NULL
+   AND doi_pmid_norm = evidence_cite_norm($3)
+   AND status = 'active'
+RETURNING id
+"""
+
+
+async def retire_other_tier(conn: Any, row: dict[str, Any]) -> int:
+    """把同一篇论文在**其它内容层级**的 active 行置为 superseded。返回退役行数。
+
+    只对中文期刊三层（cn_journal_*）生效 —— 其它来源的文献行不在本语料范围，
+    不应被本导入器改状态。
+    """
+    if row.get("source_system") not in CN_SOURCE_SYSTEMS:
+        return 0
+    if not row.get("doi_pmid"):
+        return 0
+    recs = await conn.fetch(
+        _RETIRE_OTHER_TIER_SQL,
+        list(CN_SOURCE_SYSTEMS),
+        row["source_system"],
+        row["doi_pmid"],
+    )
+    return len(recs)
+
+
 async def upsert_rows(conn: Any, rows: list[dict[str, Any]]) -> dict[str, int]:
     """幂等写入。返回 {inserted, updated, skipped_conflict}。
 
     skipped_conflict = 同一三元组但 checksum 不同（内容已变）。
     此类行**不覆盖**：冻结契约要求走「新版本行 + 旧行 superseded」，
     需由调用方提升 source_version 后重导。
+
+    retired = 因内容层级变化而退役的旧层行（跨层重导时才会 > 0）。
     """
-    stats = {"inserted": 0, "updated": 0, "skipped_conflict": 0}
+    stats = {"inserted": 0, "updated": 0, "skipped_conflict": 0, "retired": 0}
     for row in rows:
         validate_row(row)
+        stats["retired"] += await retire_other_tier(conn, row)
         params = (
             row["doc_type"], row["source_system"], row["source_id"], row["source_version"],
             row["doc_key"], row["title"], json.dumps(row["authors"], ensure_ascii=False),
@@ -738,6 +1038,9 @@ CORPUS_FILES = {
     "drugage": ("drugage/drugage.csv", load_drugage),
     "literature": ("literature/europepmc-epigenetic-clock.jsonl", load_literature),
     "clocks": ("datasets/clock_descriptions.csv", load_clocks),
+    # 中文文献语料：5,000 条 language=chi。摘要经 ark-api/enrich_abstracts.py
+    # 从 Europe PMC 回补（原始抓取用 resultType=lite，不带摘要）。
+    "literature_cn": ("literature-cn/literature-enriched.jsonl", load_literature_cn),
 }
 
 BUILDERS = {
@@ -745,6 +1048,7 @@ BUILDERS = {
     "drugage": build_drugage_row,
     "literature": build_literature_row,
     "clocks": build_clock_row,
+    "literature_cn": build_literature_cn_row,
 }
 
 
@@ -753,14 +1057,25 @@ def collect_rows(corpus_dir: Path, limit: int | None, source_version: str,
     """读语料 -> 映射成待入库行（纯函数，不碰 DB）。
 
     limit = 每个源各取多少条（None/0 = 全量）。本轮默认走小样本。
+
+    缺失语料文件的处理（分两种）：
+      · 该源被**显式指定**（--sources 里点名）-> 报错 FileNotFoundError。
+        用户明确要导它却找不到文件，是配置错误，必须让用户看见。
+      · 该源只是默认集合里的一员 -> 跳过并告警。
+        语料目录不进库（别机没有），中文期刊语料尤其大；把它变成默认导入的
+        硬前置会让「只导四源」的既有流程直接报错 —— 那是回归，不是正确。
     """
     rows: list[dict[str, Any]] = []
     for name, (rel, loader) in CORPUS_FILES.items():
+        explicitly_selected = bool(sources) and name in sources
         if sources and name not in sources:
             continue
         path = corpus_dir / rel
         if not path.exists():
-            raise FileNotFoundError(f"语料文件缺失: {path}")
+            if explicitly_selected:
+                raise FileNotFoundError(f"语料文件缺失: {path}")
+            print(f"[warn] 语料文件缺失，跳过该源: {path}", file=sys.stderr)
+            continue
         records = loader(path)
         if limit:
             records = records[:limit]
@@ -779,8 +1094,10 @@ def _print_stats(label: str, summary: dict[str, Any], stats: dict[str, int] | No
     for grade in EVIDENCE_GRADES:
         print(f"  {grade:>14}: {summary['by_grade'][grade]}")
     if stats is not None:
+        retired = stats.get("retired", 0)
+        extra = f" / 跨层退役 {retired}" if retired else ""
         print(f"写入: 新增 {stats['inserted']} / 更新 {stats['updated']} "
-              f"/ 内容已变跳过 {stats['skipped_conflict']}")
+              f"/ 内容已变跳过 {stats['skipped_conflict']}{extra}")
 
 
 async def _run(args: argparse.Namespace) -> int:
