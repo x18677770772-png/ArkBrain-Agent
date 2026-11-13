@@ -1,6 +1,14 @@
 # 当前任务板（Hermes 每日更新，做完划掉）
 
+
 ## 立即（本周）
+- [ ] **【待你操作·有截止】万方开放平台 APPCODE 申请** — 用户 2026-11-13 指定加入待办
+  - 地址：https://apps.wanfangdata.com.cn/open 注册 → 申请 APPCODE（个人可申请，审批 1–3 工作日）
+  - 用途：这是解决「中文医疗语料只有 183 条真中文」瓶颈的唯一规模化路径
+  - 现状：Europe PMC 对中国期刊只给英文翻译摘要（实测 5000 条中真中文仅 183 条 = 3.7%）
+  - 到手后：环境变量 WANFANG_APPCODE，接入 ark-api/enrich_abstracts.py 补中文摘要
+  - 需实名 + 可能需说明用途（学术/科研用途更易过）
+  - **提醒节奏**：11-16 首次提醒（给 3 个工作日审批窗口），未办则每 3 天提醒一次
 - [x] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）— 2026-10-17 完成，见 .ai/FIX-claude-20261017.md
 - [x] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）— 2026-10-17 完成止血版（allowlist+来源登记+哈希），完整隔离边界见 D-008
 - [x] Phase 0：MCP allowlist/取消/生命周期测试补齐（Claude）— 2026-10-18 P2 加固包完成（P2-1/3/4/5），见 .ai/FIX-claude-20261018.md
@@ -27,6 +35,9 @@
   - 未验证项（不粉饰）：撤稿传播 GIN 反查性能未在代表性规模实测（G13）；真实导入幂等未测（无导入器）；
     分级压缩阈值未标定（G10）；answer_citations 表待 0004（G2）
 - [x] GW 网关全轮报告归档 — Review/R2/终验/final2 四份报告均在 .ai/（2026-11-01 收官）
+- [x] **语料全量导入 2026-11-08**：6,064 行入库 （drug_evidence 3416 / gene 2410 / clock 233 / literature 5）；分级 strongest 59 / high 95 / moderate 2429 / low 1491 / weakest 1997；幂等复验新增 0
+- [x] **引用正确率评测器 2026-11-08**：`ark-api/evaluate_citations.py` 五项指标 + 34 项测试；样例实测 hit_rate 57.14% / valid_rate 100%
+- [ ] 评测链路③：接真实 LLM（`eval_e2e.py` 真实回答→grounding→评测器）— Codex 运行中
 - [ ] 评测指标定义（引用正确率/红旗拦截率）初稿
 
 ## 完成存档
