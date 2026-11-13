@@ -1122,7 +1122,7 @@ INSERT INTO evidence_documents
   (doc_type, source_system, source_id, source_version, doc_key, title, authors,
    journal, pub_year, doi_pmid, alt_ids, url, evidence_grade, grade_basis,
    payload, cited_by, content_text, checksum)
-VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15::jsonb,$16,$17,$18)
+VALUES ($1,$2,$3,$4,$5,$6,$7::text::jsonb,$8,$9,$10,$11,$12,$13,$14,$15::text::jsonb,$16,$17,$18)
 ON CONFLICT (source_system, source_id, source_version) DO UPDATE
    SET doc_key    = EXCLUDED.doc_key,
        title     = EXCLUDED.title,
@@ -1143,6 +1143,8 @@ RETURNING (xmax = 0) AS inserted;
 #: （payload / evidence_grade / grade_basis / checksum）由 DB 触发器保护，
 #: 这里再挡一道：checksum 不同即视为「内容已变」，不覆盖（须走新版本行）。
 #: 触发器会在这条 UPDATE 上抛 RaiseError，故必须靠 WHERE 让它根本不发生。
+#: authors/payload 参数已 json.dumps：先按 text 传输再转 jsonb，避免 db.create_pool
+#: 的 JSONB codec 二次编码，同时兼容 asyncpg 默认 codec。
 _FROZEN_COLUMNS = ("payload", "evidence_grade", "grade_basis", "checksum")
 
 

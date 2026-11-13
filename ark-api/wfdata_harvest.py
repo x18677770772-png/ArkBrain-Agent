@@ -39,14 +39,16 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
+import math
 import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -115,7 +117,7 @@ CONFIG: dict[str, Topic] = {
     "sarcopenia": Topic("sarcopenia", "肌少症衰弱",
                         "(肌少症 OR 肌肉衰减 OR 衰弱 OR 骨质疏松) AND MachinedClassCode:R*",
                         147_406),
-    "diabetes": Topic("diabetes", "糖尿病代谢",
+    "metabolic": Topic("metabolic", "糖尿病代谢",
                       "(糖尿病 OR 胰岛素抵抗 OR 代谢综合征) AND MachinedClassCode:R*",
                       496_004),
     "microbiome": Topic("microbiome", "肠道菌群",
@@ -124,10 +126,12 @@ CONFIG: dict[str, Topic] = {
     "nutrition": Topic("nutrition", "营养补充",
                        "(营养干预 OR 膳食补充 OR 蛋白质摄入) AND MachinedClassCode:R*",
                        39_725),
-    "sleep_cognition": Topic("sleep_cognition", "睡眠认知",
+    "cognition": Topic("cognition", "睡眠认知",
                               "(睡眠障碍 OR 认知功能 OR 阿尔茨海默) AND MachinedClassCode:R*",
                               98_485),
 }
+
+TOPIC_ALIASES = {"diabetes": "metabolic", "sleep_cognition": "cognition"}
 
 
 # --------------------------------------------------------------------------
@@ -203,6 +207,8 @@ class CostMeter:
     """
 
     def __init__(self, max_cost: float, base_attempts: int = 0) -> None:
+        if not math.isfinite(max_cost) or max_cost < 0 or base_attempts < 0:
+            raise ValueError("成本上限须为有限非负数，历史调用数不得为负")
         self._lock = threading.Lock()
         self.max_cost = max_cost
         #: 本次运行的调用次数
@@ -224,7 +230,7 @@ class CostMeter:
     def reserve(self) -> bool:
         """预扣一次调用的预算。返回 False = 预算耗尽，调用方应立即停止。"""
         with self._lock:
-            if self.max_cost > 0 and (self.attempts + 1) * UNIT_PRICE > self.max_cost + 1e-9:
+            if self.max_cost > 0 and (self.cumulative_attempts + 1) * UNIT_PRICE > self.max_cost + 1e-9:
                 self.stopped_by_guard = True
                 return False
             self.attempts += 1
@@ -303,7 +309,7 @@ class Registry:
     def note_tier(self, doc_id: str, tier: str) -> None:
         """记下该文献所属层（B 层同时属 A 层，索引里标 B —— 更严的那层）。"""
         with self._lock:
-            self.tier_of_doc[doc_id] = tier
+            self.tier_of_doc[doc_id] = {"A": wt.TIER_A, "B": wt.TIER_B}.get(tier, tier)
 
     def note_core_tags(self, tags: list[str]) -> None:
         with self._lock:
@@ -319,7 +325,7 @@ class Registry:
             remain = self.raw_limit - self.raw_fetched
             take = max(0, min(count, remain))
             self.raw_fetched += take
-            if take < count:
+            if take == 0:
                 self.exhausted = True
             return take
 
@@ -474,59 +480,126 @@ def build_record(item: dict[str, Any], collection: str) -> dict[str, Any]:
     return record
 
 
-def _fetch_page(topic: Topic, rows: int, start: int, collection: str,
-                meter: CostMeter, retries: int, backoff: float) -> tuple[list[dict], int]:
-    """取一页。失败重试（指数退避）；重试用尽后抛 FetchFailed。
+def _safe_error(exc: Exception) -> str:
+    """错误可持久化，但上游可能回显认证值，必须在本边界去除。"""
+    message = str(exc)
+    if wf.APP_KEY:
+        message = message.replace(wf.APP_KEY, "[REDACTED]")
+    return f"{type(exc).__name__}: {message}"
 
-    每次尝试前都过一遍成本护栏 —— 护栏先于调用生效。
-    """
+
+def _fetch_page(topic: Topic, rows: int, start: int, collection: str,
+                meter: CostMeter, retries: int, backoff: float,
+                on_attempt: Callable[[], None] | None = None,
+                on_failure: Callable[[str, int], None] | None = None
+                ) -> tuple[list[dict], int]:
+    """取一页；调用前记账，网络/解码失败重试，耗尽后保持该页游标。"""
     last_error = ""
     for attempt in range(1, retries + 1):
         if not meter.reserve():
-            raise BudgetExhausted(
-                f"成本护栏触发：已达上限 {meter.max_cost} 元，停止后续调用")
+            raise BudgetExhausted(f"累计成本护栏触发：上限 {meter.max_cost} 元")
+        if on_attempt:
+            on_attempt()
         try:
             res = wf.search_page(topic.query, collection=collection,
                                  rows=rows, start=start)
             meter.note_success()
             return res["items"], res["num_found"]
-        except wf.WfdataError as exc:
-            last_error = str(exc)
-            if attempt >= retries:
+        except (wf.WfdataError, OSError, json.JSONDecodeError,
+                UnicodeError, http.client.HTTPException) as exc:
+            last_error = _safe_error(exc)
+            if on_failure:
+                on_failure(last_error, attempt)
+            if attempt < retries:
+                delay = backoff * (2 ** (attempt - 1))
+                print(f"  [重试] {topic.label} start={start} 第 {attempt}/{retries} 次失败: "
+                      f"{last_error}；{delay:.0f}s 后重试", file=sys.stderr, flush=True)
+                time.sleep(delay)
+    raise FetchFailed(f"{topic.label} start={start} 重试 {retries} 次仍失败: {last_error}")
+
+
+def _store_page(topic: Topic, state: dict[str, Any], items: list[dict],
+                args: argparse.Namespace, registry: Registry,
+                a_fh: Any, b_fh: Any, out_dir: Path) -> tuple[int, int]:
+    """调用方持有共享落盘锁；配额、文件和游标按实际消费记录同步推进。"""
+    allowed = registry.reserve_raw(len(items))
+    wrote_a = wrote_b = processed = 0
+    rejected = []
+    for item in items[:allowed]:
+        if registry.exhausted or (args.topic_limit and state["written"] + wrote_a >= args.topic_limit):
+            break
+        doc_id = str(item.get("id") or "")
+        if not doc_id:
+            state["skipped_no_id"] += 1
+            processed += 1
+            continue
+        record = build_record(item, args.collection)
+        tier, reason = tier_of(item)
+        admitted = (registry.claim(doc_id, topic.key) if tier is None
+                    else registry.admit(doc_id, topic.key))
+        if not admitted:
+            if registry.exhausted:
                 break
-            delay = backoff * (2 ** (attempt - 1))
-            print(f"  [重试] {topic.label} start={start} 第 {attempt}/{retries} 次失败: "
-                  f"{last_error}；{delay:.0f}s 后重试", file=sys.stderr, flush=True)
-            time.sleep(delay)
-    raise FetchFailed(
-        f"{topic.label} start={start} 重试 {retries} 次仍失败: {last_error}")
+            processed += 1
+            continue
+        processed += 1
+        if tier is None:
+            reason = reason or "未通过分层判据"
+            rejected.append({**record, "tier": None, "topic": topic.key, "reject_reason": reason})
+            registry.note_reject(reason)
+            continue
+        a_fh.write(json.dumps({**record, "tier": wt.TIER_A}, ensure_ascii=False) + "\n")
+        wrote_a += 1
+        registry.note_core_tags(record.get("core_tags") or [])
+        registry.note_tier(doc_id, tier)
+        if tier == wt.TIER_B:
+            b_fh.write(json.dumps({**record, "tier": wt.TIER_B}, ensure_ascii=False) + "\n")
+            wrote_b += 1
+            registry.note_admitted_core()
+        registry.mark_exhausted_if_full()
+    a_fh.flush()
+    b_fh.flush()
+    if rejected:
+        with (out_dir / REJECTED_NAME).open("a", encoding="utf-8") as rfh:
+            rfh.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rejected)
+    state["written"] += wrote_a
+    state["written_core"] += wrote_b
+    state["raw"] += allowed
+    state["rejected"] += len(rejected)
+    state["next_start"] += processed
+    return wrote_a, wrote_b
 
 
 def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[str, Any]],
                   args: argparse.Namespace, meter: CostMeter, registry: Registry,
                   out_dir: Path, lock: threading.Lock) -> None:
-    """一个主题的抓取循环（单线程，页与页之间串行）。
-
-    **一次抓取，双份输出**：抓回来的每条记录过 A 层判据 -> 写 a_tier/；
-    再过 B 层判据（A 层 + 核心期刊）-> 写 b_tier/。
-    绝不把同一批数据抓两遍 —— 那是白花钱。
-    """
+    """主题内串行请求；跨主题并发请求，页落盘串行，B 同时属于 A。"""
     a_path = out_dir / TIER_A_DIR / f"{topic.key}.jsonl"
     b_path = out_dir / TIER_B_DIR / f"{topic.key}.jsonl"
-    rejected_fh = out_dir / REJECTED_NAME
-    page_no = state["pages"]
     started = time.monotonic()
+
+    def checkpoint() -> None:
+        with lock:
+            write_index(out_dir, registry, list(CONFIG.values()))
+            save_progress(out_dir, args, states, meter, registry)
+
+    def failed_attempt(error: str, attempt: int) -> None:
+        with lock:
+            state["failed_pages"].append({"start": state["next_start"],
+                "attempt": attempt, "error": error, "recovered": False})
+            save_progress(out_dir, args, states, meter, registry)
+
     try:
         a_path.parent.mkdir(parents=True, exist_ok=True)
         b_path.parent.mkdir(parents=True, exist_ok=True)
-        with (a_path.open("a", encoding="utf-8") as a_fh,
-              b_path.open("a", encoding="utf-8") as b_fh):
+        with a_path.open("a", encoding="utf-8") as a_fh, b_path.open("a", encoding="utf-8") as b_fh:
             while True:
                 if registry.exhausted:
                     state["status"] = "limit_reached"
                     break
-                # 翻页前先看原始配额：刚好用完时再抓一页就是白花钱。
-                # 放到 reserve_raw 之后判断就晚了 —— 数据取回，钱已经扣了。
+                if args.topic_limit and state["written"] >= args.topic_limit:
+                    state["status"] = "topic_limit_reached"
+                    break
                 if registry.raw_remaining() <= 0:
                     state["status"] = "raw_limit_reached"
                     break
@@ -534,115 +607,43 @@ def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[st
                 if state["found"] and start >= state["found"]:
                     state["status"] = "done"
                     break
-                page_started = time.monotonic()
                 try:
-                    items, num_found = _fetch_page(
-                        topic, min(args.rows, registry.raw_remaining()),
-                        start, args.collection,
-                        meter, args.retries, args.backoff)
+                    items, num_found = _fetch_page(topic, min(args.rows, registry.raw_remaining()),
+                        start, args.collection, meter, args.retries, args.backoff,
+                        checkpoint, failed_attempt)
                 except BudgetExhausted:
                     state["status"] = "budget_stopped"
                     break
                 except FetchFailed as exc:
-                    # 失败页**不静默跳过**：记进进度文件的 failed_pages 并中止本主题，
-                    # next_start 停在这一页 —— 重跑时会从这里重试，不会丢数据。
                     state["status"] = "failed"
-                    state["failed_pages"].append({"start": start, "error": str(exc)})
                     print(f"  [失败] {exc}", file=sys.stderr, flush=True)
                     break
-
-                page_no += 1
-                state["pages"] = page_no
-                state["calls"] += 1
-                state["found"] = num_found
-
-                wrote_a = 0
-                wrote_b = 0
-                skipped_no_id = 0
-                rejected: list[dict[str, Any]] = []
-                # 原始配额：--max-raw 限定「抓回来多少条原始记录」，
-                # 精度验收时用它抓固定样本量（如 100 条）看过滤通过率。
-                allowed = registry.reserve_raw(len(items))
-                for item in items[:allowed]:
-                    doc_id = str(item.get("id") or "")
-                    if not doc_id:
-                        # 没有原生 id 的行无法去重、无法回溯到源库 -> 丢弃并计数
-                        skipped_no_id += 1
-                        continue
-                    # 跨主题去重：**先**占位再判过滤 —— 否则被过滤掉的文献会被
-                    # 多个主题各记一次剔除，剔除统计虚高。
-                    if not registry.claim(doc_id, topic.key):
-                        if registry.exhausted:
-                            break
-                        continue
-                    record = build_record(item, args.collection)
-                    # ---- 分层判定（判据唯一真源：ark-api/wfdata_tiering.py）
-                    # wt.tier_of 返回 (层, 剔除原因)：TIER_B -> 同时落两层；
-                    # TIER_A -> 只落 A 层；None -> 剔除。
-                    tier, reason = tier_of(item)
-                    if tier is None:
-                        rejected.append({**record, "tier": "A",
-                                        "reject_reason": reason or "未通过分层判据"})
-                        registry.note_reject(reason or "未通过分层判据", "A")
-                        continue
-                    # A 层通过 -> 写 A 层文件
-                    a_fh.write(json.dumps({**record, "tier": "A"},
-                                          ensure_ascii=False) + "\n")
-                    wrote_a += 1
-                    registry.note_core_tags(record.get("core_tags") or [])
-                    # ---- B 层：A 层之上再加核心期刊（PKU/CSCD/SCI/SSCI/A&HCI/NJU）
-                    if tier == wt.TIER_B:
-                        b_fh.write(json.dumps({**record, "tier": "B"},
-                                              ensure_ascii=False) + "\n")
-                        wrote_b += 1
-                        registry.note_admitted_core()
-                        registry.note_tier(doc_id, "B")
-                    else:
-                        registry.note_tier(doc_id, "A")
-                        rejected.append({**record, "tier": "B",
-                                        "reject_reason": "非核心期刊"})
-                        registry.note_reject("非核心期刊", "B")
-                state["written"] += wrote_a
-                state["written_core"] += wrote_b
-                state["skipped_no_id"] += skipped_no_id
-                state["raw"] += allowed
-                state["rejected"] += len(rejected)
-                state["next_start"] = start + len(items)
-                a_fh.flush()
-                b_fh.flush()
-                # 进度落盘必须带**全部**主题的状态，且与其它线程串行化：
-                # ① 断点续传读的是各主题的 next_start，只写本主题就等于没写；
-                # ② 多线程共用一个临时文件名会互相覆盖（tmp.replace 非原子对同路径）。
                 with lock:
-                    if rejected:
-                        # 剔除的记录**不静默丢弃**：连同剔除原因与层别写 rejected.jsonl，
-                        # 供人工复核（用户要求：剔除的记录我要能查）。
-                        with rejected_fh.open("a", encoding="utf-8") as rfh:
-                            for rec in rejected:
-                                rfh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    state["pages"] += 1
+                    state["calls"] += 1
+                    state["found"] = num_found
+                    for failure in state["failed_pages"]:
+                        if failure["start"] == start:
+                            failure["recovered"] = True
+                    wrote_a, wrote_b = _store_page(topic, state, items, args,
+                        registry, a_fh, b_fh, out_dir)
+                    write_index(out_dir, registry, list(CONFIG.values()))
                     save_progress(out_dir, args, states, meter, registry)
-
-                elapsed = time.monotonic() - started
-                with lock:
-                    print(
-                        f"[{topic.label}] 第 {page_no} 页 | start={start} "
+                    print(f"[{topic.label}] 第 {state['pages']} 页 | start={start} "
                         f"| 本页 {len(items)} | A层 {wrote_a} B层 {wrote_b} "
                         f"| 累计 A {state['written']} B {state['written_core']} "
-                        f"| 本页耗时 {time.monotonic() - page_started:.1f}s "
-                        f"| 总耗时 {elapsed:.0f}s | 调用 {state['calls']} "
-                        f"| 总命中 {num_found}",
-                        flush=True,
-                    )
-
+                        f"| 总耗时 {time.monotonic() - started:.0f}s "
+                        f"| 总命中 {num_found}", flush=True)
                 if not items:
                     state["status"] = "done"
                     break
-    except Exception as exc:  # noqa: BLE001 —— 线程内兜底，避免整轮静默中止
+    except Exception as exc:
         state["status"] = "error"
-        state["failed_pages"].append({"start": state["next_start"],
-                                       "error": f"{type(exc).__name__}: {exc}"})
-        print(f"  [异常] {topic.label}: {type(exc).__name__}: {exc}",
-              file=sys.stderr, flush=True)
+        error = _safe_error(exc)
+        state["failed_pages"].append({"start": state["next_start"], "error": error})
+        print(f"  [异常] {topic.label}: {error}", file=sys.stderr, flush=True)
+    finally:
+        checkpoint()
 
 
 def save_progress(out_dir: Path, args: argparse.Namespace,
@@ -662,6 +663,9 @@ def save_progress(out_dir: Path, args: argparse.Namespace,
     if states is not None:
         for key, state in states.items():
             data["topics"][key] = state
+        for legacy, canonical in TOPIC_ALIASES.items():
+            if canonical in data["topics"]:
+                data["topics"].pop(legacy, None)
     totals = data.setdefault("totals", {})
     if meter is not None:
         totals["api_attempts"] = meter.attempts
@@ -672,7 +676,13 @@ def save_progress(out_dir: Path, args: argparse.Namespace,
         totals["cumulative_cost_cny"] = meter.cumulative_spent
     if registry is not None:
         totals["written"] = registry.written
+        totals["written_core"] = registry.written_core
+        totals["rejected_by_reason"] = dict(registry.rejected_by_reason)
         totals["duplicates_skipped"] = registry.duplicates
+        data["rejected_topics"] = {
+            doc_id: {"primary_topic": registry.seen[doc_id], "topics": topics}
+            for doc_id, topics in registry.topic_lists().items()
+            if doc_id not in registry.tier_of_doc}
     data["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -690,7 +700,8 @@ def load_states(out_dir: Path, topics: list[Topic]) -> dict[str, dict[str, Any]]
             saved = {}
     states: dict[str, dict[str, Any]] = {}
     for topic in topics:
-        prev = saved.get(topic.key, {})
+        legacy = next((k for k, v in TOPIC_ALIASES.items() if v == topic.key), topic.key)
+        prev = saved.get(topic.key, saved.get(legacy, {}))
         states[topic.key] = {
             "key": topic.key,
             "label": topic.label,
@@ -710,53 +721,117 @@ def load_states(out_dir: Path, topics: list[Topic]) -> dict[str, dict[str, Any]]
     return states
 
 
-def restore_registry(out_dir: Path, topics: list[Topic],
-                     registry: Registry) -> int:
-    """从已落盘的 jsonl 重建去重登记表（断点续传）。返回恢复的记录数。
+def _jsonl_records(path: Path):
+    """语料损坏须显式报错，不静默丢行。"""
+    with path.open(encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                yield json.loads(line)
 
-    以 **A 层**文件为准（B 层是 A 层的子集，重建时会被 A 层覆盖）。
-    """
-    restored = 0
-    for topic in topics:
-        path = out_dir / TIER_A_DIR / f"{topic.key}.jsonl"
-        if not path.exists():
-            continue
-        with path.open("r", encoding="utf-8") as fh:
-            for line in fh:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    record = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                doc_id = str(record.get("doc_id") or "")
-                if doc_id:
-                    registry.restore(doc_id, topic.key)
-                    restored += 1
-    return restored
+
+def _topic_paths(out_dir: Path, tier_dir: str, topic_key: str) -> list[Path]:
+    keys = [topic_key] + [old for old, new in TOPIC_ALIASES.items() if new == topic_key]
+    return [p for k in keys if (p := out_dir / tier_dir / f"{k}.jsonl").exists()]
+
+
+def _sync_state_counts(out_dir: Path, states: dict[str, dict[str, Any]], registry: Registry) -> None:
+    """落盘先于游标持久化；崩溃后按文件恢复配额，避免主题计数落后。"""
+    for key, state in states.items():
+        for tier_dir, count_key in ((TIER_A_DIR, "written"), (TIER_B_DIR, "written_core")):
+            state[count_key] = len({str(r["doc_id"]) for path in _topic_paths(out_dir, tier_dir, key)
+                                    for r in _jsonl_records(path) if r.get("doc_id")})
+    rejected_path = out_dir / REJECTED_NAME
+    counts = {key: 0 for key in states}
+    legacy_owners = [key for key, state in states.items() if state["rejected"]]
+    seen: set[str] = set()
+    if rejected_path.exists():
+        for record in _jsonl_records(rejected_path):
+            doc_id = str(record.get("doc_id") or "")
+            if not doc_id or doc_id in seen:
+                continue
+            seen.add(doc_id)
+            owner = record.get("topic") or registry.seen.get(doc_id, "unknown")
+            owner = TOPIC_ALIASES.get(owner, owner)
+            if owner == "unknown":
+                if len(legacy_owners) != 1:
+                    raise ValueError("旧 rejected 缺少主题且无法唯一恢复归属，须先人工核对")
+                owner = legacy_owners[0]
+                registry.seen[doc_id] = owner
+                registry.topics_of[doc_id].discard("unknown")
+                registry.topics_of[doc_id].add(owner)
+            if owner in counts:
+                counts[owner] += 1
+    for key, count in counts.items():
+        states[key]["rejected"] = count
+
+
+def restore_registry(out_dir: Path, topics: list[Topic], registry: Registry) -> int:
+    """以所有已落盘 A/B/rejected 为事实，索引补回跨主题归属。"""
+    expected_core: set[str] = set()
+    for path in sorted((out_dir / TIER_A_DIR).glob("*.jsonl")):
+        topic_key = TOPIC_ALIASES.get(path.stem, path.stem)
+        for record in _jsonl_records(path):
+            doc_id = str(record.get("doc_id") or "")
+            if not doc_id:
+                continue
+            if any(tag in wt.CORE_STRICT for tag in record.get("core_tags", [])):
+                expected_core.add(doc_id)
+            if doc_id not in registry.seen:
+                registry.restore(doc_id, topic_key)
+                registry.note_core_tags(record.get("core_tags") or [])
+                registry.note_tier(doc_id, wt.TIER_A)
+            registry.topics_of[doc_id].add(topic_key)
+    for path in sorted((out_dir / TIER_B_DIR).glob("*.jsonl")):
+        for record in _jsonl_records(path):
+            doc_id = str(record.get("doc_id") or "")
+            if doc_id not in registry.tier_of_doc:
+                raise ValueError(f"B 层记录不在 A 层: {doc_id}")
+            if registry.tier_of_doc[doc_id] != wt.TIER_B:
+                registry.note_admitted_core()
+                registry.note_tier(doc_id, wt.TIER_B)
+    missing_core = expected_core - {doc_id for doc_id, tier in registry.tier_of_doc.items()
+                                    if tier == wt.TIER_B}
+    if missing_core:
+        raise ValueError(f"B 层缺少 {len(missing_core)} 条已落 A 层的核心文献，须从备份修复后再续传")
+    index_path = out_dir / INDEX_NAME
+    index = json.loads(index_path.read_text(encoding="utf-8")) if index_path.exists() else {}
+    memberships = index.get("doc_topics", {})
+    progress_path = out_dir / PROGRESS_NAME
+    progress = json.loads(progress_path.read_text(encoding="utf-8")) if progress_path.exists() else {}
+    rejected_topics = progress.get("rejected_topics", {})
+    rejected_path = out_dir / REJECTED_NAME
+    if rejected_path.exists():
+        for record in _jsonl_records(rejected_path):
+            doc_id = str(record.get("doc_id") or "")
+            if doc_id in registry.tier_of_doc:
+                raise ValueError(f"A 层与 rejected 重叠: {doc_id}，须先清理旧错误输出")
+            saved = memberships.get(doc_id, {})
+            saved_rejected = rejected_topics.get(doc_id, {})
+            topic_key = (record.get("topic") or saved_rejected.get("primary_topic")
+                         or next(iter(saved.get("topics", [])), "unknown"))
+            topic_key = TOPIC_ALIASES.get(topic_key, topic_key)
+            if doc_id and registry.claim(doc_id, topic_key):
+                registry.note_reject(record.get("reject_reason") or "未通过分层判据")
+            if doc_id:
+                registry.topics_of[doc_id].update(TOPIC_ALIASES.get(t, t)
+                                                for t in saved_rejected.get("topics", []))
+    for doc_id, saved in memberships.items():
+        if doc_id in registry.seen:
+            registry.topics_of[doc_id].update(TOPIC_ALIASES.get(t, t) for t in saved.get("topics", []))
+    return registry.written
 
 
 def write_index(out_dir: Path, registry: Registry, topics: list[Topic]) -> int:
-    """写 .wf_index.json：doc_id -> {topics: [...], tier: 'A'/'B'}。
-
-    tier 记的是**更严的那层**（B 层文献同时属 A 层，索引标 B）——
-    有了它，导入层不必再扫两层文件就知道某篇文献的档位。
-    """
-    doc_topics = registry.topic_lists()
-    tiers = registry.tier_of_doc
-    docs = {
-        doc_id: {"topics": tops, "tier": tiers.get(doc_id, "A")}
-        for doc_id, tops in doc_topics.items()
-    }
-    payload = {
-        "version": 2,
-        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "topics": {t.key: t.label for t in topics},
-        "doc_topics": docs,
-    }
-    (out_dir / INDEX_NAME).write_text(
-        json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    """仅索引已通过 A 层的文献；层名使用 wt 常量，保留全部主题归属。"""
+    tiers = dict(registry.tier_of_doc)
+    docs = {doc_id: {"topics": tops, "tier": tiers[doc_id]}
+            for doc_id, tops in registry.topic_lists().items() if doc_id in tiers}
+    payload = {"version": 3, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+               "topics": {t.key: t.label for t in topics}, "doc_topics": docs}
+    path = out_dir / INDEX_NAME
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    tmp.replace(path)
     return len(docs)
 
 
@@ -770,18 +845,8 @@ def print_summary(states: dict[str, dict[str, Any]], meter: CostMeter,
     core_loose = 0
     for tier_dir, is_core in ((TIER_A_DIR, False), (TIER_B_DIR, True)):
         for state in states.values():
-            path = out_dir / tier_dir / f"{state['key']}.jsonl"
-            if not path.exists():
-                continue
-            with path.open("r", encoding="utf-8") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        record = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
+            for path in _topic_paths(out_dir, tier_dir, state["key"]):
+                for record in _jsonl_records(path):
                     if is_core:
                         total_b += 1
                     else:
@@ -812,7 +877,7 @@ def print_summary(states: dict[str, dict[str, Any]], meter: CostMeter,
         print(f"A 层过滤通过率      : {total_a / raw_total * 100:.1f}%")
         if total_a:
             print(f"B 层占 A 层比例     : {total_b / total_a * 100:.1f}%")
-    print(f"剔除条数（A+B 合计）: {rejected_total}")
+    print(f"剔除条数（未通过 A 层）: {rejected_total}")
     print(f"跨主题重复跳过      : {registry.duplicates}")
     if registry.rejected_by_reason_a:
         print("A 层剔除原因分布    :")
@@ -820,12 +885,6 @@ def print_summary(states: dict[str, dict[str, Any]], meter: CostMeter,
                                     key=lambda kv: -kv[1]):
             share = (count / raw_total * 100) if raw_total else 0.0
             print(f"    {reason:<14} {count:>6}  ({share:.1f}%)")
-    if registry.rejected_by_reason_b:
-        print("B 层剔除原因分布    :")
-        for reason, count in sorted(registry.rejected_by_reason_b.items(),
-                                    key=lambda kv: -kv[1]):
-            share = (count / total_a * 100) if total_a else 0.0
-            print(f"    {reason:<14} {count:>6}  ({share:.1f}% of A 层)")
     ratio = (with_abstract / total_a * 100) if total_a else 0.0
     print(f"A 层有摘要 / 比例   : {with_abstract} / {ratio:.1f}%")
     strict_ratio = (core_strict / total_a * 100) if total_a else 0.0
@@ -931,8 +990,10 @@ def _clamp_rows(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="万方中文医学语料批量抓取器（成本护栏 + 断点续传 + 跨主题去重）")
-    parser.add_argument("--topics", nargs="*", choices=sorted(CONFIG),
+    parser.add_argument("--topics", nargs="*", type=lambda k: TOPIC_ALIASES.get(k, k), choices=sorted(CONFIG),
                         help="只抓指定主题（默认全部 8 个）")
+    parser.add_argument("--topic-limit", type=int, default=0,
+                        help="每个主题 A 层目标条数（含既有落盘，0 = 不限）")
     parser.add_argument("--limit", type=int, default=0,
                         help="通过过滤后落盘的记录数上限，跨主题共享（0 = 不限）")
     parser.add_argument("--max-raw", type=int, default=0,
@@ -949,7 +1010,7 @@ def build_parser() -> argparse.ArgumentParser:
                         help=f"每页条数（上限 {MAX_ROWS}；超过会被平台静默返回空数组）")
     parser.add_argument("--max-cost", type=float, default=10.0,
                         help="成本护栏：本次运行最多花多少钱（元，0 = 不限）")
-    parser.add_argument("--concurrency", type=int, default=4,
+    parser.add_argument("--concurrency", type=int, default=3,
                         help="并发主题数（同一主题内部始终串行翻页）")
     parser.add_argument("--retries", type=int, default=5,
                         help="单页失败重试次数")
@@ -974,7 +1035,11 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.concurrency < 1:
         args.concurrency = 1
-    topics = [CONFIG[k] for k in (args.topics or sorted(CONFIG))]
+    if min(args.limit, args.topic_limit, args.max_raw, args.backoff) < 0 or args.retries < 1:
+        raise ValueError("配额/退避不得为负，retries 必须至少为 1")
+    if not math.isfinite(args.max_cost) or args.max_cost < 0:
+        raise ValueError("max-cost 必须为有限非负数")
+    topics = [CONFIG[k] for k in dict.fromkeys(args.topics or CONFIG)]
 
     out_dir = Path(args.out_dir).expanduser().resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -1011,9 +1076,10 @@ def main(argv: list[str] | None = None) -> int:
     states = load_states(out_dir, topics)
     registry = Registry(limit=args.limit or None, raw_limit=args.max_raw or None)
     restored = restore_registry(out_dir, topics, registry)
+    _sync_state_counts(out_dir, states, registry)
     registry.mark_exhausted_if_full()
     if restored:
-        print(f"[续传] 从已落盘文件恢复 {restured} 条去重登记，"
+        print(f"[续传] 从已落盘文件恢复 {restored} 条去重登记，"
               f"各主题从记录的 next_start 继续")
     # 跨运行累计成本：从进度文件取此前各次的调用次数
     prior_attempts = 0
@@ -1036,6 +1102,7 @@ def main(argv: list[str] | None = None) -> int:
           f"| 记录上限 {args.limit or '不限'} | 成本上限 ¥{args.max_cost}")
     print("-" * 66)
 
+    save_progress(out_dir, args, states, meter, registry)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         futures = {
             pool.submit(harvest_topic, topic, states[topic.key], states, args, meter,
