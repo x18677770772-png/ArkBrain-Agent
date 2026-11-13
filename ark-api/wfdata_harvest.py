@@ -1047,7 +1047,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset:
         for tier_dir in (TIER_A_DIR, TIER_B_DIR):
             for topic in topics:
-                (out_dir / tier_dir / f"{topic.key}.jsonl").unlink(missing_ok=True)
+                # 用别名映射同时清理新旧文件名（diabetes/metabolic、sleep_cognition/cognition），
+                # 否则旧文件残留会被 restore_registry() 重新载入，--reset 形同虚设。
+                for key in [topic.key] + [old for old, new in TOPIC_ALIASES.items()
+                                          if new == topic.key]:
+                    (out_dir / tier_dir / f"{key}.jsonl").unlink(missing_ok=True)
         (out_dir / PROGRESS_NAME).unlink(missing_ok=True)
         (out_dir / INDEX_NAME).unlink(missing_ok=True)
         (out_dir / REJECTED_NAME).unlink(missing_ok=True)
