@@ -35,12 +35,14 @@ import os
 import re
 import sys
 from dataclasses import asdict, dataclass, field
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import asyncpg
 import httpx
 
+from citation_writer import collect_evidence_citations, make_answer_id, write_citations
 from zh_retriever import extract_keywords, retrieve
 
 E_MARK = re.compile(r"\[\s*E\s*(\d+)\s*\]", re.I)
@@ -96,6 +98,8 @@ class RagAnswer:
     question: str
     answer_text: str
     evidence_injected: int
+    answer_id: str = ""
+    archive_status: str = "skipped"
     evidence_used: list[int] = field(default_factory=list)
     evidence_unused: list[int] = field(default_factory=list)
     baichuan_citations: int = 0
@@ -219,8 +223,10 @@ async def ask_gateway(client: httpx.AsyncClient, token: str, prompt: str,
 async def answer_one(pool: Any, client: httpx.AsyncClient, token: str,
                      question: str, k: int = 6, tenant_id: int = 1,
                      doc_type: str | None = "literature",
-                     max_tokens: int = 1800) -> RagAnswer:
-    """检索 → 注入 → 百川 → 度量。异常不抛出，落到 status=error 里。"""
+                     max_tokens: int = 1800,
+                     answer_id: str | None = None,
+                     archive: bool = True) -> RagAnswer:
+    """检索 → 注入 → 百川 → 度量 → 归档。异常不抛出，落到 status=error 里。"""
     try:
         hits = await retrieve(pool, question, tenant_id=tenant_id, limit=k,
                               doc_type=doc_type)
@@ -262,8 +268,30 @@ async def answer_one(pool: Any, client: httpx.AsyncClient, token: str,
         metrics["has_medical_disclaimer"] = True
         disclaimer_appended = True
 
+    sources = [{"n": i, "title": h.get("title"), "id": str(h.get("id")),
+                "journal": (h.get("payload") or {}).get("journal")
+                if isinstance(h.get("payload"), dict) else None,
+                "year": (h.get("payload") or {}).get("year")
+                if isinstance(h.get("payload"), dict) else None}
+               for i, h in enumerate(hits[:n], start=1)]
+
+    # 归档到 answer_citations（0004 表）。归档失败不致命 —— 回答已经产出，
+    # 失败原因记进 status 后缀，便于运维对账时发现缺口。
+    archive_status = "skipped"
+    aid = answer_id or make_answer_id(question, datetime.now().strftime("%Y%m%d%H%M%S"))
+    if archive:
+        try:
+            cites = collect_evidence_citations(text, sources)
+            stats = await write_citations(pool, aid, cites, tenant_id=tenant_id)
+            archive_status = (f"written:{stats['inserted']}/"
+                              f"skipped:{stats['skipped_existing']}/"
+                              f"invalid:{stats['invalid']}")
+        except Exception as exc:  # noqa: BLE001
+            archive_status = f"archive_failed:{type(exc).__name__}:{str(exc)[:80]}"
+
     return RagAnswer(
         question=question, answer_text=text, evidence_injected=n,
+        answer_id=aid, archive_status=archive_status,
         evidence_used=metrics["evidence_used"],
         evidence_unused=metrics["evidence_unused"],
         evidence_adoption_rate=metrics["evidence_adoption_rate"],
@@ -278,12 +306,7 @@ async def answer_one(pool: Any, client: httpx.AsyncClient, token: str,
         search_count=usage.get("search_count"),
         prompt_tokens=int(usage.get("prompt_tokens") or 0),
         completion_tokens=int(usage.get("completion_tokens") or 0),
-        sources=[{"n": i, "title": h.get("title"), "id": str(h.get("id")),
-                  "journal": (h.get("payload") or {}).get("journal")
-                  if isinstance(h.get("payload"), dict) else None,
-                  "year": (h.get("payload") or {}).get("year")
-                  if isinstance(h.get("payload"), dict) else None}
-                 for i, h in enumerate(hits[:n], start=1)],
+        sources=sources,
         status="ok",
     )
 

@@ -15,7 +15,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+import httpx
+
 from db import create_pool, get_counts
+from rag_qa import (DEFAULT_GATEWAY, DEFAULT_GATEWAY_ENV, answer_one,
+                    load_gateway_token)
 from diff_service import classify_pair, compute_diff_ops
 from migrate import run_migrations
 
@@ -305,3 +309,102 @@ async def sign_plan(request: Request, body: SignRequest) -> JSONResponse:
     except Exception:  # noqa: BLE001
         logging.exception("sign failed")  # 详情进 ark-api 日志，不进响应体
         return _err(500, "sign_failed")
+
+
+# ---------------------------------------------------------------- RAG 问答
+class AskRequest(BaseModel):
+    """RAG 问答请求。"""
+    question: str
+    k: int = 6                       # 注入证据条数
+    tenant_id: int = TENANT
+    doc_type: str | None = "literature"
+    max_tokens: int = 1800
+    answer_id: str | None = None     # 幂等键：同一 answer_id 不会重复归档同一 PMID
+    archive: bool = True             # 是否写入 answer_citations
+
+
+@app.get("/rag/health")
+async def rag_health(request: Request) -> JSONResponse:
+    """RAG 链路健康检查：库可检索 + 网关可达 + token 可读。"""
+    pool = request.app.state.pool
+    checks: dict[str, Any] = {}
+    try:
+        n = await pool.fetchval(
+            "SELECT count(*) FROM evidence_documents "
+            "WHERE tenant_id=$1 AND status='active' AND doc_type='literature'",
+            TENANT)
+        checks["active_literature"] = int(n)
+        checks["db"] = "ok"
+    except Exception:  # noqa: BLE001
+        logging.exception("rag health db check failed")
+        checks["db"] = "failed"
+    try:
+        token = load_gateway_token(DEFAULT_GATEWAY_ENV)
+        checks["gateway_token"] = f"present(len={len(token)})"
+    except Exception as exc:  # noqa: BLE001
+        checks["gateway_token"] = f"missing: {type(exc).__name__}"
+    try:
+        async with httpx.AsyncClient(base_url=DEFAULT_GATEWAY, timeout=8.0) as c:
+            r = await c.get("/healthz")
+            checks["gateway"] = "ok" if r.status_code == 200 else f"http_{r.status_code}"
+    except Exception as exc:  # noqa: BLE001
+        checks["gateway"] = f"failed: {type(exc).__name__}"
+    ok = checks.get("db") == "ok" and checks.get("gateway") == "ok"         and "present" in str(checks.get("gateway_token"))
+    return JSONResponse(status_code=200 if ok else 503,
+                        content={"ok": ok, "checks": checks})
+
+
+@app.post("/rag/ask")
+async def rag_ask(request: Request, body: AskRequest) -> JSONResponse:
+    """长寿医学 RAG 双源问答（库内 [En] + 百川 ^[n]^）。
+
+    医疗相关输出必须经医学顾问审核；本端点不签发诊断与处方。
+    """
+    if not body.question or not body.question.strip():
+        return _err(400, "empty_question")
+    if body.k < 1 or body.k > 20:
+        return _err(400, "k_out_of_range")
+    pool = request.app.state.pool
+    try:
+        token = load_gateway_token(DEFAULT_GATEWAY_ENV)
+    except Exception:  # noqa: BLE001
+        logging.exception("gateway token unavailable")
+        return _err(503, "gateway_token_unavailable")
+    try:
+        async with httpx.AsyncClient(base_url=DEFAULT_GATEWAY, timeout=300.0) as client:
+            a = await answer_one(pool, client, token, body.question.strip(),
+                                 k=body.k, tenant_id=body.tenant_id,
+                                 doc_type=body.doc_type,
+                                 max_tokens=body.max_tokens,
+                                 answer_id=body.answer_id,
+                                 archive=body.archive)
+    except Exception:  # noqa: BLE001
+        logging.exception("rag ask failed")
+        return _err(500, "rag_ask_failed")
+
+    if a.status != "ok":
+        # 检索无结果/网关失败等，一律 200 + ok:false + status，
+        # 让调用方按 status 分支，不用靠 HTTP 状态码猜
+        return JSONResponse(status_code=200, content={
+            "ok": False, "status": a.status, "question": a.question,
+            "evidenceInjected": a.evidence_injected,
+        })
+
+    return JSONResponse({"ok": True, "status": "ok",
+                         "answerId": a.answer_id,
+                         "archiveStatus": a.archive_status,
+                         "answer": a.answer_text,
+                         "evidenceInjected": a.evidence_injected,
+                         "evidenceUsed": a.evidence_used,
+                         "evidenceUnused": a.evidence_unused,
+                         "evidenceAdoptionRate": round(a.evidence_adoption_rate, 4),
+                         "baichuanCitations": a.baichuan_citations,
+                         "hasConflictDeclaration": a.has_conflict_declaration,
+                         "hasEvidenceStatement": a.has_evidence_statement,
+                         "distinguishesStudyDesign": a.distinguishes_study_design,
+                         "disclaimerAppended": a.disclaimer_appended,
+                         "questionType": a.question_type,
+                         "searchCount": a.search_count,
+                         "promptTokens": a.prompt_tokens,
+                         "completionTokens": a.completion_tokens,
+                         "sources": a.sources})
