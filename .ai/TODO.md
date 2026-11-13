@@ -2,13 +2,15 @@
 
 
 ## 立即（本周）
-- [ ] **【待你操作·有截止】万方开放平台 APPCODE 申请** — 用户 2026-11-13 指定加入待办
-  - 地址：https://apps.wanfangdata.com.cn/open 注册 → 申请 APPCODE（个人可申请，审批 1–3 工作日）
-  - 用途：这是解决「中文医疗语料只有 183 条真中文」瓶颈的唯一规模化路径
-  - 现状：Europe PMC 对中国期刊只给英文翻译摘要（实测 5000 条中真中文仅 183 条 = 3.7%）
-  - 到手后：环境变量 WANFANG_APPCODE，接入 ark-api/enrich_abstracts.py 补中文摘要
-  - 需实名 + 可能需说明用途（学术/科研用途更易过）
-  - **提醒节奏**：11-16 首次提醒（给 3 个工作日审批窗口），未办则每 3 天提醒一次
+- [x] **万方平台已开通** — 2026-11-13 用户已在 AI HUB 登录账号 ddy8777，4 个 API 默认开通
+  - 已订阅：万方文献检索 ¥0.01/次 | 全文向量搜索 ¥0.20/次
+    | 自然语言搜索语法解析 ¥0.05/次 | 文献检索-详情 ¥0.01/次（均按量付费、钱包扣费）
+  - 客户端已写好：`ark-api/wfdata_client.py`（commit 0df865d），假 key 实测返回 401
+  - **待你操作（唯一的卡点）**：取 `APP_KEY` 交给我
+    · 位置：www.wfdata.com → 我的订阅 → 「万方文献搜索」→ 管理 APP_KEY
+    · 格式：`应用ID_随机串_校验码`（三段下划线连接，服务端 401 报错原文确认）
+    · 拿到后用 `WFDATA_APP_KEY=... python3 ark-api/wfdata_client.py --test` 即可验证
+  - **注意**：不做 APPCODE 申请了（旧方案不适用，认证走 Header X-App-Key）
 - [x] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）— 2026-10-17 完成，见 .ai/FIX-claude-20261017.md
 - [x] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）— 2026-10-17 完成止血版（allowlist+来源登记+哈希），完整隔离边界见 D-008
 - [x] Phase 0：MCP allowlist/取消/生命周期测试补齐（Claude）— 2026-10-18 P2 加固包完成（P2-1/3/4/5），见 .ai/FIX-claude-20261018.md
