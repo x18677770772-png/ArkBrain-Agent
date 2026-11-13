@@ -12,6 +12,13 @@
   4. `Abstract` 可能存在但为空数组（如 2006 年《健康之友》短文），必须判空。
   5. getDoc 的参数名是 `id`，不是 `doc_id`（文档 README 的示例写的是 doc_id）。
   6. `vectorSearch` 路径实测 404（ROUTE_NOT_FOUND），真实路径待确认，暂不使用。
+  7. **一个 doc 里有两套字段**：`doc["fields"]`（扁平）与 `doc["Periodical"]`（资源子对象）。
+     `fields` 是 `Periodical` 的**真子集**，缺 Abstract / Creator / CitedCount /
+     Column / AuthorOrg / CN 等。只读 fields 会整批丢摘要与作者 —— 已改为合并两者。
+  8. **DOI 字段名是大写 `DOI`**，不是 `Doi`（旧实现读 Doi → DOI 全为 None）。
+  9. 分页参数 `start` 实测有效（start=0 与 start=100 返回不相交的记录集），
+     `numFound` 在翻页时保持不变（是该检索式的总命中数，不是本页条数）。
+ 10. 关键词字段名是 `Keywords`（复数），不是 `Keyword`。
 
 【单价（AI HUB 我的订阅页 2026-11-13）】
   万方文献检索        ¥0.01/次   /openwanfang/getQuery
@@ -36,10 +43,75 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 from typing import Any
 
-BASE_URL = os.environ.get("WFDATA_BASE_URL", "https://api.wfdata.com").rstrip("/")
-APP_KEY = os.environ.get("WFDATA_APP_KEY", "")
+HERE = Path(__file__).resolve().parent
+
+
+def _main_repo_root() -> Path | None:
+    """worktree 里定位**主仓**根目录（解析 .git 文件 -> gitdir -> common dir）。
+
+    worktree 的 .git 是一个文件，内容形如 'gitdir: <main>/.git/worktrees/<name>'。
+    由它可推出主仓根目录，从而找到主仓的 ark-api/.env（worktree 里没有 .env，
+    因为 .env 被 gitignore 排除，不会随 worktree 检出）。
+    """
+    dot_git = HERE.parent / ".git"
+    try:
+        if dot_git.is_file():
+            for line in dot_git.read_text(encoding="utf-8").splitlines():
+                if line.startswith("gitdir:"):
+                    gitdir = Path(line.split(":", 1)[1].strip())
+                    common = gitdir.parent.parent      # <main>/.git
+                    if common.name == ".git":
+                        return common.parent            # <main>
+    except OSError:
+        pass
+    return None
+
+
+def _env_file_candidates() -> list[Path]:
+    """APP_KEY 可能存在的 .env 文件（按优先级）。只读，不写回。"""
+    candidates: list[Path] = []
+    explicit = os.environ.get("WFDATA_ENV_FILE", "").strip()
+    if explicit:
+        candidates.append(Path(explicit))
+    candidates.append(HERE / ".env")
+    main_root = _main_repo_root()
+    if main_root is not None:
+        candidates.append(main_root / "ark-api" / ".env")
+    return candidates
+
+
+def _load_env_value(name: str) -> str:
+    """取一个配置值：环境变量优先，其次回落读 .env 的同名行。
+
+    【安全】只读取，绝不写回、绝不打印。读取失败静默返回空串，
+    由 _post() 抛出带获取指引的错误。
+    """
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
+    for path in _env_file_candidates():
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, _, val = line.partition("=")
+            if key.strip() == name:
+                val = val.strip().strip('"').strip("'")
+                if val:
+                    return val
+    return ""
+
+
+BASE_URL = (_load_env_value("WFDATA_BASE_URL") or
+            "https://api.wfdata.com").rstrip("/")
+APP_KEY = _load_env_value("WFDATA_APP_KEY")
 
 # 认证 Header —— 实测必须用这个（README 的 X-App-Key 会导致误报扣款失败）
 AUTH_HEADER = "X-Ca-AppKey"
@@ -90,21 +162,34 @@ def _first(value: Any) -> Any:
 
 
 def _doc_fields(doc: dict[str, Any]) -> dict[str, Any]:
-    """把 protobuf 风格的文献包归一化成扁平字段字典。"""
-    if doc.get("fields"):
-        return dict(doc["fields"])
+    """把 protobuf 风格的文献包归一化成扁平字段字典。
+
+    【2026-11-13 批量抓取前修正】实测一个 doc 里有**两个**字段来源，且不是等价：
+      · doc["fields"]     —— 扁平字段集，但它是资源子对象的**真子集**：
+                             实测缺失 Abstract / Creator / CitedCount / Column /
+                             AuthorOrg / CN 等一批字段。
+      · doc["Periodical"] —— 资源子对象，字段最全（含摘要与作者）。
+
+    原实现是「fields 非空就只用 fields」，于是摘要（Abstract）与作者（Creator）
+    整段被丢掉 —— 单条 --test 时若恰好抽到带 fields 里残留摘要的记录不易察觉，
+    批量抓取时才会整批变空。这里改为：**fields 打底 + 资源子对象覆盖**
+    （子对象字段更全，故以子对象为准），两个来源都读，一处不漏。
+    """
+    merged: dict[str, Any] = dict(doc.get("fields") or {})
     for key in DOC_RESOURCE_KEYS:
         sub = doc.get(key)
         if isinstance(sub, dict) and sub:
-            return sub
-    return doc
+            merged.update(sub)
+            break
+    return merged or dict(doc)
 
 
 def _post(path: str, payload: dict[str, Any], timeout: float = 60.0) -> dict[str, Any]:
     if not APP_KEY:
         raise WfdataError(
             "缺少 WFDATA_APP_KEY。获取：www.wfdata.com → 我的订阅 → "
-            "「万方文献搜索」→ 管理 APP_KEY（格式：应用ID_随机串_校验码）"
+            "「万方文献搜索」→ 管理 APP_KEY（格式：应用ID_随机串_校验码）\n"
+            "  → 或写入 ark-api/.env 的 WFDATA_APP_KEY 行（或 export WFDATA_APP_KEY=...）"
         )
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
@@ -160,25 +245,55 @@ def query(keyword: str, collections: list[str] | None = None, rows: int = 20,
 
 
 def search(keyword: str, collection: str = "OpenPeriodicalChi", rows: int = 20,
-           year_from: int | None = None) -> list[dict[str, Any]]:
-    """检索并归一化为扁平文献列表（含中文标题/摘要/期刊/年份）。"""
-    res = query(keyword, collections=[collection], rows=rows, year_from=year_from)
+           year_from: int | None = None, start: int = 0) -> list[dict[str, Any]]:
+    """检索并归一化为扁平文献列表（含中文标题/摘要/期刊/年份）。
+
+    start 是分页偏移（实测有效：start=0 与 start=100 返回完全不同的记录集）。
+    """
+    res = query(keyword, collections=[collection], rows=rows, year_from=year_from,
+                start=start)
+    return _normalize_documents(res.get("documents") or [])
+
+
+def search_page(keyword: str, collection: str = "OpenPeriodicalChi", rows: int = 100,
+                start: int = 0) -> dict[str, Any]:
+    """检索一页，返回 {'items': [...], 'num_found': int}。
+
+    num_found 是**该检索式的总命中数**（驼峰 numFound，实测 start 翻页时不变），
+    不是本页条数 —— 批量抓取用它判断「还有多少没抓」。
+    """
+    res = query(keyword, collections=[collection], rows=rows, start=start)
+    return {
+        "items": _normalize_documents(res.get("documents") or []),
+        "num_found": int(res.get("numFound") or 0),
+    }
+
+
+def _normalize_documents(documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """documents[] -> 扁平文献列表。"""
     out: list[dict[str, Any]] = []
-    for doc in (res.get("documents") or []):
+    for doc in documents:
         f = _doc_fields(doc)
         raw_title = f.get("Title")
         title_en = (raw_title[1] if isinstance(raw_title, list) and len(raw_title) > 1
                     else "")
+        raw_journal = f.get("PeriodicalTitle")
+        journal_en = (raw_journal[1] if isinstance(raw_journal, list) and len(raw_journal) > 1
+                      else "")
         out.append({
             "id": _first(f.get("Id")),
             "title": _first(raw_title),
             "title_en": title_en,
             "abstract": _first(f.get("Abstract")),
-            "journal": _first(f.get("PeriodicalTitle")),
+            "journal": _first(raw_journal),
+            "journal_en": journal_en,
             "year": _first(f.get("PublishYear")),
-            "doi": _first(f.get("Doi")),
+            # 实测字段名是全大写 DOI（不是 Doi）；两个都读，兼容平台改字段名。
+            "doi": _first(f.get("DOI") or f.get("Doi")),
             "authors": f.get("Creator") or [],
-            "keywords": f.get("Keyword") or [],
+            "keywords": f.get("Keywords") or f.get("Keyword") or [],
+            "language": _first(f.get("Language")),
+            "cited_count": f.get("CitedCount") or 0,
             "has_fulltext": bool(_first(f.get("HasFulltext"))),
             "resource_type": doc.get("resourceType", ""),
             "raw": f,

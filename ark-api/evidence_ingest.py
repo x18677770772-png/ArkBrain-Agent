@@ -10,6 +10,7 @@
 | literature/europepmc-epigenetic-clock.jsonl | europe_pmc | literature | 5 |
 | datasets/clock_descriptions.csv | europe_pmc | clock | 233 |
 | literature-cn/literature-enriched.jsonl | cn_journal_zh / cn_journal_en / cn_journal_meta | literature | 5000（按内容层级分三层，见 .ai/FIX-cn-corpus.md）|
+| literature-wf/*.jsonl | wanfang_zh | literature | 万方中文期刊（真中文标题/摘要），见 .ai/FIX-wfdata-harvest.md |
 
 本轮只导小样本（--limit），不导全量。
 
@@ -77,10 +78,15 @@ DOC_TYPES = ("gene", "drug_evidence", "literature", "guideline", "dataset", "clo
 SOURCE_SYSTEMS = (
     "opengenes", "drugage", "europe_pmc",
     "cn_journal_zh", "cn_journal_en", "cn_journal_meta",
+    "wanfang_zh", "wanfang_zh_core",
     "nhanes", "biolearn",
 )
 #: 中文期刊语料的三个内容层级。
 CN_SOURCE_SYSTEMS = ("cn_journal_zh", "cn_journal_en", "cn_journal_meta")
+#: 万方中文语料单独一层（**不**参与 cn_journal_* 的跨层退役，见 0006 迁移注释）。
+WANFANG_SOURCE_SYSTEM = "wanfang_zh"
+#: 万方 B 层（严格：仅核心期刊 PKU/CSCD/SCI）。见 0007 迁移注释。
+WANFANG_CORE_SOURCE_SYSTEM = "wanfang_zh_core"
 EVIDENCE_GRADES = ("strongest", "high", "moderate", "low", "weakest")
 
 
@@ -263,6 +269,67 @@ def literature_cn_ident(record: dict[str, Any]) -> tuple[str, str]:
     if raw_source in ("MED", "CBA", "PMC") and raw_id:
         return raw_source.lower(), raw_id
     return "hash", checksum_of(record)[:16]
+
+
+def load_wanfang_zh(path: Path) -> list[dict[str, Any]]:
+    """读 corpus/literature-wf/<tier>/（万方中文语料，每主题一个 jsonl）。
+
+    path 可以是目录（默认，走目录下全部 *.jsonl）或单个 jsonl 文件。
+    万方语料由 ark-api/wfdata_harvest.py 抓取，按长寿医学主题分文件落盘，
+    跨主题重复的文献在抓取阶段已去重（同一 doc_id 只留一份），故此处
+    读到的每个 doc_id 在该层内唯一。
+
+    主题归属从 .wf_index.json 合并进记录的 _topics 字段：
+    「一篇文献同时命中抗衰老与线粒体」是有价值的信息（跨主题命中的证据），
+    但它不属于源记录本身，故单独放 _topics，由 builder 归入 payload._derived。
+    """
+    files = sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
+    if not files:
+        raise FileNotFoundError(f"万方语料目录里没有 *.jsonl: {path}")
+
+    # .wf_index.json 在 corpus/literature-wf/ 根下，而语料在 a_tier/ b_tier/ 子目录
+    index_path = (path if path.is_dir() else path.parent)
+    for parent in (index_path, index_path.parent):
+        candidate = parent / ".wf_index.json"
+        if candidate.exists():
+            index_path = candidate
+            break
+    doc_topics: dict[str, list[str]] = {}
+    if index_path.exists() and index_path.is_file():
+        try:
+            raw_index = json.loads(
+                index_path.read_text(encoding="utf-8")).get("doc_topics", {})
+        except json.JSONDecodeError:
+            raw_index = {}
+        for doc_id, value in raw_index.items():
+            # v2 索引：{"topics": [...], "tier": "A"/"B"}
+            # v1 索引：["topic1", ...]
+            if isinstance(value, dict):
+                doc_topics[doc_id] = list(value.get("topics") or [])
+            elif isinstance(value, list):
+                doc_topics[doc_id] = list(value)
+
+    records: list[dict[str, Any]] = []
+    for file_path in files:
+        with file_path.open("r", encoding="utf-8") as fh:
+            for lineno, line in enumerate(fh, start=1):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    record = json.loads(line)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"{file_path}:{lineno} JSON 解析失败: {exc}") from exc
+                if not isinstance(record, dict):
+                    raise ValueError(f"{file_path}:{lineno} 不是 JSON 对象")
+                doc_id = _clean(record.get("doc_id"))
+                if not doc_id:
+                    # 没有万方原生 id 的行无法去重、无法回溯到源库 -> 导入层拒绝
+                    raise ValueError(f"{file_path}:{lineno} 无 doc_id")
+                record["_topics"] = list(doc_topics.get(doc_id, []))
+                records.append(record)
+    return records
 
 
 def load_clocks(path: Path) -> list[dict[str, Any]]:
@@ -493,6 +560,169 @@ def grade_literature(record: dict[str, Any]) -> tuple[str, str]:
     """Europe PMC 文献分级 -> (evidence_grade, grade_basis)。"""
     _, grade = classify_literature_design(record)
     return _cap_grade(grade), LITERATURE_GRADE_BASIS
+
+
+# --------------------------------------------------------------------------
+# 万方中文文献（corpus/literature-wf）
+# --------------------------------------------------------------------------
+
+#: 万方中文文献的分级规则名。
+#:
+#: 【为什么不复用 europe_pmc.pub_type@v1】
+#: 回放契约要求「规则名能定位实现」（DESIGN §2.6）。europe_pmc.pub_type@v1 的
+#: 实现是一张**英文**关键词表（"meta-analysis"/"cohort"/"randomized"…），
+#: 万方语料是中文标题+中文摘要，英文词表对中文文献几乎不命中 —— 全部落到
+#: unclassified/low，等于中文文献在库里一律最低级。故另立中文规则，
+#: 规则名 wanfang.zh_design@v1 一眼可定位到本函数。
+WANFANG_GRADE_BASIS = "wanfang.zh_design@v1"
+
+#: 中文研究设计关键词表（按强度从强到弱匹配，命中即止）。
+#:
+#: 与英文表 _LIT_RULES 同构：同一套「设计 -> 等级」映射，只是词表换成中文。
+#: 「综述」单列为 meta/high 是保守取舍：中文「综述」未必是系统综述，
+#: 但与英文表的处理一致 —— 自动判定封顶 high，strongest 只留给人工复核
+#: （DESIGN §4.1 备注：系统综述不能仅凭关键词就等于最高可信度）。
+_ZH_LIT_RULES: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("meta", ("系统综述", "meta分析", "meta 分析", "荟萃分析", "文献综述", "综述"), "high"),
+    ("rct", ("随机对照", "随机分组", "双盲", "随机双盲", "安慰剂对照", "临床试验"), "high"),
+    ("cohort", ("队列研究", "队列分析", "前瞻性研究", "前瞻性队列", "随访研究"), "moderate"),
+    ("case_control", ("病例对照", "回顾性研究", "横断面研究", "现况调查"), "moderate"),
+    ("pilot", ("预实验", "初步研究", "可行性研究", "小样本"), "low"),
+    ("case_report", ("病例报告", "病例分析", "个案报告"), "weakest"),
+    ("perspective", ("述评", "评论", "编者按", "观点", "专家共识", "指南解读"), "weakest"),
+)
+
+
+def classify_literature_zh_design(record: dict[str, Any]) -> tuple[str, str]:
+    """中文文献研究设计判定 -> (design_label, evidence_grade)。"""
+    text = " ".join([
+        _clean(record.get("title")),
+        _clean(record.get("abstract")),
+    ]).lower()
+    for label, needles, grade in _ZH_LIT_RULES:
+        if any(needle in text for needle in needles):
+            return label, grade
+    return "unclassified", "low"
+
+
+def grade_literature_zh(record: dict[str, Any]) -> tuple[str, str]:
+    """万方中文文献分级 -> (evidence_grade, grade_basis)。"""
+    _, grade = classify_literature_zh_design(record)
+    return _cap_grade(grade), WANFANG_GRADE_BASIS
+
+
+def build_wanfang_zh_row(record: dict[str, Any], source_version: str,
+                          source_system: str = WANFANG_SOURCE_SYSTEM) -> dict[str, Any]:
+    """万方中文期刊文献记录（corpus/literature-wf）-> evidence_documents 行。
+
+    【两层语料，一个 builder】
+    source_system 决定落哪一层：
+      · 'wanfang_zh'      —— A 层（宽松，corpus/literature-wf/a_tier）
+      · 'wanfang_zh_core' —— B 层（严格，corpus/literature-wf/b_tier，核心期刊）
+    B 层是 A 层的子集（同一篇文献可同时落两层），两层用不同 source_system，
+    version_group 天然分组（'src:<source_system>|<source_id>'）互不干扰。
+
+    【为什么是单独一层，而不是并进 cn_journal_*】
+    万方语料来自**另一个采集通道**（万方 AI HUB 的 OpenPeriodicalChi），
+    与 Europe PMC 的 language=chi 语料不是同一批数据：ID 编号空间不同、
+    采集时间不同、摘要质量也不同（万方是中文原文，Europe PMC 那批多是英文
+    翻译版）。混进 cn_journal_* 会让「这批中文文献从哪来」在库里无法回溯。
+    详见 migrations/0006_evidence_wanfang_corpus.sql 头注释。
+
+    【为什么不按「有摘要 / 无摘要」分三层】
+    与 0005 的 cn_journal_* 分三层理由正相反：cn_journal_* 分层是因为
+    zh/en/meta 三者的**可检索性**根本不同（只有 zh 有真中文正文可命中）。
+    万方语料里无摘要的行仍带中文标题 + 期刊名 + 关键词，同样能被中文检索命中，
+    分层只会逼检索侧写出「source_system IN ('wanfang_zh','wanfang_zh_meta')」
+    这种自相矛盾的条件。故用 payload._derived.has_abstract 标记内容完整度。
+
+    【为什么 doi_pmid 留空、DOI 放 alt_ids】
+    0003 建了部分唯一索引：
+        UNIQUE (doi_pmid_norm) WHERE doc_type='literature' AND status='active'
+    万方中文期刊里相当一部分论文**同时**被 Europe PMC 收录（同一篇论文、
+    同一个 DOI）。若把 DOI 写进 doi_pmid：
+      · 与既有 europe_pmc / cn_journal_* 文献行撞这个唯一索引 -> 导入报错；
+      · 要让路就得把既有行置为 superseded —— 那是改既有数据（撤销稿要求
+        「原有 11,064 条零变动」）。
+    故 doi_pmid 一律留空，DOI 放 alt_ids：
+      · identifiers_norm = 主标识符 ∪ alt_ids（0003 的
+        evidence_identifiers_norm），撤稿信号按 DOI 仍能命中本行，传播不丢；
+      · version_group 走 'src:<source_system>|<source_id>' 分支（doi_pmid_norm 为空），
+        与既有文献行不同组，不产生跨通道版本歧义。
+    代价：本行不参与「按 DOI 的文献实体唯一性」，这是有意的取舍。
+
+    【source_id 带 wf: 前缀】
+    万方 ID（Periodical.Id，形如 yxyjtx201305011）是自己的编号空间。
+    虽然 source_system 不同即不会与既有行撞三元组，但 doc_key 是引用侧的
+    业务键，不加前缀有与裸 PMID 混淆的风险（DESIGN §4.2 记录过 DrugAge
+    因 id 撞车互相覆盖的事故）。
+    """
+    grade, basis = grade_literature_zh(record)
+    doc_id = _clean(record.get("doc_id"))
+    title = _clean(record.get("title"))
+    journal = _clean(record.get("journal")) or None
+    year = _float_or_none(record.get("year"))
+    abstract = _clean(record.get("abstract"))
+    keywords = record.get("keywords") or []
+    doi = normalize_doi(record.get("doi"))
+
+    source_id = f"wf:{doc_id}"
+    doc_key = source_id
+
+    alt_ids: list[str] = []
+    if doi:
+        alt_ids.append(doi)
+
+    # 检索侧只索引 title + content_tsv（0002 生成列），
+    # 摘要与关键词必须进 content_text，否则中文正文搜不到。
+    keyword_text = " ".join(str(k) for k in keywords)
+    parts = [title, abstract, keyword_text, journal or "",
+             str(int(year)) if year is not None else ""]
+    content_text = " ".join(p for p in parts if p)[:20000]
+
+    record = dict(record)
+    topics = list(record.pop("_topics", []))
+
+    payload = dict(record)
+    payload["_derived"] = {
+        "has_abstract": bool(abstract),
+        "abstract_language": detect_text_language(abstract),
+        "abstract_chars": len(abstract),
+        "topics": topics,
+        "source_channel": "WANFANG",
+        "collection": _clean(record.get("collection")),
+        "design_label": classify_literature_zh_design(record)[0],
+        "tier": _clean(record.get("tier")),
+        "is_core_journal": bool(record.get("is_core_journal")),
+        "class_codes": list(record.get("class_codes") or []),
+        "periodical_class_code": _clean(record.get("periodical_class_code")),
+    }
+
+    return {
+        "doc_type": "literature",
+        "source_system": source_system,
+        "source_id": source_id,
+        "source_version": source_version,
+        "doc_key": doc_key,
+        "title": title,
+        "authors": [str(a) for a in (record.get("authors") or [])],
+        "journal": journal,
+        "pub_year": int(year) if year is not None else None,
+        "doi_pmid": None,
+        "alt_ids": alt_ids,
+        "url": None,
+        "evidence_grade": grade,
+        "grade_basis": basis,
+        "payload": payload,
+        "cited_by": [],
+        "content_text": content_text,
+        "checksum": checksum_of(payload),
+    }
+
+
+def build_wanfang_core_row(record: dict[str, Any], source_version: str) -> dict[str, Any]:
+    """B 层（严格核心期刊）记录 -> evidence_documents 行（source_system=wanfang_zh_core）。"""
+    return build_wanfang_zh_row(record, source_version, WANFANG_CORE_SOURCE_SYSTEM)
 
 
 def grade_clock(row: dict[str, Any]) -> tuple[str, str]:
@@ -1041,6 +1271,11 @@ CORPUS_FILES = {
     # 中文文献语料：5,000 条 language=chi。摘要经 ark-api/enrich_abstracts.py
     # 从 Europe PMC 回补（原始抓取用 resultType=lite，不带摘要）。
     "literature_cn": ("literature-cn/literature-enriched.jsonl", load_literature_cn),
+    # 万方中文语料 A 层（宽松）：corpus/literature-wf/a_tier/*.jsonl
+    # 抓取器 ark-api/wfdata_harvest.py 已做跨主题去重，每个 doc_id 在层内唯一。
+    "literature_wf": ("literature-wf/a_tier", load_wanfang_zh),
+    # 万方中文语料 B 层（严格）：仅核心期刊 PKU/CSCD/SCI，是 A 层的子集。
+    "literature_wf_core": ("literature-wf/b_tier", load_wanfang_zh),
 }
 
 BUILDERS = {
@@ -1049,6 +1284,8 @@ BUILDERS = {
     "literature": build_literature_row,
     "clocks": build_clock_row,
     "literature_cn": build_literature_cn_row,
+    "literature_wf": build_wanfang_zh_row,
+    "literature_wf_core": build_wanfang_core_row,
 }
 
 
