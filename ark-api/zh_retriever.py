@@ -125,9 +125,19 @@ def build_multi_route_sql(keyword_count: int, doc_type: str | None = None) -> st
     )
     type_filter = f"AND d.doc_type = '{doc_type}'" if doc_type else ""
 
+    # 【排序口径（2026-11-14 实测修正）】
+    # 原实现只按 route_hits 排序，导致《当代护士》《护理实践与研究》与
+    # 《中华老年医学杂志》并列第一梯队 —— 护理刊的核心结论不能等同于专科证据。
+    # 医疗问答里"证据质量"比"关键词命中数"更重要，故改为四段排序：
+    #   1. 有结构化元数据的优先（未回填的旧行摘要常为空，注入等于浪费上下文）
+    #   2. 核心期刊优先（PBU/CSCD/SCI 标记）
+    #   3. 命中路数多的优先（相关性）
+    #   4. 被引次数高的优先（影响力）
     return f"""
 SELECT d.id, d.title, d.content_text, d.source_system, d.doc_type,
        d.evidence_grade, d.doi_pmid, d.payload,
+       d.journal, d.abstract_text, d.is_core_journal, d.core_tags,
+       d.periodical_class_code, d.pub_year, d.cited_count,
        ({route_expr}) AS route_hits,
        {rank_expr} AS rank_score
 FROM evidence_documents d
@@ -135,7 +145,13 @@ WHERE d.tenant_id = $1
   AND d.status = 'active'
   {type_filter}
   AND ({any_route})
-ORDER BY route_hits DESC, rank_score DESC, length(d.content_text) DESC
+ORDER BY
+  (d.abstract_text IS NOT NULL AND length(d.abstract_text) > 100) DESC,
+  (d.is_core_journal IS TRUE) DESC,
+  route_hits DESC,
+  COALESCE(d.cited_count, 0) DESC,
+  rank_score DESC,
+  length(d.content_text) DESC
 LIMIT $2
 """
 
@@ -173,16 +189,17 @@ def format_context(hits: Sequence[dict[str, Any]], max_chars: int = 6000,
     used = 0
     for i, h in enumerate(hits, start=1):
         title = (h.get("title") or "").strip()
-        body = (h.get("content_text") or "").strip()
+        # 优先用 abstract_text（0008 独立列），回落到 content_text
+        body = (h.get("abstract_text") or h.get("content_text") or "").strip()
         body = re.sub(r"\s+", " ", body)[:per_doc]
         src = h.get("source_system") or ""
-        journal = ""
-        payload = h.get("payload") or {}
-        if isinstance(payload, dict):
-            journal = payload.get("journal") or payload.get("periodical") or ""
-        year = payload.get("year") if isinstance(payload, dict) else ""
+        # journal / pub_year 已是独立列（0008），不再从 payload 取
+        journal = h.get("journal") or ""
+        year = h.get("pub_year") or ""
+        core = "核心期刊" if h.get("is_core_journal") else ""
         head = f"[{i}] {title}"
-        meta = "｜".join(x for x in (str(journal), str(year), src) if x and x != "None")
+        meta = "｜".join(x for x in (str(journal), str(year), core, src)
+                        if x and x != "None")
         block = f"{head}\n{meta}\n{body}"
         if used + len(block) > max_chars:
             break
