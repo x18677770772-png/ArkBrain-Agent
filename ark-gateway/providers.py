@@ -7,14 +7,44 @@ M1+ 接三个 provider（D-013）：
 """
 import httpx
 
-# 上游端点（只读常量；key 从 .env 注入，不写死）
-ARK_URL = "https://ark.cn-beijing.volces.com/api/coding/v3/chat/completions"
+# 上游端点默认值（可被 .env 的 ARK_BASE_URL / MIMO_BASE_URL / BAICHUAN_BASE_URL 覆盖）
+# ARK 走 Agent Plan，与 Hermes 主模型统一（2026-11-15 用户要求）：
+#   禁用 https://ark.cn-beijing.volces.com/api/v3 —— 会产生额外费用
+#   正确 base = https://ark.cn-beijing.volces.com/api/plan/v3（OpenAI 协议）
+# 由 _resolve_url() 在调用时拼出 /chat/completions，避免再次硬编码。
+ARK_BASE_URL = "https://ark.cn-beijing.volces.com/api/plan/v3"
 MIMO_URL = "https://token-plan-cn.xiaomimimo.com/anthropic/v1/messages"
 BAICHUAN_URL = "https://api.baichuan-ai.com/v1/chat/completions"
 
 ARK_DEFAULT_MODEL = "ark-code-latest"
 MIMO_DEFAULT_MODEL = "mimo-v2.6-flash"
 BAICHUAN_DEFAULT_MODEL = "Baichuan-M3-Plus"
+
+# 明确禁止的端点（误用会额外计费，启动即拒绝）
+FORBIDDEN_ARK_PATHS = ("/api/v3",)
+
+
+def resolve_ark_url() -> str:
+    """解析 ark 上游 URL：优先 .env 的 ARK_BASE_URL，禁止落回 /api/v3。
+
+    为什么不写死：地址变更需要重启才能生效的历史包袱太重，
+    且 2026-11-14 曾因硬编码 coding 端点在 key 换成 agent plan 后全线 401/429。
+    """
+    from config import get_env  # 延迟 import 避免与 config 的加载顺序耦合
+
+    base = get_env("ARK_BASE_URL", ARK_BASE_URL) or ARK_BASE_URL
+    base = base.rstrip("/")
+    # 允许传完整 endpoint（含 /chat/completions）或只传 base
+    if base.endswith("/chat/completions"):
+        url = base
+    else:
+        url = base + "/chat/completions"
+    for bad in FORBIDDEN_ARK_PATHS:
+        if f"{bad}/" in url or url.endswith(bad):
+            raise ValueError(
+                f"ARK_BASE_URL 命中禁用端点 {bad}（会产生额外费用）：{url}；"
+                f"请用 /api/plan/v3")
+    return url
 
 # 透传字段（OpenAI 侧常见采样参数；两侧协议都认识的直接带）
 _PASSTHROUGH = ("temperature", "top_p")
@@ -27,17 +57,26 @@ _ANTHROPIC_STOP_TO_OPENAI = {
 }
 
 
+# ark-code-latest 内置 reasoning，思考 token 会计入 max_tokens。
+# 实测（2026-11-15）：max_tokens=300 时 300 tokens 全被 reasoning 吃掉、
+# 正文 0 字且 finish_reason=length；1500 才够出 523 字。
+# 故对 ark 设下限，防止生产链路拿到空回复。
+ARK_MIN_MAX_TOKENS = 1500
+
+
 def build_ark_request(model: str, messages: list[dict], extra: dict,
                       api_key: str) -> httpx.Request:
     """ark：OpenAI 协议直通，只换 base、注入上游 key。"""
     body: dict = {"model": model, "messages": messages}
     if "max_tokens" in extra and extra["max_tokens"] is not None:
-        body["max_tokens"] = extra["max_tokens"]
+        body["max_tokens"] = max(int(extra["max_tokens"]), ARK_MIN_MAX_TOKENS)
+    else:
+        body["max_tokens"] = ARK_MIN_MAX_TOKENS
     for key in _PASSTHROUGH:
         if key in extra and extra[key] is not None:
             body[key] = extra[key]
     return httpx.Request(
-        "POST", ARK_URL,
+        "POST", resolve_ark_url(),
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         json=body,
     )

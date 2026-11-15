@@ -29,6 +29,18 @@ os.environ.setdefault("BAICHUAN_API_KEY", "test-baichuan-upstream-key")
 os.environ.setdefault("ARK_GATEWAY_DESENS", "on")
 os.environ.setdefault("ARK_GATEWAY_RATE_LIMIT_PER_MIN", "60")
 
+# 单价必须由测试自己钉死，不能用 .env 里的真实单价（2026-11-15 修复）：
+# 原先只靠 config.PRICE_KEYS 的默认值，一旦 .env 填了真实单价
+# （百川充值后 BAICHUAN_PRICE_IN=5.0），断言 cost≈0 的用例就会假失败。
+# get_env 语义是 os.environ 优先于 .env，故此处 setdefault 即生效。
+os.environ.setdefault("ARK_PRICE_IN", "4.0")
+os.environ.setdefault("ARK_PRICE_OUT", "16.0")
+os.environ.setdefault("MIMO_PRICE_IN", "4.0")
+os.environ.setdefault("MIMO_PRICE_OUT", "16.0")
+os.environ.setdefault("BAICHUAN_PRICE_IN", "0.0")
+os.environ.setdefault("BAICHUAN_PRICE_OUT", "0.0")
+os.environ.setdefault("BAICHUAN_PRICE_SEARCH", "0.0")
+
 import httpx  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -275,7 +287,9 @@ def test_ark_passthrough_desens_audit(gw):
     assert body["choices"][0]["message"]["content"] == "收到，正在整理方案"
 
     # 出域内容已脱敏（上游收到的是占位符，不是手机号原文）
-    assert captured["url"].endswith("/api/coding/v3/chat/completions")
+    # ARK 统一走 Agent Plan（2026-11-15 用户要求与 Hermes 主模型一致）；
+    # 禁用 /api/v3（会产生额外费用），故此处断言 plan 端点。
+    assert captured["url"].endswith("/api/plan/v3/chat/completions")
     assert "13812345678" not in json.dumps(captured["body"], ensure_ascii=False)
     assert len(placeholders(json.dumps(captured["body"], ensure_ascii=False))) == 1
     assert captured["headers"]["authorization"] == "Bearer test-ark-upstream-key"
