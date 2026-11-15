@@ -123,44 +123,76 @@ class Topic:
 #: （numFound 是加了 MachinedClassCode:R* 之后的实测值，与用户早期未加限定的
 #:  数字不同 —— 后者是加过滤**之前**的命中数，见 .ai/FIX-wfdata-harvest.md）。
 #:
-#: 【检索式里的 MachinedClassCode:R* —— 服务端过滤，不额外计费】
-#: R 类 = 医学（R1 预防医学/R2 中医/R3 基础医学/R5 内科/R6 外科/R7 妇产儿科/
-#: R71 妇产/R73 肿瘤/R74 神经/R587 内分泌/R339 人体形态学…）。
-#: 不加限定时检索会带出农业/化工/经济类期刊（油菜 BnNAC61、桑叶茶财会月刊…），
-#: 与「长寿医学语料」完全无关。加 R* 后同一检索式的命中数下降但精度大幅上升，
-#: 等于**在服务端就把沙子筛掉** —— 同样的调用次数换回更多可用记录。
-#: 实测（抗衰老）：无限定 numFound 29,398（首分类为 R 仅 62/100）；
-#: 加 R* 后同一检索式 numFound 15,858（任一含 R 100/100）。
-#: 注意：通配只对 MachinedClassCode 有效，PeriodicalClassCode:R* 返回 0。
+#: 【检索式里的 MachinedClassCode:R* —— 2026-11-16 已全部移除】
+#: 原设计：R 类 = 医学，用服务端过滤把农业/化工/经济类期刊筛掉。
+#: **废弃原因**：这与「分类号不能当领域边界」是同一个错误（误判档案已记）。
+#: 实测反例（2026-11-16，同一检索式）：
+#:   · anti_aging  带 R* 15,858  →  去掉 29,398（+85.4%）
+#:   · senescence  带 R* 14,320  →  去掉 20,512（+43.2%）
+#:   · telomere    带 R* 13,255  →  去掉 17,356（+30.9%）
+#:   多出来的不是噪声，是**体育学报上的肌少症研究、食品刊上的多酚抗衰老研究**
+#:   —— 长寿医学是多学科集合，这些正是要的语料。
+#: 精度改由三层标注（relevance_level / pyramid_layers / hallmarks）承担，
+#: 见 longevity_relevance.py。入口只排明确无关领域，不靠分类号拦。
+#: 实测污染控制：cursor_mark 深翻 400 条，标题衰老语境命中率 24-35%
+#: （深翻相关性下降是平台行为，必须靠入库后标注过滤，不是靠检索式）。
 #:
 #: 【全量抓取的成本量级】
 #: 8 主题 numFound 合计 913,128 条 —— 全量抓完需约 9,131 次调用 = ¥91.3，
 #: 超过账户余额（¥68）。故实际按批次抓（--limit 控制），不追全量。
 CONFIG: dict[str, Topic] = {
     "anti_aging": Topic("anti_aging", "抗衰老",
-                         "衰老 AND (抗衰 OR 增龄 OR 老化) AND MachinedClassCode:R*",
+                         "衰老 AND (抗衰 OR 增龄 OR 老化)",
                          15_858),
     "epigenetics": Topic("epigenetics", "表观遗传",
-                         "(表观遗传 OR 甲基化 OR 生物年龄) AND MachinedClassCode:R*",
+                         "(表观遗传 OR 甲基化 OR 生物年龄)",
                          50_815),
     "nad_mito": Topic("nad_mito", "NAD线粒体",
-                      "(NAD OR 烟酰胺 OR 线粒体功能) AND MachinedClassCode:R*",
+                      "(NAD OR 烟酰胺 OR 线粒体功能)",
                       20_913),
     "sarcopenia": Topic("sarcopenia", "肌少症衰弱",
-                        "(肌少症 OR 肌肉衰减 OR 衰弱 OR 骨质疏松) AND MachinedClassCode:R*",
+                        "(肌少症 OR 肌肉衰减 OR 衰弱 OR 骨质疏松)",
                         147_406),
     "metabolic": Topic("metabolic", "糖尿病代谢",
-                      "(糖尿病 OR 胰岛素抵抗 OR 代谢综合征) AND MachinedClassCode:R*",
+                      "(糖尿病 OR 胰岛素抵抗 OR 代谢综合征)",
                       496_004),
     "microbiome": Topic("microbiome", "肠道菌群",
-                        "(肠道菌群 OR 微生物组 OR 益生菌) AND MachinedClassCode:R*",
+                        "(肠道菌群 OR 微生物组 OR 益生菌)",
                         33_914),
     "nutrition": Topic("nutrition", "营养补充",
-                       "(营养干预 OR 膳食补充 OR 蛋白质摄入) AND MachinedClassCode:R*",
+                       "(营养干预 OR 膳食补充 OR 蛋白质摄入)",
                        39_725),
     "cognition": Topic("cognition", "睡眠认知",
-                              "(睡眠障碍 OR 认知功能 OR 阿尔茨海默) AND MachinedClassCode:R*",
+                              "(睡眠障碍 OR 认知功能 OR 阿尔茨海默)",
                               98_485),
+
+    # ==================================================================
+    # 【2026-11-16 补齐 12 项衰老标志的两个空档】
+    # 库内实测（84,857 行标注后，high 层）：
+    #   H01_genomic   253 条  ← 最少
+    #   H02_telomere  587 条  ← 第二少
+    # 根因：HALLMARK_TOPIC_MAP 把 H01 和 H02 都映射到 telomere 一个主题，
+    # 而 telomere 的检索式是「端粒 OR 端粒酶 OR 基因组不稳定 OR DNA损伤修复」，
+    # 端粒词频远高，基因组不稳定的文献被淹没，实际只抓到 506 条。
+    # 现在给 H01 独立主题。numFound 实测：
+    #   'DNA损伤 AND 衰老'                                   919
+    #   '(DNA损伤 OR DNA修复 OR 基因组不稳定) AND (衰老 OR 老化 OR 增龄)'  1,263
+    # 中文该方向产出确实很少（这是中文语料的真实短板，不是检索问题），
+    # 缺的那部分交给 PMC 英文全文补（英文该方向是热点）。
+    # ==================================================================
+    "genomic_instability": Topic(
+        "genomic_instability", "基因组不稳定",
+        "(DNA损伤 OR DNA修复 OR 基因组不稳定) AND (衰老 OR 老化 OR 增龄)",
+        1_263),
+
+    # H09_stem_cell 原先也寄生在 senescence 主题下（仅 835 条 high）。
+    # 独立后 numFound 实测：
+    #   '干细胞 AND 衰老'                                          1,817
+    #   '(干细胞 OR 造血干细胞 OR 干细胞耗竭) AND (衰老 OR 老化 OR 增龄)'  2,144
+    "stem_cell": Topic(
+        "stem_cell", "干细胞耗竭",
+        "(干细胞 OR 造血干细胞 OR 干细胞耗竭) AND (衰老 OR 老化 OR 增龄)",
+        2_144),
 
     # ==================================================================
     # 以下 10 个主题为 2026-11-16 按 Longevity Pyramid 五层补齐
@@ -184,53 +216,53 @@ CONFIG: dict[str, Topic] = {
     # ==================================================================
     "psychology": Topic("psychology", "心理情绪",
                         "(心理 OR 抑郁 OR 焦虑 OR 压力 OR 孤独感)"
-                        " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                        " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                         67_437),
     "sleep": Topic("sleep", "睡眠节律",
                    "(睡眠质量 OR 失眠 OR 睡眠障碍 OR 昼夜节律)"
-                   " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                   " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                    12_118),
     "exercise": Topic("exercise", "运动干预",
                       "(运动干预 OR 有氧运动 OR 抗阻训练 OR 体力活动 OR 最大摄氧量)"
-                      " AND MachinedClassCode:R*",
+                      "",
                       80_547),
     "hormone": Topic("hormone", "激素内分泌",
                      "(更年期 OR 绝经 OR 睾酮 OR 性激素 OR 生长激素)"
-                     " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                     " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                      8_607),
     "tcm": Topic("tcm", "中医养生",
                  "(中医养生 OR 治未病 OR 补益 OR 针灸)"
-                 " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                 " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                  8_328),
     "skin_aging": Topic("skin_aging", "皮肤老化",
-                        "(皮肤老化 OR 光老化 OR 皮肤衰老 OR 抗皱) AND MachinedClassCode:R*",
+                        "(皮肤老化 OR 光老化 OR 皮肤衰老 OR 抗皱)",
                         4_573),
     "social": Topic("social", "社会连接",
                     "(社会支持 OR 社交 OR 社会孤立 OR 独居)"
-                    " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                    " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                     6_996),
     "sensory": Topic("sensory", "感官功能",
                      "(听力下降 OR 视力下降 OR 嗅觉减退)"
-                     " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                     " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                      1_577),
     "exposome": Topic("exposome", "环境暴露",
                       "(环境暴露 OR 内分泌干扰物 OR PM2.5 OR 持久性有机污染物)"
-                      " AND MachinedClassCode:R*",
+                      "",
                       7_307),
     "telomere": Topic("telomere", "端粒基因组",
                       "(端粒 OR 端粒酶 OR 基因组不稳定 OR DNA损伤修复)"
-                      " AND MachinedClassCode:R*",
+                      "",
                       13_255),
     "senescence": Topic("senescence", "细胞衰老",
-                        "(细胞衰老 OR 衰老细胞 OR SASP) AND MachinedClassCode:R*",
+                        "(细胞衰老 OR 衰老细胞 OR SASP)",
                         14_320),
     "proteostasis": Topic("proteostasis", "蛋白稳态",
                           "(自噬 OR 蛋白质稳态 OR 热休克蛋白 OR 蛋白酶体)"
-                          " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                          " AND (衰老 OR 老年 OR 增龄 OR 高龄)",
                           3_730),
     "nutrient_sensing": Topic("nutrient_sensing", "营养感知",
                               "(mTOR OR AMPK OR 热量限制 OR 间歇性禁食)"
-                              " AND MachinedClassCode:R*",
+                              "",
                               14_376),
 }
 
@@ -242,12 +274,17 @@ PYRAMID_TOPIC_MAP: dict[str, tuple[str, ...]] = {
     "L3_supplements": ("nutrition", "microbiome", "nutrient_sensing"),
     "L4_pharmacological": ("metabolic", "nad_mito", "hormone",
                            "anti_aging", "sarcopenia"),
-    "L5_experimental": ("senescence", "proteostasis", "telomere", "cognition"),
+    # L5 实验性（机制层）：2026-11-16 补 genomic_instability / stem_cell
+    # —— 这两项是 12 衰老标志里中文产出最少的，属机制研究，归 L5
+    "L5_experimental": ("senescence", "proteostasis", "telomere", "cognition",
+                        "genomic_instability", "stem_cell"),
 }
 
 #: 12 项衰老标志 → 主题映射（用于缺口审计）
 HALLMARK_TOPIC_MAP: dict[str, tuple[str, ...]] = {
-    "H01_genomic": ("telomere",),
+    # H01 原先与 H02 共用 telomere 主题 → 端粒词频淹没基因组不稳定，
+    # 库内 high 仅 253 条。2026-11-16 拆出独立主题。
+    "H01_genomic": ("genomic_instability",),
     "H02_telomere": ("telomere",),
     "H03_epigenetic": ("epigenetics",),
     "H04_proteostasis": ("proteostasis",),
@@ -255,7 +292,8 @@ HALLMARK_TOPIC_MAP: dict[str, tuple[str, ...]] = {
     "H06_nutrient": ("nutrient_sensing",),
     "H07_mitochondria": ("nad_mito",),
     "H08_senescence": ("senescence",),
-    "H09_stem_cell": ("senescence",),
+    # H09 原先寄生在 senescence 下（high 仅 835 条）→ 2026-11-16 独立
+    "H09_stem_cell": ("stem_cell",),
     "H10_communication": ("psychology",),
     "H11_inflammation": ("anti_aging",),
     "H12_dysbiosis": ("microbiome",),
