@@ -12,19 +12,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import wfdata_harvest as harv
 
 
-def _item(doc_id, core_tags, class_code="R"):
-    """使用虚构文献，保留客户端归一化条目的 raw 字段形状。"""
+def _item(doc_id, core_tags, journal="医学研究杂志"):
+    """使用虚构文献，保留客户端归一化条目的 raw 字段形状。
+
+    注：2026-11-16 起 class_code 不再是剔除判据（长寿医学多学科），
+    剔除样本改用**领域错位刊名**构造，见 test_harvest_rejects_only_records_outside_tier_a。
+    """
     return {
         "id": doc_id,
         "title": "衰老机制研究",
         "abstract": "研究衰老相关机制。",
-        "journal": "医学研究杂志",
+        "journal": journal,
         "raw": {
             "Id": doc_id,
             "Title": ["衰老机制研究"],
             "Abstract": ["研究衰老相关机制。"],
-            "PeriodicalTitle": ["医学研究杂志"],
-            "PeriodicalClassCode": [class_code],
+            "PeriodicalTitle": [journal],
+            "PeriodicalClassCode": ["R"],
             "CorePeriodical": core_tags,
         },
     }
@@ -37,7 +41,7 @@ def _records(path):
 def test_harvest_rejects_only_records_outside_tier_a(tmp_path, monkeypatch, capsys):
     """A-only、A+B、真剔除各一条；捕获曾把 A-only 重复写入 rejected 的缺陷。"""
     items = [_item("a-only", ["ISTIC"]), _item("core", ["PKU"]),
-             _item("excluded", ["PKU"], "NQ")]
+             _item("excluded", ["PKU"], "中国林业")]
     monkeypatch.setattr(harv.wf, "search_page",
                         lambda *a, **kw: {"items": items, "num_found": len(items)})
     topic = harv.CONFIG["anti_aging"]
@@ -58,7 +62,7 @@ def test_harvest_rejects_only_records_outside_tier_a(tmp_path, monkeypatch, caps
     assert [r["doc_id"] for r in rejected] == ["excluded"]
     assert a_ids.isdisjoint(r["doc_id"] for r in rejected)
     assert all(r["reject_reason"] != "非核心期刊" for r in rejected)
-    assert registry.rejected_by_reason == {"pcc非R类:NQ": 1}
+    assert registry.rejected_by_reason == {"领域错位:林业": 1}
     assert registry.rejected_by_reason_b == {}
     assert states[topic.key]["rejected"] == 1
     assert states[topic.key]["written"] == 2

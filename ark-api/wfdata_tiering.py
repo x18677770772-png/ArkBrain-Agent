@@ -15,6 +15,21 @@
   `MachinedClassCode:R*` 是任一匹配（实测 numFound 50,815，任一含 R 100/100），
   会让《园艺学报》里讲 DNA 甲基化的文章（被归到 R 类）混进来。
   必须用 `PeriodicalClassCode[0].startswith('R')` —— 这是期刊本身的分类，最可靠。
+  ※ 2026-11-16 更新：这条判据已废弃（见下方「多学科教训」）。
+
+【多学科教训（2026-11-16，用户裁定后修正）】
+  长寿医学是多学科集合：运动学、生活方式、成分学、营养学、心理学、生物化学、
+  动物医学的期刊都在产出核心文献。用期刊分类号当门槛会系统性丢弃这些维度的数据。
+
+  实测误剔规模（rejected.jsonl 全量重判）：
+    · 总数 21,677 条，原规则剔除其中 17,233 条（pcc 非 R 类）
+    · 重判后收回 15,865 条（91.9%），其中 8,645 条是核心期刊（PKU/CSCD/SCI）
+    · 典型误剔：《体育研究干教育》的「爬梯运动对 Sarcopenia 小鼠骨骼肌氧化应激」
+      pcc=GA、引=6、论文自身 class_codes=R587.1/R711.71/R336 —— 长寿医学核心文献被丢
+
+  现行判据：入口只排「领域错位」（农/林/牧/渔生产、化工方法学、纯科普刊），
+  其余全收，按 high/medium/low 打相关性等级 + 金字塔五层 + 12 项衰老标志。
+  见 longevity_relevance.py 与「误判档案」第二大脑文档。
 
 【B 层为什么排除 ISTIC】
   ISTIC（科技核心）门槛偏低，覆盖率 69/100；用户要的是能站住脚的引用，
@@ -89,26 +104,39 @@ def core_tags(record: dict[str, Any]) -> list[str]:
 
 
 def is_medical_journal(record: dict[str, Any]) -> bool:
-    """规则1：期刊分类号首选必须 R 类（不是"任一含 R"）。"""
-    return journal_class(record).startswith(MEDICAL_PREFIX)
+    """【2026-11-16 已废弃】原规则：「期刊分类号首选必须 R 类」。
+
+    废弃原因（实测证据）：长寿医学是多学科集合，运动学、食品/成分学、
+    动物医学、心理学、生物化学的期刊大量发表于非 R 类期刊。
+    该规则把 17,233 条文献中 15,865 条（含 8,645 条核心期刊）误判为剔除，
+    其中包括《体育研究与教育》上的「爬梯运动对 Sarcopenia 小鼠骨骼肌氧化应激」
+    这类长寿医学核心文献 —— 因其刊名分类号为 GA/G8（体育），被全数丢弃。
+
+    改用 longevity_relevance.classify()：入口只排「领域错位」，精度交给三级打标。
+    此函数保留仅为向后兼容（旧测试/脚本可能引用），恒返回 True。
+    """
+    return True
 
 
 def classify(record: dict[str, Any]) -> str | None:
-    """通用剔除判断（A/B 共用部分）。返回剔除原因，通过返回 None。"""
-    if not is_medical_journal(record):
-        return "pcc非R类:" + (journal_class(record) or "空")
+    """通用剔除判断（A/B 共用）。返回剔除原因，通过返回 None。
 
+    【2026-11-16 改为委托 longevity_relevance.classify()】
+    旧版本这里用上面那两张黑名单表，其中「教育/管理/生活/农业/茶叶」等宽泛词
+    造成了严重误伤（体育期刊上的 Sarcopenia 小鼠研究因刊名含"教育"被剔、
+    食品期刊上的白藜芦醇抗衰老研究因"茶叶"被剔）。
+    新判据只排「领域错位」，宽泛词替换为精确刊物名，精度交给三级打标。
+    """
+    _lr = _relevance_module()
+    if _lr is not None:
+        return _lr.classify(record)
+
+    # 兜底：longevity_relevance 不可用时退回旧逻辑（已废弃的 R 类规则返回 True）
     title = str(_first(record.get("Title")) if "Title" in record
                 else record.get("title") or "")
     for word in JUNK_TITLE_WORDS:
         if word in title:
             return "标题通知类:" + word
-
-    journal = str(_first(record.get("PeriodicalTitle")) if "PeriodicalTitle" in record
-                  else record.get("journal") or "")
-    for word in JUNK_JOURNAL_WORDS:
-        if word in journal:
-            return "刊名非医学:" + word
 
     abstract = (_first(record.get("Abstract")) if "Abstract" in record
                 else record.get("abstract") or "")
@@ -116,6 +144,21 @@ def classify(record: dict[str, Any]) -> str | None:
         return "无摘要"
 
     return None
+
+
+def _relevance_module():
+    """惰性导入 longevity_relevance，避免循环依赖与旧调用点被破坏。"""
+    try:
+        import longevity_relevance as _lr
+    except ImportError:
+        return None
+    return _lr
+
+
+def relevance_of(record: dict[str, Any]) -> str:
+    """相关性等级 high/medium/low（供入库与导出打标）。"""
+    _lr = _relevance_module()
+    return _lr.relevance_level(record) if _lr else "low"
 
 
 def tier_of(record: dict[str, Any]) -> tuple[str | None, str | None]:

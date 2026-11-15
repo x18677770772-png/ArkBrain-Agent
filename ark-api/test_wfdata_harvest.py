@@ -378,29 +378,46 @@ def test_filter_passes_medical_record() -> None:
     assert tier == wt.TIER_A and reason is None
 
 
-def test_filter_rejects_non_medical_classcode() -> None:
-    """规则1：期刊分类号首选不是 R 类 -> 剔除（挡住农业/化工/经济类期刊）。"""
-    for pcc in (["NQ"], ["TS"], ["S"], ["G8"], ["NA"], ["F2"]):
-        item = _wf_item(raw={**_wf_item()["raw"], "PeriodicalClassCode": pcc})
-        reason = harv.filter_tier_a(item)
-        assert reason.startswith("pcc非R类"), f"{pcc} 应被剔除，实得 {reason}"
+MEDICAL_MULTIDISCIPLINARY_TITLE = "Sarcopenia小鼠骨骼肌氧化应激及运动干预研究"
+
+
+def test_filter_accepts_multidisciplinary_journals() -> None:
+    """【2026-11-16 规则反转】非 R 类期刊上的长寿医学文献必须收录。
+
+    旧规则「期刊首选分类号非 R 即剔除」被实测证伪：NQ(生物化学)、TS(食品工业)、
+    G8(体育)、S8(动物医学) 上有大量长寿医学核心文献，包括
+    「爬梯运动对 Sarcopenia 小鼠骨骼肌氧化应激」（pcc=GA，被旧规则全数丢弃）。
+    长寿医学是多学科集合，入口不得按学科分类号设门槛。
+    """
+    for pcc in (["NQ"], ["TS"], ["G8"], ["S8"], ["GA"], ["SA"]):
+        raw = {**_wf_item()["raw"], "PeriodicalClassCode": pcc,
+               "Title": [MEDICAL_MULTIDISCIPLINARY_TITLE],
+               "Abstract": ["探讨运动干预对衰老小鼠骨骼肌的影响。"]}
+        item = _wf_item(raw=raw, title=MEDICAL_MULTIDISCIPLINARY_TITLE,
+                        abstract="探讨运动干预对衰老小鼠骨骼肌的影响。")
+        assert not harv.filter_tier_a(item), \
+            f"{pcc} 类期刊上的长寿医学文献被误剔，实得 {harv.filter_tier_a(item)}"
         tier, _ = harv.tier_of(item)
-        assert tier is None
+        assert tier is not None
 
 
-def test_filter_uses_journal_first_class_not_any_article_class() -> None:
-    """关键判据：**期刊**首选分类，不是「文章分类任一含 R」。
+def test_entry_filter_ignores_classcode_entirely() -> None:
+    """【2026-11-16 规则反转】入口不再看期刊分类号，判据交给内容相关性打标。
 
-    一篇文章有 3~5 个分类号，只要其中一个是 R 就被服务端的 MachinedClassCode:R*
-    放行 —— 《园艺学报》讲 DNA 甲基化的文章正是这样混进来的。
+    旧测试断言「期刊首选非 R 即须剔除，即使文章分类号含 R」。
+    实测该判据零区分度：抓取查询式本已带 `AND MachinedClassCode:R*`，
+    A 层 600 条样本含 R=100%、rejected 600 条样本含 R=100%，区分不出任何东西。
+    期刊分类号更糟——它把整个体育/食品/动物医学学科的长寿医学文献一起排掉。
     """
     item = _wf_item(raw={
         **_wf_item()["raw"],
         "PeriodicalClassCode": ["NQ"],
         "MachinedClassCode": ["D919.2", "R285.5", "R339.38"],
+        "Title": [MEDICAL_MULTIDISCIPLINARY_TITLE],
+        "Abstract": ["探讨运动干预对衰老小鼠骨骼肌的影响。"],
     })
-    assert harv.filter_tier_a(item).startswith("pcc非R类"), \
-        "期刊首选非 R 即须剔除，即使文章分类号含 R"
+    assert not harv.filter_tier_a(item), "分类号不得作为入口门槛"
+    assert wt.relevance_of(item) == "high", "内容相关性应正确打 high"
 
 
 def test_filter_rejects_junk_titles() -> None:
@@ -412,13 +429,21 @@ def test_filter_rejects_junk_titles() -> None:
             f"{word} 应被剔除"
 
 
-def test_filter_rejects_non_medical_journals() -> None:
-    """规则3：刊名里的非医学领域词 -> 剔除。"""
-    for word in wt.JUNK_JOURNAL_WORDS:
+def test_filter_rejects_only_misdomained_journals() -> None:
+    """【2026-11-16 规则反转】只删「领域错位」刊物，不删宽泛词刊物。
+
+    旧规则按 JUNK_JOURNAL_WORDS（含"教育/管理/生活/农业/茶叶/兽医"等宽泛词）剔除，
+    误伤了《体育研究与教育》的 Sarcopenia 小鼠研究（"教育"）、
+    《畜牧兽医学报》的衰老动物模型（"畜牧/兽医"）、
+    《食品工业科技》的白藜芦醇抗衰老研究（"茶叶/农业"）。
+    新规则只认无交集的领域（农林牧渔生产/化工方法学/纯科普刊）。
+    """
+    from longevity_relevance import JOURNAL_MISDOMAIN
+    for word in JOURNAL_MISDOMAIN[:40]:  # 抽样，全表在 test_longevity_relevance
         raw = {**_wf_item()["raw"], "PeriodicalTitle": [f"{word}杂志"]}
         item = _wf_item(raw=raw, journal=f"{word}杂志")
-        assert harv.filter_tier_a(item).startswith("刊名非医学"), \
-            f"{word} 应被剔除"
+        assert harv.filter_tier_a(item).startswith("领域错位"), \
+            f"{word} 应被判领域错位，实得 {harv.filter_tier_a(item)}"
 
 
 def test_filter_rejects_missing_abstract() -> None:
