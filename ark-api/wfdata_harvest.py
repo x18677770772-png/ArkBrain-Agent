@@ -42,6 +42,7 @@ import argparse
 import http.client
 import json
 import math
+import os
 import sys
 import threading
 import time
@@ -396,9 +397,17 @@ class CostMeter:
         return round(self.cumulative_attempts * UNIT_PRICE, 4)
 
     def reserve(self) -> bool:
-        """预扣一次调用的预算。返回 False = 预算耗尽，调用方应立即停止。"""
+        """预扣一次调用的预算。返回 False = 预算耗尽，调用方应立即停止。
+
+        ⚠️ 护栏口径是**本次运行**的花费（self.attempts），不是累计
+        （self.cumulative_attempts）。2026-11-16 实测踩到：
+        进度文件里累计 ¥36.31，`--max-cost 0.5` 一启动就 budget_stopped，
+        因为 (36.31 + 1×0.01) > 0.5 立即成立，一次都没跑。
+        语义应该是「这次最多花多少钱」，而不是「总共最多花多少钱」——
+        共累计账由 cumulative_attempts / cumulative_spent 单独报告。
+        """
         with self._lock:
-            if self.max_cost > 0 and (self.cumulative_attempts + 1) * UNIT_PRICE > self.max_cost + 1e-9:
+            if self.max_cost > 0 and (self.attempts + 1) * UNIT_PRICE > self.max_cost + 1e-9:
                 self.stopped_by_guard = True
                 return False
             self.attempts += 1
@@ -1711,8 +1720,15 @@ def build_parser() -> argparse.ArgumentParser:
                         help="重试退避基数秒（指数退避）")
     parser.add_argument("--collection", default=DEFAULT_COLLECTION,
                         help=f"文献库（默认 {DEFAULT_COLLECTION}）")
-    parser.add_argument("--out-dir", default=str(DEFAULT_OUT_DIR),
-                        help=f"输出目录（默认 {DEFAULT_OUT_DIR}）")
+    # 支持环境变量注入 —— 2026-11-16 踩到：脚本只认 --out-dir 参数，
+    # 环境变量 WFDATA_OUT_DIR 完全无效，第二账号的进度/索引写进了第一账号目录
+    # （追加了 5 次 429 失败计数，需手工回滚）。多账号并行时务必用 --out-dir
+    # 或本环境变量显式分目录，否则两个账号的账会混在一起。
+    parser.add_argument("--out-dir",
+                        default=os.environ.get("WFDATA_OUT_DIR")
+                        or str(DEFAULT_OUT_DIR),
+                        help=f"输出目录（默认 {DEFAULT_OUT_DIR}，"
+                             f"可由 WFDATA_OUT_DIR 环境变量覆盖）")
     parser.add_argument("--samples", type=int, default=0,
                         help="结束后打印多少条样例记录")
     parser.add_argument("--titles", type=int, default=0,
