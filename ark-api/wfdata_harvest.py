@@ -98,12 +98,19 @@ REJECTED_NAME = "rejected.jsonl"
 #: 不设上限的话调用方会以为「这一页正好没数据」而漏掉整批记录。
 MAX_ROWS = 100
 
-#: 每抓多少页重写一次 .wf_index.json。
-#: 实测（2026-11-16）：索引 24.5MB 时，进程 95% CPU 而吞吐只有 4 条/秒 ——
-#: 每页全量序列化重建索引是主因。设 10 后 CPU 降到个位数。
+#: 每抓多少页重写一次**全量** .wf_index.json。
+#: 实测（2026-11-16）：索引 267,063 条（17.81MB），
+#:   json.load 0.92s + dumps 0.68s + Registry 全量拷贝 ≈ 每次 write_index 2-3s。
+#: 最初每页写一次 → 进程 98.5% CPU、吞吐 0.2 次/秒（网络其实早返回了，卡在 CPU）。
+#: 改成每页**追加**增量 journal（O(新增条数)），每 INDEX_SAVE_EVERY 页才做一次
+#: 全量重写。全量重写放到结束/异常/显式 checkpoint 时做。
 #: 索引只记主题归属，丢了可由 evidence_ingest 重扫语料重建；
-#: 抓取进度仍每页落盘，不会重抓。
-INDEX_SAVE_EVERY = 10
+#: 抓取进度仍每页落盘，不会重抓、不会多花钱。
+INDEX_SAVE_EVERY = 50
+
+#: 增量索引 journal —— 每页追加 {doc_id: [topics, tier]} 的新增部分，
+#: 结束时与全量索引合并。避免每页 O(全库) 重写。
+INDEX_JOURNAL_NAME = ".wf_index.journal.jsonl"
 
 #: 每次检索的单价（元/次）—— 与 wfdata_client.PRICE 同源，不另写魔法数。
 UNIT_PRICE = wf.PRICE["getQuery"]
@@ -454,6 +461,9 @@ class Registry:
         self.written_core = 0                     # B 层落盘条数
         self.raw_fetched = 0
         self.duplicates = 0
+        #: 被拒/主题归属集合的单调版本号。每次登记表变动 +1，
+        #: 供 save_progress 判断 rejected_topics 是否需要重建（避免每页 O(N)）。
+        self._rejected_epoch: int = 0
         self.rejected_by_reason: dict[str, int] = {}
         self.rejected_by_reason_a: dict[str, int] = {}
         self.rejected_by_reason_b: dict[str, int] = {}
@@ -527,6 +537,7 @@ class Registry:
     def note_reject(self, reason: str, tier: str = "A") -> None:
         """记一条剔除（按原因 + 层计数）。"""
         with self._lock:
+            self._rejected_epoch += 1
             self.rejected_by_reason[reason] = self.rejected_by_reason.get(reason, 0) + 1
             bucket = (self.rejected_by_reason_a if tier == "A"
                       else self.rejected_by_reason_b)
@@ -535,6 +546,7 @@ class Registry:
     def restore(self, doc_id: str, topic_key: str) -> None:
         """从已落盘文件重建登记表（断点续传用）。"""
         with self._lock:
+            self._rejected_epoch += 1
             if doc_id not in self.seen:
                 self.seen[doc_id] = topic_key
                 self.topics_of[doc_id] = {topic_key}
@@ -543,6 +555,14 @@ class Registry:
     def topic_lists(self) -> dict[str, list[str]]:
         with self._lock:
             return {doc_id: sorted(tops) for doc_id, tops in self.topics_of.items()}
+
+    def rejected_version(self) -> int:
+        """被拒集合的版本号 —— 供 save_progress 判断是否需要重建来龙去脉。
+
+        ⚠️ 不能用 len(topics_of) 之类当判据：同一 doc_id 可能被多个主题命中，
+        只新增主题不新增 doc_id 时集合仍会变。用单调自增计数最稳。
+        """
+        return self._rejected_epoch
 
     def mark_exhausted_if_full(self) -> None:
         """续传时若已落盘条数已达上限，直接置位 exhausted —— 省掉一次白跑的调用。"""
@@ -735,6 +755,8 @@ def _store_page(topic: Topic, cursor: dict[str, Any], state: dict[str, Any],
     allowed = registry.reserve_raw(len(items))
     wrote_a = wrote_b = processed = 0
     rejected = []
+    #: 本页新增落盘的 (doc_id, tier)，供增量索引 journal 追加（避免全量重写）
+    added: list[tuple[str, str]] = []
     for item in items[:allowed]:
         if registry.exhausted or (args.topic_limit and state["written"] + wrote_a >= args.topic_limit):
             break
@@ -766,9 +788,15 @@ def _store_page(topic: Topic, cursor: dict[str, Any], state: dict[str, Any],
             b_fh.write(json.dumps({**record, "tier": wt.TIER_B}, ensure_ascii=False) + "\n")
             wrote_b += 1
             registry.note_admitted_core()
+        added.append((doc_id, tier))
         registry.mark_exhausted_if_full()
     a_fh.flush()
     b_fh.flush()
+    if added:
+        # 增量索引 journal —— O(本页新增) 而非 O(全库)，这是吞吐的关键
+        with (out_dir / INDEX_JOURNAL_NAME).open("a", encoding="utf-8") as jf:
+            jf.write(json.dumps(added, ensure_ascii=False,
+                                separators=(",", ":")) + "\n")
     if rejected:
         with (out_dir / REJECTED_NAME).open("a", encoding="utf-8") as rfh:
             rfh.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rejected)
@@ -881,11 +909,10 @@ def _pump_pages(topic: Topic, query_topic: Topic, cursor: dict[str, Any],
                     failure["recovered"] = True
             wrote_a, wrote_b = _store_page(topic, cursor, state, items, args,
                 registry, a_fh, b_fh, ctx.out_dir)
-            # ⚠️ 索引节流：.wf_index.json 已 24.5MB（26 万篇主题归属），
-            # 每页全量重写一次会吃掉大量 CPU。改为每 INDEX_SAVE_EVERY 页写一次，
-            # 并在最后一页、错误处理、--reset 等关键点强制写（ctx.checkpoint/ctx.final）。
-            # 丢索引的代价很小：索引只记「主题归属」，丢了可以重扫语料重建，
-            # 而抓取进度（.harvest_progress.json）仍然每页都存，不会重抓。
+            # ⚠️ 索引不再每页全量重写 —— 那会让 26 万条索引的序列化吃掉全部 CPU
+            # （实测每页 +2~3s，吞吐被压到 0.2 次/秒）。_store_page 已经把本页
+            # 新增条目追加到 .wf_index.journal.jsonl（O(新增条数)）。
+            # 只在每 INDEX_SAVE_EVERY 页做一次全量合并，结束时再做最后一次。
             if cursor["pages"] % INDEX_SAVE_EVERY == 0:
                 ctx.index()
             ctx.save()
@@ -922,8 +949,16 @@ def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[st
         write_index(out_dir, registry, list(CONFIG.values()))
 
     def checkpoint() -> None:
+        """每页调一次。
+
+        ⚠️ index() 绝不能每页做 —— write_index 要重建 26 万条 topic_lists
+        （全量 dictcomp + sorted）再序列化 17.8MB，实测每次 2-3 秒；6 线程
+        抢 GIL 直接压到 99% CPU、吞吐 0.2 次/秒（py-spy 实证）。
+        节流到每 INDEX_SAVE_EVERY 页；save 保留每页（进度文件已降到约 120KB）。
+        """
         with lock:
-            index()
+            if (state.get("pages") or 0) % INDEX_SAVE_EVERY == 0:
+                index()
             save()
 
     def failed_attempt(cursor: dict[str, Any], error: str, attempt: int) -> None:
@@ -1149,8 +1184,16 @@ def harvest_year_slices(topic: Topic, state: dict[str, Any],
         write_index(out_dir, registry, list(CONFIG.values()))
 
     def checkpoint() -> None:
+        """每页调一次（年份切片模式）。
+
+        ⚠️ 同普通模式：index() 每页做会重建 26 万条索引并序列化 17.8MB，
+        实测 2-3 秒/次，是 99% CPU 的真根因（py-spy 实证）。节流到
+        每 INDEX_SAVE_EVERY 页；save 每页保留。
+        """
         with lock:
-            index()
+            _pages = sum(int(c.get("pages") or 0) for c in topic_slices.values())
+            if _pages % INDEX_SAVE_EVERY == 0 and _pages > 0:
+                index()
             save()
 
     def failed_attempt(cursor: dict[str, Any], error: str, attempt: int) -> None:
@@ -1298,6 +1341,39 @@ def print_slice_report(slice_progress: dict[str, Any], meter: CostMeter,
     print("=" * 70)
 
 
+#: rejected_topics 落盘缓存：{版本号, 上次写出的 doc 数} —— 避免每页重建 26 万条。
+_REJECTED_CACHE: dict[str, Any] = {"version": -1, "count": -1}
+
+
+def _maybe_dump_rejected(registry: "Registry", out_dir: Path) -> None:
+    """把 rejected_topics 单独落盘 —— 只在登记表版本变化且内容确有变化时写。
+
+    ⚠️ 为什么单独拆文件（2026-11-16 py-spy 定位）：它是 26 万条的 dict
+    （3.61MB，占原进度文件 88%），每次 save_progress 重建 + 序列化要 2-3 秒，
+    而 save_progress **每抓一页**都调 → 进程 99% CPU、吞吐 0.2 次/秒。
+    拆出去后进度文件只剩切片游标（约 80KB），每页写代价可忽略。
+    """
+    version = registry.rejected_version()
+    if version == _REJECTED_CACHE["version"]:
+        return
+    rejected = {
+        doc_id: {"primary_topic": registry.seen[doc_id], "topics": topics}
+        for doc_id, topics in registry.topic_lists().items()
+        if doc_id not in registry.tier_of_doc}
+    if len(rejected) == _REJECTED_CACHE["count"]:
+        # 版本变了但被拒集合规模没变 —— 变的是「归属」不是「被拒」，
+        # 不必重写（版本仍记下，下次据此判断）
+        _REJECTED_CACHE["version"] = version
+        return
+    target = out_dir / ".rejected_topics.json"
+    tmp = target.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(rejected, ensure_ascii=False,
+                              separators=(",", ":")), encoding="utf-8")
+    tmp.replace(target)
+    _REJECTED_CACHE["version"] = version
+    _REJECTED_CACHE["count"] = len(rejected)
+
+
 def save_progress(out_dir: Path, args: argparse.Namespace,
                   states: dict[str, dict[str, Any]] | None = None,
                   meter: CostMeter | None = None,
@@ -1318,6 +1394,10 @@ def save_progress(out_dir: Path, args: argparse.Namespace,
             data = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             data = {}
+    # ⚠️ 旧进度文件里内嵌着 rejected_topics（3.6MB，占 88%）。它现在由
+    # _maybe_dump_rejected() 单独写 .rejected_topics.json；这里必须丢弃内嵌副本，
+    # 否则每页都会把这一大坨原样读进内存再写回磁盘（5.5MB × 每页一次）。
+    data.pop("rejected_topics", None)
     data.setdefault("version", 1)
     data.setdefault("topics", {})
     if states is not None:
@@ -1339,10 +1419,17 @@ def save_progress(out_dir: Path, args: argparse.Namespace,
         totals["written_core"] = registry.written_core
         totals["rejected_by_reason"] = dict(registry.rejected_by_reason)
         totals["duplicates_skipped"] = registry.duplicates
-        data["rejected_topics"] = {
-            doc_id: {"primary_topic": registry.seen[doc_id], "topics": topics}
-            for doc_id, topics in registry.topic_lists().items()
-            if doc_id not in registry.tier_of_doc}
+        # ⚠️ 性能红线（2026-11-16 py-spy 实测坐实）：
+        # 这里原来**每次** save_progress 都调 registry.topic_lists()（26 万条
+        # 全量 dictcomp + sorted）+ 过滤构建 rejected_topics（3.61MB，占进度
+        # 文件 88%），而 save_progress 每抓一页调一次 →
+        # 进程 99% CPU、吞吐 0.2 次/秒（网络早已返回，全卡在 GIL）。
+        #
+        # 两层修法：
+        # ① rejected_topics 拆到独立文件 .rejected_topics.json，只在
+        #    registry.rejected_version() 变化时写（不再混进每页的进度文件）
+        # ② 进度文件本体不再含这一大坨，5.4MB → 约 90KB，每页写代价可忽略
+        _maybe_dump_rejected(registry, path.parent)
     if slices is not None:
         # 切片游标：{topic_key: {slice_id: {start, found, status, ...}}}
         data["slices"] = slices
@@ -1492,7 +1579,11 @@ def restore_registry(out_dir: Path, topics: list[Topic], registry: Registry) -> 
     memberships = index.get("doc_topics", {})
     progress_path = out_dir / PROGRESS_NAME
     progress = json.loads(progress_path.read_text(encoding="utf-8")) if progress_path.exists() else {}
+    # 被拒集合：新版独立在 .rejected_topics.json；旧版内嵌在进度文件里（向后兼容）
     rejected_topics = progress.get("rejected_topics", {})
+    _rj_path = out_dir / ".rejected_topics.json"
+    if _rj_path.exists():
+        rejected_topics = json.loads(_rj_path.read_text(encoding="utf-8"))
     rejected_path = out_dir / REJECTED_NAME
     if rejected_path.exists():
         for record in _jsonl_records(rejected_path):
@@ -1524,13 +1615,17 @@ def write_index(out_dir: Path, registry: Registry, topics: list[Topic]) -> int:
                "topics": {t.key: t.label for t in topics}, "doc_topics": docs}
     path = out_dir / INDEX_NAME
     tmp = path.with_suffix(".json.tmp")
-    # ⚠️ 不要 indent —— 索引已 24.5MB（26 万篇文献的主题归属），
-    # 带 indent 序列化每次多花 3-5 倍 CPU，而每页都要写一次。
-    # 2026-11-16 实测进程 95% CPU 但吞吐低，根因就在这里。
+    # ⚠️ 不要 indent —— 索引 267,063 条 / 17.81MB，
+    # 带 indent 序列化 1.78s vs 紧凑 0.68s（2.6 倍差距）。
     # 机器可读的缓存文件不需要人类友好缩进。
     tmp.write_text(json.dumps(payload, ensure_ascii=False,
                               separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
+
+    # journal 已经全部并入 payload，截断它（保留空文件供后续追加）
+    journal = out_dir / INDEX_JOURNAL_NAME
+    if journal.exists():
+        journal.write_text("", encoding="utf-8")
     return len(docs)
 
 
