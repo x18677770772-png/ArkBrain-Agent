@@ -55,6 +55,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 import wfdata_client as wf  # noqa: E402  —— 需先注入 sys.path 才能 import
+import wfdata_slicing as ws  # noqa: E402  —— 年份切片的纯逻辑（检索式构造/分段/判定）
 import wfdata_tiering as wt  # noqa: E402  —— A/B 分层判据的唯一真源
 
 REPO_ROOT = HERE.parent
@@ -70,6 +71,9 @@ MAX_ROWS = 100
 
 #: 每次检索的单价（元/次）—— 与 wfdata_client.PRICE 同源，不另写魔法数。
 UNIT_PRICE = wf.PRICE["getQuery"]
+
+#: 每 N 次调用打印一次累计成本（成本护栏要求「可观测」——不能只靠结束时才知道花超了）。
+COST_REPORT_EVERY = 25
 
 #: 中文期刊集合（OpenPeriodicalChi）。语料要的是**真中文**文献，
 #: 故不用 OpenPeriodical（混合中英文）。
@@ -518,10 +522,36 @@ def _fetch_page(topic: Topic, rows: int, start: int, collection: str,
     raise FetchFailed(f"{topic.label} start={start} 重试 {retries} 次仍失败: {last_error}")
 
 
-def _store_page(topic: Topic, state: dict[str, Any], items: list[dict],
-                args: argparse.Namespace, registry: Registry,
+def _offset_of(cursor: dict[str, Any]) -> int:
+    """读游标的翻页偏移。
+
+    两种游标两种字段名：
+      · 主题级（老结构，向后兼容）-> ``next_start``
+      · 年份切片（slices 子结构）  -> ``start``
+    """
+    value = cursor.get("next_start", cursor.get("start"))
+    return int(value or 0)
+
+
+def _advance_offset(cursor: dict[str, Any], delta: int) -> None:
+    """推进游标的翻页偏移（字段名同 _offset_of）。"""
+    if "next_start" in cursor:
+        cursor["next_start"] = int(cursor.get("next_start") or 0) + delta
+    else:
+        cursor["start"] = int(cursor.get("start") or 0) + delta
+
+
+def _store_page(topic: Topic, cursor: dict[str, Any], state: dict[str, Any],
+                items: list[dict], args: argparse.Namespace, registry: Registry,
                 a_fh: Any, b_fh: Any, out_dir: Path) -> tuple[int, int]:
-    """调用方持有共享落盘锁；配额、文件和游标按实际消费记录同步推进。"""
+    """调用方持有共享落盘锁；配额、文件和游标按实际消费记录同步推进。
+
+    cursor 与 state 分开：
+      · cursor —— **该检索式**的游标（next_start）。年份切片模式下每个切片
+        有自己的游标，主题级 next_start 不再混用；
+      · state  —— **主题级**计数器（written / raw / rejected …），跨切片共享。
+    主题级模式下 cursor 就是 state（同一个 dict），行为与原来完全一致。
+    """
     allowed = registry.reserve_raw(len(items))
     wrote_a = wrote_b = processed = 0
     rejected = []
@@ -566,8 +596,122 @@ def _store_page(topic: Topic, state: dict[str, Any], items: list[dict],
     state["written_core"] += wrote_b
     state["raw"] += allowed
     state["rejected"] += len(rejected)
-    state["next_start"] += processed
+    _advance_offset(cursor, processed)
     return wrote_a, wrote_b
+
+
+@dataclass
+class HarvestContext:
+    """一次抓取运行的共享上下文（游标之外的公共件）。
+
+    save / index 由调用方在**持有 ctx.lock** 时调用 —— 它们自己不再加锁
+    （threading.Lock 不可重入）。
+    """
+
+    args: argparse.Namespace
+    meter: CostMeter
+    registry: Registry
+    out_dir: Path
+    lock: threading.Lock
+    rows: int
+    #: 是否在 numFound 超平台上限时提前收手（年份切片模式为 True，主题级为 False）
+    detect_oversize: bool
+    #: 落盘进度（**不加锁** —— 由调用方在持有 ctx.lock 时调用）
+    save: Callable[[], None]
+    #: 写索引（**不加锁** —— 同上）
+    index: Callable[[], None]
+    #: 完整检查点（索引 + 进度，**自己加锁**）—— 发起请求前调用
+    checkpoint: Callable[[], None]
+    failed_attempt: Callable[[dict[str, Any], str, int], None]
+    started: float
+
+
+def _pump_pages(topic: Topic, query_topic: Topic, cursor: dict[str, Any],
+                state: dict[str, Any], ctx: HarvestContext,
+                a_fh: Any, b_fh: Any) -> str:
+    """翻页抓**一个检索式**（主题级或某个年份切片），返回结束状态。
+
+    【状态判定 —— 本次修的核心缺陷】
+    平台在 start >= 6100 时返回 numFound=0 + 空数组，与「真的没数据」无法从
+    返回值上区分。判据只能是**有没有翻过页**（ws.classify_page_end）：
+        start == 0 且 0 条 -> done（检索式本身没命中）
+        start >  0 且 0 条 -> platform_capped（平台掐断，**不是抓完**）
+    原实现两种都置 done，于是 8 个主题各停在 ~6100 条却报「完成」。
+
+    cursor 是该检索式的游标；state 是主题级计数器（见 _store_page 的说明）。
+    """
+    args = ctx.args
+    meter = ctx.meter
+    registry = ctx.registry
+    while True:
+        if registry.exhausted:
+            cursor["status"] = "limit_reached"
+            return cursor["status"]
+        if args.topic_limit and state["written"] >= args.topic_limit:
+            cursor["status"] = "topic_limit_reached"
+            return cursor["status"]
+        if registry.raw_remaining() <= 0:
+            cursor["status"] = "raw_limit_reached"
+            return cursor["status"]
+        start = _offset_of(cursor)
+        if cursor["found"] and start >= cursor["found"]:
+            cursor["status"] = ws.STATUS_DONE
+            return cursor["status"]
+        try:
+            items, num_found = _fetch_page(query_topic,
+                min(ctx.rows, registry.raw_remaining()), start, args.collection,
+                meter, args.retries, args.backoff, ctx.checkpoint,
+                lambda error, attempt: ctx.failed_attempt(cursor, error, attempt))
+        except BudgetExhausted:
+            cursor["status"] = "budget_stopped"
+            return cursor["status"]
+        except FetchFailed as exc:
+            cursor["status"] = "failed"
+            print(f"  [失败] {exc}", file=sys.stderr, flush=True)
+            return cursor["status"]
+        with ctx.lock:
+            cursor["pages"] += 1
+            cursor["calls"] += 1
+            if num_found == 0:
+                # 平台深分页上限：numFound 归零但我们已经翻过页 —— 不是「抓完了」
+                cursor["status"] = ws.classify_page_end(num_found, start)
+                if start == 0:
+                    cursor["found"] = 0
+                ctx.save()
+                return cursor["status"]
+            if num_found > cursor["found"]:
+                # 只增不减：平台被掐断时会把 numFound 归零报回来，不能让它
+                # 覆盖掉真实的总命中数（否则报告里「还剩多少没抓到」就成了 0）。
+                cursor["found"] = num_found
+            if ctx.detect_oversize and start == 0 and cursor["found"] > ws.PLATFORM_START_CAP:
+                # 这一片翻到 6100 就会被平台掐断 —— 交给上层改用 CitedCount 细分。
+                # 本页数据**不落盘**（细分后会重抓，落盘会重复计入 raw）。
+                cursor["status"] = ws.STATUS_NEEDS_SPLIT
+                ctx.save()
+                return ws.STATUS_NEEDS_SPLIT
+            for failure in state["failed_pages"]:
+                if failure["start"] == start:
+                    failure["recovered"] = True
+            wrote_a, wrote_b = _store_page(topic, cursor, state, items, args,
+                registry, a_fh, b_fh, ctx.out_dir)
+            ctx.index()
+            ctx.save()
+            if meter.attempts % COST_REPORT_EVERY == 0:
+                print(f"[成本] 累计 {meter.cumulative_attempts} 次 ≈ "
+                      f"¥{meter.cumulative_spent:.2f}（本次 {meter.attempts} 次 "
+                      f"¥{meter.spent:.2f}）", flush=True)
+            print(f"[{query_topic.label}] 第 {cursor['pages']} 页 | start={start} "
+                f"| 本页 {len(items)} | A层 {wrote_a} B层 {wrote_b} "
+                f"| 累计 A {state['written']} B {state['written_core']} "
+                f"| 耗时 {time.monotonic() - ctx.started:.0f}s "
+                f"| 命中 {cursor['found']} | 成本 ¥{meter.cumulative_spent:.2f}",
+                flush=True)
+            if not items:
+                # 还有命中数却拿不到数据 —— 平台没给全，不是抓完
+                cursor["status"] = (ws.STATUS_PLATFORM_CAPPED if cursor["found"] > 0
+                                    else ws.STATUS_DONE)
+                ctx.save()
+                return cursor["status"]
 
 
 def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[str, Any]],
@@ -578,65 +722,34 @@ def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[st
     b_path = out_dir / TIER_B_DIR / f"{topic.key}.jsonl"
     started = time.monotonic()
 
+    def save() -> None:
+        save_progress(out_dir, args, states, meter, registry)
+
+    def index() -> None:
+        write_index(out_dir, registry, list(CONFIG.values()))
+
     def checkpoint() -> None:
         with lock:
-            write_index(out_dir, registry, list(CONFIG.values()))
-            save_progress(out_dir, args, states, meter, registry)
+            index()
+            save()
 
-    def failed_attempt(error: str, attempt: int) -> None:
+    def failed_attempt(cursor: dict[str, Any], error: str, attempt: int) -> None:
         with lock:
-            state["failed_pages"].append({"start": state["next_start"],
+            state["failed_pages"].append({"start": cursor["next_start"],
                 "attempt": attempt, "error": error, "recovered": False})
             save_progress(out_dir, args, states, meter, registry)
 
+    ctx = HarvestContext(args=args, meter=meter, registry=registry, out_dir=out_dir,
+                         lock=lock, rows=args.rows, detect_oversize=False,
+                         save=save, index=index, checkpoint=checkpoint,
+                         failed_attempt=failed_attempt, started=started)
     try:
         a_path.parent.mkdir(parents=True, exist_ok=True)
         b_path.parent.mkdir(parents=True, exist_ok=True)
         with a_path.open("a", encoding="utf-8") as a_fh, b_path.open("a", encoding="utf-8") as b_fh:
-            while True:
-                if registry.exhausted:
-                    state["status"] = "limit_reached"
-                    break
-                if args.topic_limit and state["written"] >= args.topic_limit:
-                    state["status"] = "topic_limit_reached"
-                    break
-                if registry.raw_remaining() <= 0:
-                    state["status"] = "raw_limit_reached"
-                    break
-                start = state["next_start"]
-                if state["found"] and start >= state["found"]:
-                    state["status"] = "done"
-                    break
-                try:
-                    items, num_found = _fetch_page(topic, min(args.rows, registry.raw_remaining()),
-                        start, args.collection, meter, args.retries, args.backoff,
-                        checkpoint, failed_attempt)
-                except BudgetExhausted:
-                    state["status"] = "budget_stopped"
-                    break
-                except FetchFailed as exc:
-                    state["status"] = "failed"
-                    print(f"  [失败] {exc}", file=sys.stderr, flush=True)
-                    break
-                with lock:
-                    state["pages"] += 1
-                    state["calls"] += 1
-                    state["found"] = num_found
-                    for failure in state["failed_pages"]:
-                        if failure["start"] == start:
-                            failure["recovered"] = True
-                    wrote_a, wrote_b = _store_page(topic, state, items, args,
-                        registry, a_fh, b_fh, out_dir)
-                    write_index(out_dir, registry, list(CONFIG.values()))
-                    save_progress(out_dir, args, states, meter, registry)
-                    print(f"[{topic.label}] 第 {state['pages']} 页 | start={start} "
-                        f"| 本页 {len(items)} | A层 {wrote_a} B层 {wrote_b} "
-                        f"| 累计 A {state['written']} B {state['written_core']} "
-                        f"| 总耗时 {time.monotonic() - started:.0f}s "
-                        f"| 总命中 {num_found}", flush=True)
-                if not items:
-                    state["status"] = "done"
-                    break
+            # 主题级模式下 cursor 就是 state —— next_start/found 等字段原地推进，
+            # 与改造前行为一致。
+            _pump_pages(topic, topic, state, state, ctx, a_fh, b_fh)
     except Exception as exc:
         state["status"] = "error"
         error = _safe_error(exc)
@@ -646,11 +759,325 @@ def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[st
         checkpoint()
 
 
+
+# --------------------------------------------------------------------------
+# 年份切片模式（2026-11-15 新增）
+#
+# 【要解决的问题】
+# 万方对**同一检索式**的深分页有硬上限：start >= 6100 时返回 numFound=0 + 空数组。
+# 主题级抓取因此停在 ~6100 条（8 主题共 4.9 万 / 真实 91.3 万），却被记成「done」。
+# 这是假性抓尽 —— 平台限制被误读成「没有更多数据」。
+#
+# 【做法】
+# 逐年切片：(原式) AND PublishYear:{年}；单年命中大多 < 6100，可完整抓完。
+# 仍超限的年份按 CitedCount 细分，**必须带「引用数缺失」支**（NOT CitedCount:[* TO *]）
+# —— 没有 CitedCount 的记录（约占 20%）不参与区间匹配，不单独抓就会静默丢弃。
+# --------------------------------------------------------------------------
+
+#: 切片游标的初始状态。
+def _slice_cursor(year: int, bands: tuple[ws.CitedBand, ...]) -> dict[str, Any]:
+    return {"start": 0, "found": 0, "pages": 0, "calls": 0,
+            "status": ws.STATUS_PENDING, "depth": len(bands), "year": year,
+            "query": "", "slice_id": ""}
+
+
+def _slice_label(topic: Topic, year: int, bands: tuple[ws.CitedBand, ...]) -> str:
+    if not bands:
+        return f"{topic.label}·{year}"
+    return f"{topic.label}·{year}#{bands[-1].label()}"
+
+
+def _record_oversized(slice_progress: dict[str, Any], topic: Topic, year: int,
+                      slice_id: str, bands: tuple[ws.CitedBand, ...],
+                      found: int, query: str) -> None:
+    """记一条「切不动」的切片 —— 交给运维，**不静默丢**（重复记录只留一条）。"""
+    entries = slice_progress["oversized_slices"]
+    if any(e.get("slice_id") == slice_id and e.get("topic") == topic.key
+           for e in entries):
+        return
+    entries.append({"topic": topic.key, "label": topic.label, "year": year,
+                    "slice_id": slice_id, "query": query, "num_found": found,
+                    "depth": len(bands),
+                    "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+
+
+def _record_coverage_gap(slice_progress: dict[str, Any], topic: Topic, year: int,
+                         slice_id: str, parent_found: int, covered: int) -> None:
+    """记「分段没盖住全部命中」的缺口。
+
+    正常情况下子片命中数之和 == 父片命中数（分段是**划分**，不是抽样）。
+    对不上就说明有记录落在所有分段之外（典型：区间语义没覆盖到的字段值）——
+    这属于「静默丢失」，必须显式记下来。
+    """
+    if covered >= parent_found:
+        return
+    entries = slice_progress["coverage_gaps"]
+    if any(e.get("slice_id") == slice_id and e.get("topic") == topic.key
+           for e in entries):
+        return
+    entries.append({"topic": topic.key, "label": topic.label, "year": year,
+                    "slice_id": slice_id, "parent_found": parent_found,
+                    "covered": covered, "missing": parent_found - covered,
+                    "recorded_at": time.strftime("%Y-%m-%dT%H:%M:%S")})
+
+
+def _probe_num_found(slice_topic: Topic, ctx: HarvestContext) -> int:
+    """探一次命中数（**不落盘**）。rows=1 —— 探查只买「命中数」这个数，不买数据。"""
+    probe_cursor = {"next_start": 0, "slice_id": slice_topic.label}
+    _items, num_found = _fetch_page(
+        slice_topic, 1, 0, ctx.args.collection, ctx.meter, ctx.args.retries,
+        ctx.args.backoff, ctx.checkpoint,
+        lambda error, attempt: ctx.failed_attempt(probe_cursor, error, attempt))
+    return num_found
+
+
+def _split_slice(topic: Topic, year: int, bands: tuple[ws.CitedBand, ...],
+                 cursor: dict[str, Any], ctx: HarvestContext,
+                 state: dict[str, Any], slice_progress: dict[str, Any],
+                 a_fh: Any, b_fh: Any) -> str:
+    """本片超限（或属于固定细分的支）-> 切成子片并递归。
+
+    细分规则（2026-11-15 实测修订，见 wfdata_slicing 模块头注释）：
+      · 年切片 -> 有引用支 ``CitedCount:[* TO *]`` + 缺失支 ``NOT CitedCount:[* TO *]``
+      · 有引用支 -> 固定四段 [0-5] / [6-20] / [21-50] / [51-*]
+      · 缺失支   -> 切不动（没有 CitedCount 可切）；仍超限则记 oversized_slices
+      · 段仍超限 -> 对半切（有限区间）/ 阶梯切（开放上界）
+      · 深度超过 3 -> 记 oversized_slices（**不静默丢**）
+    """
+    parent_found = cursor["found"]
+    if len(bands) >= ws.MAX_SLICE_DEPTH:
+        _record_oversized(slice_progress, topic, year, cursor["slice_id"],
+                          bands, parent_found, cursor.get("query", ""))
+        cursor["status"] = ws.STATUS_OVERSIZED
+        ctx.save()
+        return ws.STATUS_OVERSIZED
+    children = ws.split_slice_bands(bands)
+    if not children:
+        _record_oversized(slice_progress, topic, year, cursor["slice_id"],
+                          bands, parent_found, cursor.get("query", ""))
+        cursor["status"] = ws.STATUS_OVERSIZED
+        ctx.save()
+        return ws.STATUS_OVERSIZED
+    statuses = []
+    covered = 0
+    for child in children:
+        child_status = _harvest_slice_tree(topic, year, child, ctx, state,
+                                           slice_progress, a_fh, b_fh)
+        statuses.append(child_status)
+        child_cursor = slice_progress["slices"][topic.key][ws.slice_id_for(year, child)]
+        covered += child_cursor["found"]
+    cursor["status"] = (ws.STATUS_SUBDIVIDED
+                         if all(s in (ws.STATUS_DONE, ws.STATUS_OVERSIZED)
+                                for s in statuses)
+                         else ws.STATUS_NEEDS_SPLIT)
+    _record_coverage_gap(slice_progress, topic, year, cursor["slice_id"],
+                         parent_found, covered)
+    ctx.save()
+    return cursor["status"]
+
+
+def _harvest_slice_tree(topic: Topic, year: int, bands: tuple[ws.CitedBand, ...],
+                         ctx: HarvestContext, state: dict[str, Any],
+                         slice_progress: dict[str, Any],
+                         a_fh: Any, b_fh: Any) -> str:
+    """处理一个切片（年切片 / CitedCount 子段）；超限就细分后递归。
+
+    返回该切片的状态字符串。
+    """
+    slice_id = ws.slice_id_for(year, bands)
+    topic_slices = slice_progress["slices"].setdefault(topic.key, {})
+    cursor = topic_slices.get(slice_id)
+    if cursor is None:
+        cursor = _slice_cursor(year, bands)
+        topic_slices[slice_id] = cursor
+    cursor["slice_id"] = slice_id
+    if cursor["status"] in (ws.STATUS_DONE, ws.STATUS_OVERSIZED, ws.STATUS_SUBDIVIDED):
+        return cursor["status"]
+
+    query = ws.build_slice_query(topic.query, year, bands)
+    cursor["query"] = query
+    slice_topic = Topic(topic.key, _slice_label(topic, year, bands), query, 0)
+
+    # 有引用支：**只探不抓** —— 它的数据由四个分段分别抓，
+    # 这里若也整片抓一遍，同一批记录会被抓两次（白花钱，且 raw 计数翻倍）。
+    if len(bands) == 1 and bands[0] == ws.CITED_HAS:
+        if cursor["found"] == 0:
+            try:
+                cursor["found"] = _probe_num_found(slice_topic, ctx)
+            except BudgetExhausted:
+                cursor["status"] = "budget_stopped"
+                ctx.save()
+                return "budget_stopped"
+            except FetchFailed as exc:
+                cursor["status"] = "failed"
+                ctx.save()
+                print(f"  [失败] {exc}", file=sys.stderr, flush=True)
+                return "failed"
+            cursor["calls"] += 1
+            ctx.save()
+        # 有引用支固定细分成四段（与它自己的命中数无关）：
+        # 计划形状统一、进度可预期，且高被引长尾单独成段后仍能再二分。
+        return _split_slice(topic, year, bands, cursor, ctx, state,
+                            slice_progress, a_fh, b_fh)
+
+    status = _pump_pages(topic, slice_topic, cursor, state, ctx, a_fh, b_fh)
+    if status != ws.STATUS_NEEDS_SPLIT:
+        return status
+    return _split_slice(topic, year, bands, cursor, ctx, state,
+                        slice_progress, a_fh, b_fh)
+
+
+def _sync_topic_counters(state: dict[str, Any],
+                         topic_slices: dict[str, dict[str, Any]]) -> None:
+    """把切片级计数汇总到主题级状态（topics 结构保持向后兼容）。
+
+    · found 只统计**年切片**（depth 0）—— 子片的命中数是年切片的子集，累加会重复计。
+    · pages / calls 统计所有切片 —— 它们是真实发生的调用数。
+    """
+    year_slices = [c for c in topic_slices.values() if c.get("depth") == 0]
+    state["found"] = sum(int(c.get("found") or 0) for c in year_slices)
+    state["pages"] = sum(int(c.get("pages") or 0) for c in topic_slices.values())
+    state["calls"] = sum(int(c.get("calls") or 0) for c in topic_slices.values())
+
+
+def _topic_status(topic_slices: dict[str, dict[str, Any]]) -> str:
+    """由各切片状态汇总出主题级状态。"""
+    statuses = [c.get("status") for c in topic_slices.values()]
+    if not statuses:
+        return "pending"
+    if any(s in ("failed", "error") for s in statuses):
+        return "failed"
+    if "budget_stopped" in statuses:
+        return "budget_stopped"
+    if any(s in ("limit_reached", "raw_limit_reached", "topic_limit_reached")
+           for s in statuses):
+        return "limit_reached"
+    if all(s in (ws.STATUS_DONE, ws.STATUS_SUBDIVIDED, ws.STATUS_OVERSIZED)
+           for s in statuses):
+        return "done"
+    return "partial"
+
+
+def harvest_year_slices(topic: Topic, state: dict[str, Any],
+                        states: dict[str, dict[str, Any]], args: argparse.Namespace,
+                        meter: CostMeter, registry: Registry, out_dir: Path,
+                        lock: threading.Lock,
+                        slice_progress: dict[str, Any]) -> None:
+    """年份切片模式：逐年切片、逐片独立游标，跨主题并发。"""
+    a_path = out_dir / TIER_A_DIR / f"{topic.key}.jsonl"
+    b_path = out_dir / TIER_B_DIR / f"{topic.key}.jsonl"
+    started = time.monotonic()
+    topic_slices = slice_progress["slices"].setdefault(topic.key, {})
+
+    def save() -> None:
+        save_progress(out_dir, args, states, meter, registry,
+                      slices=slice_progress["slices"],
+                      oversized=slice_progress["oversized_slices"],
+                      gaps=slice_progress["coverage_gaps"])
+
+    def index() -> None:
+        write_index(out_dir, registry, list(CONFIG.values()))
+
+    def checkpoint() -> None:
+        with lock:
+            index()
+            save()
+
+    def failed_attempt(cursor: dict[str, Any], error: str, attempt: int) -> None:
+        with lock:
+            state["failed_pages"].append({"start": _offset_of(cursor),
+                "attempt": attempt, "error": error, "recovered": False,
+                "slice": cursor.get("slice_id", "")})
+            save_progress(out_dir, args, states, meter, registry,
+                          slices=slice_progress["slices"],
+                          oversized=slice_progress["oversized_slices"],
+                          gaps=slice_progress["coverage_gaps"])
+
+    ctx = HarvestContext(args=args, meter=meter, registry=registry, out_dir=out_dir,
+                         lock=lock, rows=args.year_rows, detect_oversize=True,
+                         save=save, index=index, checkpoint=checkpoint,
+                         failed_attempt=failed_attempt, started=started)
+    try:
+        a_path.parent.mkdir(parents=True, exist_ok=True)
+        b_path.parent.mkdir(parents=True, exist_ok=True)
+        with a_path.open("a", encoding="utf-8") as a_fh, b_path.open("a", encoding="utf-8") as b_fh:
+            for year in range(args.year_from, args.year_to + 1):
+                if registry.exhausted:
+                    state["status"] = "limit_reached"
+                    break
+                status = _harvest_slice_tree(topic, year, (), ctx, state,
+                                             slice_progress, a_fh, b_fh)
+                if status in ("budget_stopped", "failed"):
+                    break
+            _sync_topic_counters(state, topic_slices)
+            state["status"] = _topic_status(topic_slices)
+    except Exception as exc:
+        state["status"] = "error"
+        error = _safe_error(exc)
+        state["failed_pages"].append({"start": state["next_start"], "error": error})
+        print(f"  [异常] {topic.label}: {error}", file=sys.stderr, flush=True)
+    finally:
+        checkpoint()
+
+
+def print_slice_report(slice_progress: dict[str, Any], meter: CostMeter,
+                       elapsed: float) -> None:
+    """结束打印：切了多少片、抓完多少、超限跳过多少、累计成本、超限清单。
+
+    超限清单**必须打印** —— 运维要知道哪里还没榨干，否则「抓完了」又是假话。
+    """
+    slices = slice_progress.get("slices") or {}
+    oversized = slice_progress.get("oversized_slices") or []
+    gaps = slice_progress.get("coverage_gaps") or []
+    all_cursors = [c for topic_slices in slices.values() for c in topic_slices.values()]
+    leaves = [c for c in all_cursors if c.get("status") == ws.STATUS_DONE]
+    capped = [c for c in all_cursors if c.get("status") == ws.STATUS_PLATFORM_CAPPED]
+
+    print("\n" + "=" * 70)
+    print("=== 万方年份切片报告 ===")
+    print("=" * 70)
+    print(f"切片记录总数    : {len(all_cursors)}")
+    print(f"实际抓完的切片  : {len(leaves)}")
+    print(f"平台截断的切片  : {len(capped)}")
+    print(f"超限跳过        : {len(oversized)}")
+    print(f"覆盖缺口        : {len(gaps)}")
+    print(f"实际调用次数    : {meter.attempts}（成功 {meter.successes}）")
+    print(f"实际成本        : ¥{meter.spent:.2f}（¥{UNIT_PRICE}/次）")
+    if meter.base_attempts:
+        print(f"累计调用次数    : {meter.cumulative_attempts} 次"
+              f"（含此前各次运行 {meter.base_attempts} 次）")
+        print(f"累计成本        : ¥{meter.cumulative_spent:.2f}")
+    if meter.stopped_by_guard:
+        print(f"⚠ 成本护栏触发：已达上限 ¥{meter.max_cost}")
+    print(f"总耗时          : {elapsed:.0f}s")
+    if oversized:
+        print(f"\n⚠ 超限未榨干的切片 {len(oversized)} 个（主题 / 年份 / 命中数）：")
+        for entry in oversized:
+            print(f"   {entry.get('label', ''):<12} {entry.get('year')}  "
+                  f"numFound={entry.get('num_found')}  深度={entry.get('depth')}  "
+                  f"切片={entry.get('slice_id')}")
+    if gaps:
+        print(f"\n⚠ 覆盖缺口 {len(gaps)} 处（分段之和 < 父片命中数，有记录没被抓到）：")
+        for entry in gaps:
+            print(f"   {entry.get('label', ''):<12} {entry.get('year')}  "
+                  f"父片={entry.get('parent_found')} 已覆盖={entry.get('covered')} "
+                  f"缺={entry.get('missing')}  切片={entry.get('slice_id')}")
+    print("=" * 70)
+
+
 def save_progress(out_dir: Path, args: argparse.Namespace,
                   states: dict[str, dict[str, Any]] | None = None,
                   meter: CostMeter | None = None,
-                  registry: Registry | None = None) -> None:
-    """进度落盘（每页一次）。states/meter/registry 为 None 时只更新 totals。"""
+                  registry: Registry | None = None,
+                  slices: dict[str, dict[str, dict[str, Any]]] | None = None,
+                  oversized: list[dict[str, Any]] | None = None,
+                  gaps: list[dict[str, Any]] | None = None) -> None:
+    """进度落盘（每页一次）。states/meter/registry 为 None 时只更新 totals。
+
+    【向后兼容】新增的 slices / oversized_slices / coverage_gaps 是**可选**参数：
+      · 不传 -> 老结构（topics / totals）原样读写，老进度文件照样能读能续；
+      · 传了 -> 追加这三个子结构，不动 topics/totals 的既有字段。
+    """
     path = out_dir / PROGRESS_NAME
     data: dict[str, Any] = {}
     if path.exists():
@@ -683,10 +1110,44 @@ def save_progress(out_dir: Path, args: argparse.Namespace,
             doc_id: {"primary_topic": registry.seen[doc_id], "topics": topics}
             for doc_id, topics in registry.topic_lists().items()
             if doc_id not in registry.tier_of_doc}
+    if slices is not None:
+        # 切片游标：{topic_key: {slice_id: {start, found, status, ...}}}
+        data["slices"] = slices
+    if oversized is not None:
+        # 切不动的切片 —— 记下来交给运维，不静默丢
+        data["oversized_slices"] = oversized
+    if gaps is not None:
+        # CitedCount 分段没覆盖到的命中数（无 CitedCount 的记录不参与区间匹配）
+        data["coverage_gaps"] = gaps
     data["updated_at"] = time.strftime("%Y-%m-%dT%H:%M:%S")
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     tmp.replace(path)
+
+
+def load_slice_progress(out_dir: Path) -> dict[str, Any]:
+    """读进度文件里的 slices / oversized_slices / coverage_gaps 子结构。
+
+    【向后兼容】老进度文件**没有**这些键 —— 返回空结构（不是报错）：
+    老文件照样能读、能续抓，切片从零开始建游标。
+    """
+    path = out_dir / PROGRESS_NAME
+    data: dict[str, Any] = {}
+    if path.exists():
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            data = {}
+    slices = data.get("slices")
+    if not isinstance(slices, dict):
+        slices = {}
+    oversized = data.get("oversized_slices")
+    if not isinstance(oversized, list):
+        oversized = []
+    gaps = data.get("coverage_gaps")
+    if not isinstance(gaps, list):
+        gaps = []
+    return {"slices": slices, "oversized_slices": oversized, "coverage_gaps": gaps}
 
 
 def load_states(out_dir: Path, topics: list[Topic]) -> dict[str, dict[str, Any]]:
@@ -1008,6 +1469,19 @@ def build_parser() -> argparse.ArgumentParser:
                              "article=文章分类号含 R 类即可（与服务端 R* 过滤同源，召回更高）")
     parser.add_argument("--rows", type=_clamp_rows, default=MAX_ROWS,
                         help=f"每页条数（上限 {MAX_ROWS}；超过会被平台静默返回空数组）")
+    parser.add_argument("--year-slice", action="store_true",
+                        help="年份切片模式：按 PublishYear 切片抓取，突破平台 6100 深分页上限")
+    parser.add_argument("--year-from", type=int, default=1995,
+                        help="年份切片起始年（含，默认 1995）")
+    parser.add_argument("--year-to", type=int, default=2025,
+                        help="年份切片结束年（含，默认 2025）")
+    parser.add_argument("--year-rows", type=_clamp_rows, default=MAX_ROWS,
+                        help=f"年切片内每页条数（上限 {MAX_ROWS}；年份切片模式用这个，"
+                             f"不用 --rows）")
+    parser.add_argument("--dry-run-probe", action="store_true",
+                        help="计划探查：对每个年切片发 1 次 rows=1 的探查，拿到真实 "
+                             "numFound 后给出实测切片计划（**会花钱**，按 --max-cost 护栏；"
+                             "需配合 --year-slice 使用）")
     parser.add_argument("--max-cost", type=float, default=10.0,
                         help="成本护栏：本次运行最多花多少钱（元，0 = 不限）")
     parser.add_argument("--concurrency", type=int, default=3,
@@ -1031,6 +1505,117 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def print_slice_plan_static(topics: list[Topic], args: argparse.Namespace,
+                            out_dir: Path) -> None:
+    """年份切片计划（**不发任何请求**的静态估算）。
+
+    真实的「每片多少条」要问平台才知道 —— 这里给的是**上界**：
+      · 年切片总数 = 主题数 × 年份数
+      · 每个超限年份会再细分成：有引用支 + 缺失支 + 四个被引分段（最多 7 条切片记录）
+      · 每个切片最多翻 61 页（6100 条上限 ÷ 每页 100 条）
+    """
+    years = list(range(args.year_from, args.year_to + 1))
+    year_slices = len(topics) * len(years)
+    max_pages = ws.estimate_pages(ws.PLATFORM_START_CAP, args.year_rows)
+    worst_records = 7                      # 年切片 + 有引用支 + 缺失支 + 四段
+    print("=" * 70)
+    print("=== 万方年份切片计划（静态估算，未发任何请求）===")
+    print("=" * 70)
+    print(f"主题数        : {len(topics)}")
+    for topic in topics:
+        print(f"  {topic.label:<12} {topic.query}")
+    print(f"年份范围      : {args.year_from} - {args.year_to}（{len(years)} 年）")
+    print(f"每页条数      : {args.year_rows}")
+    print(f"年切片总数    : {year_slices}")
+    print(f"单片页数上界  : {max_pages} 页（平台深分页上限 {ws.PLATFORM_START_CAP} 条）")
+    print(f"切片记录上界  : {year_slices * worst_records} 条"
+          f"（超限年份会细分成 有引用支 + 缺失支 + 四个被引分段）")
+    print(f"预计调用次数  : ≥ {year_slices} 次（每片至少 1 次）")
+    print(f"最坏上界      : ≈ {year_slices * (worst_records + max_pages)} 次 "
+          f"≈ ¥{year_slices * (worst_records + max_pages) * UNIT_PRICE:.2f}")
+    print(f"成本护栏      : ¥{args.max_cost}"
+          f"（最多 {int(args.max_cost / UNIT_PRICE) if args.max_cost > 0 else '∞'} 次调用）")
+    print(f"输出目录      : {out_dir}")
+    print("提示          : 加 --dry-run-probe 可拿到**实测**片数与调用数"
+          "（每片 1 次探查，会花钱）")
+    print("=" * 70)
+
+
+def print_slice_plan_probed(topics: list[Topic], args: argparse.Namespace,
+                             out_dir: Path, meter: CostMeter) -> None:
+    """年份切片计划（**实测**：每个年切片发 1 次 rows=1 的探查拿真实 numFound）。
+
+    探查只买「命中数」这个数，不买数据 —— 但**是要花钱的**（¥0.01/次），
+    走同一个 CostMeter 护栏。
+    """
+    years = list(range(args.year_from, args.year_to + 1))
+    print("=" * 70)
+    print("=== 万方年份切片计划（实测探查）===")
+    print("=" * 70)
+    total_slices = 0
+    total_calls = 0
+    total_records = 0
+    oversized_years = 0
+    try:
+        for topic in topics:
+            for year in years:
+                year_query = ws.year_slice_query(topic.query, year)
+                found = _probe_plan_count(topic, year_query, args, meter)
+                if found <= 0:
+                    continue
+                total_records += found
+                if found <= ws.PLATFORM_START_CAP:
+                    total_slices += 1
+                    total_calls += ws.estimate_pages(found, args.year_rows)
+                    continue
+                # 超限年份：年切片 + 有引用支 + 缺失支 + 四个被引分段
+                oversized_years += 1
+                total_slices += 7
+                total_calls += 1                                # 年切片探查（丢弃）
+                has_query = ws.build_slice_query(topic.query, year, (ws.CITED_HAS,))
+                has_found = _probe_plan_count(topic, has_query, args, meter)
+                miss_query = ws.build_slice_query(topic.query, year, (ws.CITED_MISSING,))
+                miss_found = _probe_plan_count(topic, miss_query, args, meter)
+                total_calls += 2                                # 有引用支 + 缺失支探查
+                band_total = 0
+                for band in ws.CITED_BANDS:
+                    band_query = ws.build_slice_query(
+                        topic.query, year, (ws.CITED_HAS, band))
+                    band_found = _probe_plan_count(topic, band_query, args, meter)
+                    total_calls += 1
+                    band_total += band_found
+                    total_calls += ws.estimate_pages(band_found, args.year_rows)
+                    if band_found > ws.PLATFORM_START_CAP:
+                        total_slices += 1                        # 该段还会再二分
+                        total_calls += ws.estimate_pages(band_found, args.year_rows)
+                total_calls += ws.estimate_pages(miss_found, args.year_rows)
+                if band_total + miss_found < found:
+                    print(f"  ⚠ {topic.label} {year}: 分段合计 "
+                          f"{band_total + miss_found} < 基准 {found}（有缺口）")
+    except BudgetExhausted as exc:
+        print(f"  [成本护栏] {exc} —— 计划探查提前结束")
+    print(f"年切片总数    : {len(topics) * len(years)}")
+    print(f"超限年份      : {oversized_years}")
+    print(f"预计切片记录数: {total_slices}")
+    print(f"预计抓取条数  : {total_records:,}")
+    print(f"预计调用次数  : ≈ {total_calls} 次 ≈ ¥{total_calls * UNIT_PRICE:.2f}")
+    print(f"探查已花      : {meter.attempts} 次 ≈ ¥{meter.spent:.2f}"
+          f"（护栏上限 ¥{meter.max_cost}）")
+    print(f"成本护栏      : ¥{args.max_cost}"
+          f"（最多 {int(args.max_cost / UNIT_PRICE) if args.max_cost > 0 else '∞'} 次调用）")
+    print(f"输出目录      : {out_dir}")
+    print("=" * 70)
+
+
+def _probe_plan_count(topic: Topic, query: str, args: argparse.Namespace,
+                      meter: CostMeter) -> int:
+    """计划探查：拿一个检索式的 numFound（rows=1，不落盘）。"""
+    probe_topic = Topic(topic.key, f"{topic.label}·探查", query, 0)
+    _items, num_found = _fetch_page(probe_topic, 1, 0, args.collection, meter,
+                                    args.retries, args.backoff)
+    return num_found
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.concurrency < 1:
@@ -1039,6 +1624,8 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("配额/退避不得为负，retries 必须至少为 1")
     if not math.isfinite(args.max_cost) or args.max_cost < 0:
         raise ValueError("max-cost 必须为有限非负数")
+    if args.year_from > args.year_to or args.year_from < 1000:
+        raise ValueError("year-from 必须 <= year-to 且 >= 1000")
     topics = [CONFIG[k] for k in dict.fromkeys(args.topics or CONFIG)]
 
     out_dir = Path(args.out_dir).expanduser().resolve()
@@ -1057,7 +1644,22 @@ def main(argv: list[str] | None = None) -> int:
         (out_dir / REJECTED_NAME).unlink(missing_ok=True)
         print(f"[重置] 已清空 {out_dir} 下的进度与抓取文件")
 
+    if args.dry_run_probe:
+        if not args.year_slice:
+            raise ValueError("--dry-run-probe 需配合 --year-slice 使用")
+        if not wf.APP_KEY:
+            print("✗ 未配置 WFDATA_APP_KEY", file=sys.stderr)
+            print("  export WFDATA_APP_KEY=\"...\"  # 格式：应用ID_随机串_校验码",
+                  file=sys.stderr)
+            return 1
+        print_slice_plan_probed(topics, args, out_dir,
+                                CostMeter(max_cost=args.max_cost))
+        return 0
+
     if args.dry_run:
+        if args.year_slice:
+            print_slice_plan_static(topics, args, out_dir)
+            return 0
         est_calls = 0
         for topic in topics:
             pages = (topic.expected_found + args.rows - 1) // args.rows
@@ -1101,10 +1703,43 @@ def main(argv: list[str] | None = None) -> int:
               f"（¥{prior_attempts * UNIT_PRICE:.2f}）")
     lock = threading.Lock()
     started = time.monotonic()
+    # 切片进度（老进度文件没有这个键 -> 空结构，可直接续）
+    slice_progress = load_slice_progress(out_dir)
 
-    print(f"主题 {len(topics)} 个 | 并发 {args.concurrency} | 每页 {args.rows} "
-          f"| 记录上限 {args.limit or '不限'} | 成本上限 ¥{args.max_cost}")
+    if args.year_slice:
+        print(f"主题 {len(topics)} 个 | 年份切片 {args.year_from}-{args.year_to} "
+              f"| 每页 {args.year_rows} | 记录上限 {args.limit or '不限'} "
+              f"| 成本上限 ¥{args.max_cost}")
+    else:
+        print(f"主题 {len(topics)} 个 | 并发 {args.concurrency} | 每页 {args.rows} "
+              f"| 记录上限 {args.limit or '不限'} | 成本上限 ¥{args.max_cost}")
     print("-" * 66)
+
+    if args.year_slice:
+        save_progress(out_dir, args, states, meter, registry,
+                      slices=slice_progress["slices"],
+                      oversized=slice_progress["oversized_slices"],
+                      gaps=slice_progress["coverage_gaps"])
+        with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
+            futures = {
+                pool.submit(harvest_year_slices, topic, states[topic.key], states, args,
+                            meter, registry, out_dir, lock, slice_progress): topic
+                for topic in topics
+            }
+            for future in futures:
+                future.result()
+        elapsed = time.monotonic() - started
+        save_progress(out_dir, args, states, meter, registry,
+                      slices=slice_progress["slices"],
+                      oversized=slice_progress["oversized_slices"],
+                      gaps=slice_progress["coverage_gaps"])
+        index_size = write_index(out_dir, registry, topics)
+        print_summary(states, meter, registry, out_dir, elapsed)
+        print_slice_report(slice_progress, meter, elapsed)
+        print(f"索引: {out_dir / INDEX_NAME}（{index_size} 篇文献的主题归属）")
+        print(f"进度: {out_dir / PROGRESS_NAME}")
+        failed = any(s["status"] in ("failed", "error") for s in states.values())
+        return 1 if failed else 0
 
     save_progress(out_dir, args, states, meter, registry)
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
