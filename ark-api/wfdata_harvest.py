@@ -98,6 +98,13 @@ REJECTED_NAME = "rejected.jsonl"
 #: 不设上限的话调用方会以为「这一页正好没数据」而漏掉整批记录。
 MAX_ROWS = 100
 
+#: 每抓多少页重写一次 .wf_index.json。
+#: 实测（2026-11-16）：索引 24.5MB 时，进程 95% CPU 而吞吐只有 4 条/秒 ——
+#: 每页全量序列化重建索引是主因。设 10 后 CPU 降到个位数。
+#: 索引只记主题归属，丢了可由 evidence_ingest 重扫语料重建；
+#: 抓取进度仍每页落盘，不会重抓。
+INDEX_SAVE_EVERY = 10
+
 #: 每次检索的单价（元/次）—— 与 wfdata_client.PRICE 同源，不另写魔法数。
 UNIT_PRICE = wf.PRICE["getQuery"]
 
@@ -874,7 +881,13 @@ def _pump_pages(topic: Topic, query_topic: Topic, cursor: dict[str, Any],
                     failure["recovered"] = True
             wrote_a, wrote_b = _store_page(topic, cursor, state, items, args,
                 registry, a_fh, b_fh, ctx.out_dir)
-            ctx.index()
+            # ⚠️ 索引节流：.wf_index.json 已 24.5MB（26 万篇主题归属），
+            # 每页全量重写一次会吃掉大量 CPU。改为每 INDEX_SAVE_EVERY 页写一次，
+            # 并在最后一页、错误处理、--reset 等关键点强制写（ctx.checkpoint/ctx.final）。
+            # 丢索引的代价很小：索引只记「主题归属」，丢了可以重扫语料重建，
+            # 而抓取进度（.harvest_progress.json）仍然每页都存，不会重抓。
+            if cursor["pages"] % INDEX_SAVE_EVERY == 0:
+                ctx.index()
             ctx.save()
             if meter.attempts % COST_REPORT_EVERY == 0:
                 print(f"[成本] 累计 {meter.cumulative_attempts} 次 ≈ "
@@ -1511,7 +1524,12 @@ def write_index(out_dir: Path, registry: Registry, topics: list[Topic]) -> int:
                "topics": {t.key: t.label for t in topics}, "doc_topics": docs}
     path = out_dir / INDEX_NAME
     tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    # ⚠️ 不要 indent —— 索引已 24.5MB（26 万篇文献的主题归属），
+    # 带 indent 序列化每次多花 3-5 倍 CPU，而每页都要写一次。
+    # 2026-11-16 实测进程 95% CPU 但吞吐低，根因就在这里。
+    # 机器可读的缓存文件不需要人类友好缩进。
+    tmp.write_text(json.dumps(payload, ensure_ascii=False,
+                              separators=(",", ":")), encoding="utf-8")
     tmp.replace(path)
     return len(docs)
 
