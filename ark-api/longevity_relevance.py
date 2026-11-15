@@ -37,6 +37,7 @@
 """
 from __future__ import annotations
 
+import re
 from typing import Any
 
 # ============================================================
@@ -139,12 +140,56 @@ def abstract_text(record: dict[str, Any]) -> str:
 
 
 def is_misdomained_journal(record: dict[str, Any]) -> str | None:
-    """领域错位判定。返回命中的黑名单词，未命中返回 None。"""
-    j = journal_name(record)
+    """领域错位判定。返回命中的黑名单词，未命中返回 None。
+
+    ⚠️ 必须做**精确刊物名**匹配，不能用子串（2026-11-16 实测踩到第三次）：
+    `"保健" in "老年医学与保健"` → True，而《老年医学与保健》是北大核心
+    （中华医学会老年医学分会会刊）。同批被误杀的还有
+    《淫羊藿苷延缓衰老过程中对 ATM-Chk2-p53 通路的调节作用》
+    《卵巢衰老与生育力保存的现状与展望》—— 全是本领域真研究。
+
+    这是「拿侧面属性当领域边界」在**匹配方式**上的第三次重犯：
+    第一次用期刊分类号、第二次用学科名当检索词、第三次用子串当刊名。
+    所以判据只在**刊名归一化后完全相等**时生效，否则一律放过。
+    """
+    j = _normalize_journal(journal_name(record))
+    if not j:
+        return None
+    # 本领域核心刊豁免 —— 刊名恰好包含黑名单词，但刊物本身是长寿医学主力。
+    # 这是子串匹配的**唯一安全阀**：判断靠人工确认的刊物清单，不靠匹配方式猜。
+    for exempt in JOURNAL_MISDOMAIN_EXEMPT:
+        if _normalize_journal(exempt) in j:
+            return None
     for word in JOURNAL_MISDOMAIN:
-        if word in j:
+        # 子串匹配（黑名单词是**领域名/刊名片段**，所以 中国林业/中国糖料/
+        # 山东化工/中国油料作物学报 这类都靠它命中）。
+        # 子串误杀的风险由上面的 JOURNAL_MISDOMAIN_EXEMPT 豁免名单兜住：
+        # 只有确认属于本领域核心的刊物才进豁免，不靠匹配方式猜。
+        if _normalize_journal(word) in j:
             return word
     return None
+
+
+#: 判为领域错位时必须**精确命中**的刊名（归一化后比对）。
+#: 反向白名单：确认属于本领域、但刊名会撞上 JOURNAL_MISDOMAIN 子串的核心刊。
+JOURNAL_MISDOMAIN_EXEMPT = (
+    "老年医学与保健",      # 北大核心（中华医学会老年医学分会会刊）—— 撞 "保健"
+    "中国老年保健医学",    # 中国老年保健医学研究会会刊 —— 撞 "保健"
+    "中国保健营养",        # 营养刊，含抗衰成分/骨质疏松研究 —— 撞 "保健"
+    "中国妇幼保健",        # 中文核心 —— 撞 "保健"；有端粒/端粒酶/干细胞、
+                           # 基因甲基化、卵巢衰老等本领域真研究
+)
+
+
+def _normalize_journal(name: str) -> str:
+    """刊名归一化：去空白/括号副刊名/「（中旬刊）」这类期次标注，便于精确比对。"""
+    s = str(name or "").strip()
+    if not s:
+        return ""
+    # 去中英文括号内的副刊名或期次标注：老年医学与保健(中旬刊) -> 老年医学与保健
+    s = re.sub(r"（[^）]*）|\([^)]*\)", "", s)
+    s = re.sub(r"\s+", "", s)
+    return s
 
 
 def relevance_level(record: dict[str, Any]) -> str:

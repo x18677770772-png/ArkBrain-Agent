@@ -957,7 +957,12 @@ def harvest_topic(topic: Topic, state: dict[str, Any], states: dict[str, dict[st
         节流到每 INDEX_SAVE_EVERY 页；save 保留每页（进度文件已降到约 120KB）。
         """
         with lock:
-            if (state.get("pages") or 0) % INDEX_SAVE_EVERY == 0:
+            # 首页必写 + 每 INDEX_SAVE_EVERY 页写一次。
+            # 「首页必写」是为了让**只跑一两页**的场景（小主题、测试、
+            # 配额快用尽时提前收手）也不会丢索引 —— 只靠取模的话
+            # pages=1 时 1 % 50 != 0，索引永远不落盘。
+            if (state.get("pages") or 0) == 1 or \
+                    (state.get("pages") or 0) % INDEX_SAVE_EVERY == 0:
                 index()
             save()
 
@@ -1192,7 +1197,8 @@ def harvest_year_slices(topic: Topic, state: dict[str, Any],
         """
         with lock:
             _pages = sum(int(c.get("pages") or 0) for c in topic_slices.values())
-            if _pages % INDEX_SAVE_EVERY == 0 and _pages > 0:
+            # 首页必写 + 每 INDEX_SAVE_EVERY 页一次（理由同普通模式）
+            if _pages == 1 or (_pages % INDEX_SAVE_EVERY == 0 and _pages > 0):
                 index()
             save()
 
@@ -1368,8 +1374,12 @@ def print_slice_report(slice_progress: dict[str, Any], meter: CostMeter,
     print("=" * 70)
 
 
-#: rejected_topics 落盘缓存：{版本号, 上次写出的 doc 数} —— 避免每页重建 26 万条。
-_REJECTED_CACHE: dict[str, Any] = {"version": -1, "count": -1}
+#: rejected_topics 落盘缓存 —— 避免每页重建 26 万条。
+#: ⚠️ 必须**按输出目录分桶**：模块级单例会被多个 out_dir 共享，第一个目录写完后
+#: 其余目录全被短路（命中 `version` 相同就 return），导致它们的
+#: `.rejected_topics.json` 永远不生成。实测：单跑通过、整套 pytest 失败，
+#: 因为同一进程里多个 tmp_path 共用了一份缓存。
+_REJECTED_CACHE: dict[str, dict[str, Any]] = {}
 
 
 def _maybe_dump_rejected(registry: "Registry", out_dir: Path) -> None:
@@ -1380,25 +1390,28 @@ def _maybe_dump_rejected(registry: "Registry", out_dir: Path) -> None:
     而 save_progress **每抓一页**都调 → 进程 99% CPU、吞吐 0.2 次/秒。
     拆出去后进度文件只剩切片游标（约 80KB），每页写代价可忽略。
     """
+    key = str(out_dir)
+    cache = _REJECTED_CACHE.setdefault(key, {"version": -1, "count": -1, "d": {}})
     version = registry.rejected_version()
-    if version == _REJECTED_CACHE["version"]:
+    if version == cache["version"] and cache.get("d"):
         return
     rejected = {
         doc_id: {"primary_topic": registry.seen[doc_id], "topics": topics}
         for doc_id, topics in registry.topic_lists().items()
         if doc_id not in registry.tier_of_doc}
-    if len(rejected) == _REJECTED_CACHE["count"]:
+    cache["d"] = rejected
+    if len(rejected) == cache["count"]:
         # 版本变了但被拒集合规模没变 —— 变的是「归属」不是「被拒」，
-        # 不必重写（版本仍记下，下次据此判断）
-        _REJECTED_CACHE["version"] = version
+        # 不必重写盘（版本仍记下，下次据此判断）
+        cache["version"] = version
         return
     target = out_dir / ".rejected_topics.json"
     tmp = target.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(rejected, ensure_ascii=False,
                               separators=(",", ":")), encoding="utf-8")
     tmp.replace(target)
-    _REJECTED_CACHE["version"] = version
-    _REJECTED_CACHE["count"] = len(rejected)
+    cache["version"] = version
+    cache["count"] = len(rejected)
 
 
 def save_progress(out_dir: Path, args: argparse.Namespace,

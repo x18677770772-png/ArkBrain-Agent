@@ -106,10 +106,24 @@ def test_limit_stops_inside_page_and_resume_preserves_remaining_items(tmp_path, 
 
 
 def test_cumulative_budget_includes_previous_calls():
+    """`--max-cost` 是「**本次运行**最多花多少」，不是「累计总量上限」。
+
+    【规则反转记录】
+    原断言（已废弃）：`CostMeter(0.05, base_attempts=4)` 第 2 次 reserve 就该
+    被拦 —— 因为它把历史 4 次也算进预算。这个语义会让运维没法用小预算续跑：
+    账号累计已花 ¥36.31 时，`--max-cost 0.5` 一启动就 `budget_stopped`，
+    一次都跑不了（2026-11-16 实测踩到，是当日两次空跑的原因）。
+
+    现行断言：预算只看本次运行（`self.attempts`）；历史累计次数仍可从
+    `cumulative_attempts` 读出，用于报表口径，但**不参与预算判定**。
+    """
     meter = harv.CostMeter(0.05, base_attempts=4)
-    assert meter.reserve()
-    assert not meter.reserve()
-    assert meter.cumulative_attempts == 5
+    # 预算 ¥0.05 = 本次最多 5 次；历史 4 次不计入
+    for _ in range(5):
+        assert meter.reserve()
+    assert not meter.reserve()          # 第 6 次超本次预算
+    assert meter.attempts == 5          # 本次已跑 5 次
+    assert meter.cumulative_attempts == 9   # 报表口径仍含历史 4 次
 
 
 @pytest.mark.parametrize("failure", [TimeoutError("timeout"),
@@ -225,6 +239,20 @@ def test_main_resume_at_limit_makes_no_request(tmp_path, monkeypatch):
     assert progress["totals"]["cumulative_attempts"] == 0
 
 
+def _read_rejected_membership(tmp_path):
+    """读被拒集合的「主题归属」表。
+
+    【位置变更记录】2026-11-16 起它落在独立文件 `.rejected_topics.json`；
+    旧版内嵌在 `.harvest_progress.json` 的 `rejected_topics` 键里。
+    这个 helper 先读新位置、再退回旧位置，让断言只关心内容不关心落盘形状。
+    """
+    new_path = tmp_path / ".rejected_topics.json"
+    if new_path.exists():
+        return json.loads(new_path.read_text())
+    progress = json.loads((tmp_path / harv.PROGRESS_NAME).read_text())
+    return progress.get("rejected_topics", {})
+
+
 def test_cross_topic_duplicate_membership_survives_each_page_and_restart(tmp_path, monkeypatch):
     topics = [harv.CONFIG["anti_aging"], harv.CONFIG["epigenetics"]]
     monkeypatch.setattr(harv.wf, "search_page", lambda *a, **kw: {
@@ -292,8 +320,16 @@ def test_main_persists_legacy_rejected_membership_before_starting_threads(tmp_pa
 
     class StopBeforeStartingThreads:
         def __init__(self, *a, **kw):
-            progress = json.loads((tmp_path / harv.PROGRESS_NAME).read_text())
-            assert progress["rejected_topics"]["old-reject"]["primary_topic"] == "anti_aging"
+            """验证：启动线程前，legacy 被拒记录的「主题归属」已持久化。
+
+            【位置变更记录】原断言读 `progress["rejected_topics"]` —— 即内嵌在
+            `.harvest_progress.json` 里。2026-11-16 性能修复后，被拒集合拆到
+            独立文件 `.rejected_topics.json`（原位置 26 万条 / 3.61MB，占进度
+            文件 88%，且每抓一页都要重建一次，把进程压到 99% CPU）。
+            断言**意图不变**（legacy 归属必须在起线程前落盘），只是换了读处。
+            """
+            rejected = json.loads((tmp_path / ".rejected_topics.json").read_text())
+            assert rejected["old-reject"]["primary_topic"] == "anti_aging"
             raise RuntimeError("验证已到达线程池启动边界")
 
     monkeypatch.setattr(harv, "ThreadPoolExecutor", StopBeforeStartingThreads)
