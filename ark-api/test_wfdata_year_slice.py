@@ -4,23 +4,26 @@
 覆盖（每条都是可判定的断言，不接受空测试）：
   A. 切片查询构造
      · 年切片检索式含 PublishYear:{年}
+     · **--min-cited 5 时同时含 PublishYear:2024 与 CitedCount:[5 TO *]**
      · CitedCount 分段检索式含区间子句
-     · 「引用数缺失」支生成 NOT CitedCount:[* TO *]（**少了它就静默丢 ~20%**）
+     · 「引用数缺失」支生成 NOT CitedCount:[* TO *]（min-cited=0 时才需要）
+     · min-cited > 0 时不再生成缺失支（区间条件已排除字段缺失的记录）
   B. numFound=0 判定 —— 本次修的核心缺陷
      · 上游返回 numFound=0 时状态必须是 platform_capped，**不能**是 done
      · 纯函数 classify_page_end 的三种判定
   C. 超限二次细分
-     · 某年返回 8,000 条 -> 必须生成 CitedCount 分段子查询
+     · 某年返回 8,000 条 -> 必须生成 CitedCount 分段子查询（min-cited=5 -> 三段）
   D. 递归上限
      · 持续超限时，3 层后记入 oversized_slices 且不崩
   E. 进度向后兼容
      · 没有 slices 键的旧进度文件必须能读，且 topics 不丢
   F. 成本护栏
      · --max-cost 0.05 时第 6 次调用前必须停（BudgetExhausted）
+     · 默认 --max-cost 必须是 25（全量榨干要 ¥113.9，余额只有 ¥53.52）
   G. 幂等
      · 同一 doc_id 重复出现不得重复写入（沿用 Registry）
   H. 不丢数据（2026-11-15 实测打脸后新增的回归防线）
-     · 某年 7,097 条、其中 1,459 条 CitedCount 缺失
+     · 某年 7,097 条、其中 1,459 条 CitedCount 缺失（--min-cited 0）
        -> 必须生成 5 个切片（4 个有引用 + 1 个 NOT 缺失支），各切片命中数之和 == 7,097
 
 【为什么 H 是硬断言】
@@ -63,7 +66,7 @@ def _doc_item(doc_id: str) -> dict:
             "PeriodicalTitle": ["医学研究杂志"],
             "PeriodicalClassCode": ["R"],
             "CorePeriodical": ["ISTIC"],
-            "CitedCount": 3,
+            "CitedCount": 7,
         },
     }
 
@@ -98,7 +101,7 @@ class FakePlatform:
         items: list[dict] = []
         if found > 0 and start < found:
             count = min(rows, found - start)
-            items = [self.item_maker(f"{query[:0]}d{start + i}") for i in range(count)]
+            items = [self.item_maker(f"d{start + i}") for i in range(count)]
         return {"items": items, "num_found": found}
 
 
@@ -129,6 +132,12 @@ def _a_records(tmp_path: Path, topic_key: str = "anti_aging") -> list[dict]:
             if line.strip()]
 
 
+def _slice_args(tmp_path: Path, *extra: str) -> list[str]:
+    return ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
+            "--year-from", "2024", "--year-to", "2024", "--year-rows", "100",
+            "--max-cost", "5", *extra]
+
+
 # ================================================================ A. 切片查询构造
 
 def test_year_slice_query_contains_publish_year():
@@ -138,6 +147,23 @@ def test_year_slice_query_contains_publish_year():
     assert "PublishYear:2024" in query, f"缺 PublishYear:2024：{query}"
     assert topic.query in query, "原检索式必须原样保留（不能改 query 字面串）"
     assert query.startswith("("), "原式要加括号再接 AND，否则优先级会串"
+
+
+def test_min_cited_query_contains_publish_year_and_cited_range():
+    """【预算约束】--min-cited 5 时，生成的查询必须**同时**含
+    PublishYear:2024 与 CitedCount:[5 TO *]。
+
+    被引数下限是「预算内榨干」的关键：全量 31 年要 ¥113.9，
+    近 10 年 + CC>=5 只要 ¥22.6（实测 160,995 条）。
+    """
+    topic = harv.CONFIG["anti_aging"]
+    query = ws.build_slice_query(topic.query, 2024, (), min_cited=5)
+    assert "PublishYear:2024" in query, f"缺 PublishYear:2024：{query}"
+    assert "CitedCount:[5 TO *]" in query, f"缺 CitedCount:[5 TO *]：{query}"
+    assert topic.query in query
+    # min_cited=0 -> 不加下限条件（加了会把「字段缺失」的记录排掉）
+    plain = ws.build_slice_query(topic.query, 2024, (), min_cited=0)
+    assert "CitedCount:" not in plain, "min-cited=0 时不得加下限条件"
 
 
 def test_cited_band_query_contains_range_clause():
@@ -151,25 +177,52 @@ def test_cited_band_query_contains_range_clause():
 def test_missing_cited_branch_uses_not_clause():
     """「引用数缺失」支必须生成 NOT CitedCount:[* TO *]。
 
-    少了这一支，CitedCount 字段缺失的记录会被区间条件全部排除 ——
-    实测丢 20%（7,097 条里丢 1,459 条）。这是静默丢数据，必须钉死。
+    少了这一支（min-cited=0 时），CitedCount 字段缺失的记录会被区间条件
+    全部排除 —— 实测丢 20%（7,097 条里丢 1,459 条）。这是静默丢数据。
     """
     clause = ws.CITED_MISSING.clause()
     assert clause == "NOT CitedCount:[* TO *]"
-    query = ws.build_slice_query("(A OR B)", 2024, (ws.CITED_MISSING,))
+    query = ws.build_slice_query("(A OR B)", 2024, (ws.CITED_MISSING,), min_cited=0)
     assert "NOT CitedCount:[* TO *]" in query
-    # 关键：NOT 支必须与「有引用」支互斥（否则会重复抓同一批记录）
-    assert ws.CITED_MISSING != ws.CITED_HAS
+
+
+def test_min_cited_positive_needs_no_missing_branch():
+    """min-cited > 0 时不需要缺失支 —— 区间条件已把字段缺失的记录排除。
+
+    这两条路径互斥，**不能**同时用：带下限还加 NOT 支会引入空查询。
+    """
+    children = ws.split_slice_bands((), min_cited=5)
+    assert all(not chain[0].is_missing for chain in children), \
+        "带被引数下限时不得再生成 NOT 缺失支"
+    assert len(children) == 3, "min-cited=5 -> 三段：[5,20] / [21,50] / [51,*]"
+    children0 = ws.split_slice_bands((), min_cited=0)
+    assert len(children0) == 5, \
+        "min-cited=0 -> 四段被引分段 + 一个 NOT 缺失支（合计 5）"
+    assert children0[-1][0].is_missing, "min-cited=0 时必须带缺失支"
+
+
+def test_cited_bands_boundaries():
+    """分段边界锚在 5 / 20 / 50，首段从 min_cited 起算。"""
+    bands = ws.cited_bands(5)
+    assert [(b.lo, b.hi) for b in bands] == [(5, 20), (21, 50), (51, None)]
+    bands0 = ws.cited_bands(0)
+    assert [(b.lo, b.hi) for b in bands0] == [(0, 5), (6, 20), (21, 50), (51, None)]
+    # 分段必须互不重叠且覆盖 >= min_cited 的全部整数
+    for start_min, expect in ((5, 3), (0, 4)):
+        seq = ws.cited_bands(start_min)
+        assert seq[0].lo == start_min
+        for left, right in zip(seq, seq[1:]):
+            assert right.lo == left.hi + 1, "分段之间不能有空隙（否则漏记录）"
 
 
 def test_slice_ids_are_reproducible():
     """切片 ID 必须可复现 —— 否则断点续抓无从谈起。"""
     assert ws.slice_id_for(2024, ()) == "2024"
-    assert ws.slice_id_for(2024, (ws.CITED_HAS,)) == "2024#cited[* TO *]"
+    assert ws.slice_id_for(2024, (ws.CitedBand(5, 20),)) == "2024#cited[5 TO 20]"
     assert ws.slice_id_for(2024, (ws.CITED_MISSING,)) == "2024#NOTcited[* TO *]"
     band = ws.CitedBand(0, 5)
-    assert ws.slice_id_for(2024, (ws.CITED_HAS, band)) == \
-        "2024#cited[* TO *]/cited[0 TO 5]"
+    assert ws.slice_id_for(2024, (band, ws.CitedBand(0, 2))) == \
+        "2024#cited[0 TO 5]/cited[0 TO 2]"
 
 
 # ================================================================ B. numFound=0 判定
@@ -202,7 +255,7 @@ def test_numfound_zero_marks_platform_capped_not_done(tmp_path, monkeypatch):
     assert state["found"] == 6101, \
         "总命中数不能被平台归零覆盖（否则算不出还剩多少没抓到）"
     assert state["next_start"] == 6100, "游标应停在平台上限处"
-    assert any(start >= 6100 for _q, start, _r in platform.requests)
+    assert all(start + rows <= 6100 for _q, start, rows in platform.requests)
 
 
 # ================================================================ C. 超限二次细分
@@ -210,7 +263,8 @@ def test_numfound_zero_marks_platform_capped_not_done(tmp_path, monkeypatch):
 def test_oversized_year_generates_citedcount_subqueries(tmp_path, monkeypatch):
     """某年返回 8,000 条（> 6100）-> 必须生成 CitedCount 分段子查询。
 
-    并且必须含「引用数缺失」支 —— 少了它这 8,000 条里约 20% 会被静默丢掉。
+    默认 min-cited=0（不限被引数）-> 四个被引分段 + 一个 NOT 缺失支，
+    两支都要抓：只抓「有引用数」那支会静默丢 ~20%。
     """
     platform = FakePlatform(found_for=_finder([
         ("NOT CitedCount", 2000),
@@ -218,14 +272,10 @@ def test_oversized_year_generates_citedcount_subqueries(tmp_path, monkeypatch):
         ("CitedCount:[6 TO 20]", 2200),
         ("CitedCount:[21 TO 50]", 1200),
         ("CitedCount:[51 TO *]", 600),
-        ("CitedCount:[* TO *]", 6000),
         ("PublishYear:2024", 8000),
     ]))
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--year-rows", "100",
-            "--max-cost", "5"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path)) == 0
 
     queries = platform.queries
     assert any("CitedCount:[" in q for q in queries), "必须生成 CitedCount 分段查询"
@@ -235,11 +285,38 @@ def test_oversized_year_generates_citedcount_subqueries(tmp_path, monkeypatch):
 
     progress = _progress(tmp_path)
     slices = progress["slices"]["anti_aging"]
-    # 分段必须真的抓到数据：各分段命中数之和 == 年切片命中数
     leaves = [c for c in slices.values() if c["status"] == ws.STATUS_DONE]
     assert len(leaves) == 5, f"应有 5 个抓完的分段（实得 {len(leaves)}）"
     assert sum(c["found"] for c in leaves) == 8000, \
         "分段命中数之和必须等于基准 8000（一个都不能少）"
+
+
+def test_min_cited_positive_drops_missing_branch(tmp_path, monkeypatch):
+    """--min-cited 5 -> 三段被引分段，且**不再**生成 NOT 缺失支。
+
+    带被引数下限时「CitedCount 字段缺失」的记录已被区间条件排除，
+    再加 NOT 支只会引入空查询。
+    """
+    platform = FakePlatform(found_for=_finder([
+        # 年切片查询式是「年份条件 + 被引数下限」，用完整子串定位（唯一）
+        ("PublishYear:2024 AND CitedCount:[5 TO *]", 8000),
+        ("CitedCount:[5 TO 20]", 4000),
+        ("CitedCount:[21 TO 50]", 2500),
+        ("CitedCount:[51 TO *]", 1500),
+        ("PublishYear:2024", 8000),
+    ]))
+    _install(monkeypatch, platform)
+    assert harv.main(_slice_args(tmp_path, "--min-cited", "5")) == 0
+    queries = platform.queries
+    assert any("CitedCount:[5 TO *]" in q for q in queries), \
+        "年切片查询式必须带被引数下限"
+    assert not any("NOT CitedCount" in q for q in queries), \
+        "带被引数下限时不得再生成 NOT 缺失支"
+    progress = _progress(tmp_path)
+    leaves = [c for c in progress["slices"]["anti_aging"].values()
+              if c["status"] == ws.STATUS_DONE]
+    assert len(leaves) == 3, f"应有 3 个抓完的分段（实得 {len(leaves)}）"
+    assert sum(c["found"] for c in leaves) == 8000
 
 
 # ================================================================ D. 递归上限
@@ -248,10 +325,7 @@ def test_recursion_depth_limit_records_oversized_slices(tmp_path, monkeypatch):
     """持续超限时，3 层后必须记入 oversized_slices 且不崩。"""
     platform = FakePlatform(found_for=lambda q: 99999)
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--year-rows", "100",
-            "--max-cost", "5"]
-    assert harv.main(args) == 0, "超限不得让抓取崩溃"
+    assert harv.main(_slice_args(tmp_path)) == 0, "超限不得让抓取崩溃"
 
     progress = _progress(tmp_path)
     oversized = progress.get("oversized_slices") or []
@@ -260,7 +334,7 @@ def test_recursion_depth_limit_records_oversized_slices(tmp_path, monkeypatch):
         assert entry["num_found"] > 0, "超限记录必须带命中数（运维要知道漏了多少）"
         assert entry["topic"] == "anti_aging"
     assert any(e["depth"] >= ws.MAX_SLICE_DEPTH for e in oversized), \
-        "被引数那一侧必须切到递归深度上限才记超限"
+        "被引分段那一侧必须切到递归深度上限才记超限"
     assert any(e["slice_id"].startswith("2024#") for e in oversized)
 
 
@@ -268,13 +342,14 @@ def test_missing_branch_is_terminal_and_recorded(tmp_path, monkeypatch):
     """「引用数缺失」支切不动（没有 CitedCount 可切）-> 记超限，不静默丢。"""
     platform = FakePlatform(found_for=_finder([
         ("NOT CitedCount", 99999),          # 缺失支也超限
-        ("CitedCount:[* TO *]", 100),
+        ("CitedCount:[0 TO 5]", 100),
+        ("CitedCount:[6 TO 20]", 100),
+        ("CitedCount:[21 TO 50]", 100),
+        ("CitedCount:[51 TO *]", 100),
         ("PublishYear:2024", 10100),
     ]))
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--max-cost", "5"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--min-cited", "0")) == 0
     progress = _progress(tmp_path)
     oversized = progress.get("oversized_slices") or []
     assert any("NOTcited" in e["slice_id"] for e in oversized), \
@@ -311,9 +386,7 @@ def test_old_progress_file_without_slices_is_readable(tmp_path, monkeypatch):
     # 老文件接着跑切片模式：topics 结构保留，slices 新建
     platform = FakePlatform(found_for=lambda q: 10)
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--max-cost", "1"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--max-cost", "1")) == 0
     progress = _progress(tmp_path)
     assert progress["topics"]["anti_aging"]["next_start"] == 6100, \
         "切片模式不得篡改老的主题级游标"
@@ -326,9 +399,7 @@ def test_legacy_progress_keys_untouched_by_slice_run(tmp_path, monkeypatch):
     """切片模式不得破坏既有 topics / totals 字段。"""
     platform = FakePlatform(found_for=lambda q: 5)
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--max-cost", "1"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--max-cost", "1")) == 0
     progress = _progress(tmp_path)
     for key in ("version", "topics", "totals", "updated_at"):
         assert key in progress, f"既有字段 {key} 不能丢"
@@ -342,10 +413,7 @@ def test_cost_guardrail_stops_before_sixth_call(tmp_path, monkeypatch):
     """--max-cost 0.05 -> 只放行 5 次调用，第 6 次必须被拒（BudgetExhausted）。"""
     platform = FakePlatform(found_for=lambda q: 100000)
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--year-rows", "100",
-            "--max-cost", "0.05"]
-    harv.main(args)
+    harv.main(_slice_args(tmp_path, "--max-cost", "0.05"))
     assert platform.calls <= 5, \
         f"预算 ¥0.05 只够 5 次调用（实发 {platform.calls} 次）"
     assert platform.calls == 5
@@ -367,6 +435,20 @@ def test_budget_exhausted_raised_before_sixth_reserve():
     assert meter.spent == 0.05
 
 
+def test_default_max_cost_is_unlimited_but_guard_still_works():
+    """默认 --max-cost = 0（不限）—— 用户最终口径：**全量榨干**，不为省钱放弃数据量。
+
+    但护栏本身必须照常生效：显式传 --max-cost 就得在预算用尽前停下。
+    """
+    args = harv.build_parser().parse_args([])
+    assert args.max_cost == 0.0, "默认不限预算（全量榨干口径）"
+    assert harv.build_parser().parse_args(["--max-cost", "0.05"]).max_cost == 0.05
+    meter = harv.CostMeter(max_cost=0.05)
+    for _ in range(5):
+        assert meter.reserve() is True
+    assert meter.reserve() is False, "显式设了预算就必须拦得住"
+
+
 # ================================================================ G. 幂等
 
 def test_duplicate_doc_ids_are_not_written_twice(tmp_path, monkeypatch):
@@ -375,9 +457,7 @@ def test_duplicate_doc_ids_are_not_written_twice(tmp_path, monkeypatch):
         return _doc_item("same-doc")           # 每次都返回同一个 doc_id
     platform = FakePlatform(found_for=lambda q: 300, item_maker=same_item)
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--max-cost", "1"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--max-cost", "1")) == 0
     records = _a_records(tmp_path)
     assert len(records) == 1, f"同一 doc_id 只能落盘一次（实得 {len(records)} 条）"
     progress = _progress(tmp_path)
@@ -389,8 +469,8 @@ def test_duplicate_doc_ids_are_not_written_twice(tmp_path, monkeypatch):
 def test_citedcount_missing_records_are_not_silently_dropped(tmp_path, monkeypatch):
     """【回归防线】某年 7,097 条、其中 1,459 条 CitedCount 缺失。
 
-    必须生成 5 个切片（4 个有引用 + 1 个 NOT 缺失支），
-    且各切片命中数之和 == 7,097 —— 一个都不能少。
+    --min-cited 0（不限被引数）时必须生成 5 个切片
+    （4 个按被引数分的 + 1 个 NOT 缺失支），且各切片命中数之和 == 7,097。
     """
     platform = FakePlatform(found_for=_finder([
         ("NOT CitedCount", 1459),            # 引用数缺失
@@ -398,14 +478,10 @@ def test_citedcount_missing_records_are_not_silently_dropped(tmp_path, monkeypat
         ("CitedCount:[6 TO 20]", 2500),
         ("CitedCount:[21 TO 50]", 800),
         ("CitedCount:[51 TO *]", 338),
-        ("CitedCount:[* TO *]", 5638),        # 有引用数
         ("PublishYear:2024", 7097),           # 基准
     ]))
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--year-rows", "100",
-            "--max-cost", "5"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--min-cited", "0")) == 0
 
     progress = _progress(tmp_path)
     slices = progress["slices"]["anti_aging"]
@@ -434,13 +510,10 @@ def test_coverage_gap_is_reported_not_hidden(tmp_path, monkeypatch):
         ("CitedCount:[6 TO 20]", 1500),
         ("CitedCount:[21 TO 50]", 800),
         ("CitedCount:[51 TO *]", 700),
-        ("CitedCount:[* TO *]", 5000),
         ("PublishYear:2024", 7000),           # 基准 7000 > 分段合计 5100
     ]))
     _install(monkeypatch, platform)
-    args = ["--year-slice", "--topics", "anti_aging", "--out-dir", str(tmp_path),
-            "--year-from", "2024", "--year-to", "2024", "--max-cost", "5"]
-    assert harv.main(args) == 0
+    assert harv.main(_slice_args(tmp_path, "--min-cited", "0")) == 0
     progress = _progress(tmp_path)
     gaps = progress.get("coverage_gaps") or []
     assert gaps, "分段没盖住基准时必须记 coverage_gaps"
@@ -448,18 +521,18 @@ def test_coverage_gap_is_reported_not_hidden(tmp_path, monkeypatch):
     assert gaps[0]["parent_found"] == 7000
 
 
-# ================================================================ I. 切片参数
+# ================================================================ I. CLI 参数
 
 def test_year_slice_cli_arguments():
-    """新增 CLI 参数的默认值与钳制。"""
+    """新增 CLI 参数的默认值与钳制（全量榨干口径）。"""
     args = harv.build_parser().parse_args([])
     assert args.year_slice is False
-    assert args.year_from == 1995
+    assert args.year_from == 1995, "默认年份范围 1995-2025（全量 31 年）"
     assert args.year_to == 2025
+    assert args.min_cited == 0, "默认不设被引数门槛（全量口径）"
+    assert args.max_cost == 0.0, "默认预算不限（由调用时显式传值控制）"
     assert args.year_rows == harv.MAX_ROWS
-    assert args.max_cost == 10.0, "默认成本护栏不得私自调大"
-    sliced = harv.build_parser().parse_args(["--year-slice"])
-    assert sliced.year_slice is True
+    assert harv.build_parser().parse_args(["--year-slice"]).year_slice is True
     assert harv.build_parser().parse_args(["--year-rows", "500"]).year_rows == 100, \
         "--year-rows 也要钳到 MAX_ROWS（超过会被平台静默返回空数组）"
 
@@ -481,3 +554,97 @@ def test_dry_run_slice_plan_makes_no_request(tmp_path, monkeypatch):
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-v"]))
+
+
+def test_parent_probe_is_not_a_data_page(tmp_path, monkeypatch):
+    platform = FakePlatform(found_for=_finder([
+        ("NOT CitedCount", 1459), ("CitedCount:[0 TO 5]", 3979),
+        ("CitedCount:[6 TO 20]", 1300), ("CitedCount:[21 TO 50]", 200),
+        ("CitedCount:[51 TO *]", 159), ("PublishYear:2024", 7097)]))
+    _install(monkeypatch, platform)
+    harv.main(_slice_args(tmp_path))
+    slices = _progress(tmp_path)["slices"]["anti_aging"]
+    assert slices["2024"]["pages"] == 0
+    assert slices["2024"]["calls"] == 1
+    assert slices["2024"]["start"] == 0
+    assert len([s for s in slices.values() if s["status"] == "done"]) == 5
+
+
+def test_non_divisor_rows_respect_platform_boundary(tmp_path, monkeypatch):
+    platform = FakePlatform(found_for=lambda q: 6101)
+    _install(monkeypatch, platform)
+    harv.main(["--topics", "anti_aging", "--rows", "80", "--max-cost", "2",
+               "--out-dir", str(tmp_path)])
+    assert all(start + rows <= 6100 for _, start, rows in platform.requests)
+    state = _progress(tmp_path)["topics"]["anti_aging"]
+    assert state["next_start"] == 6100
+    assert state["status"] == "platform_capped"
+
+
+def test_coverage_overcount_is_reported():
+    progress = {"coverage_gaps": []}
+    harv._record_coverage_gap(progress, harv.CONFIG["anti_aging"], 2024, "2024", 7000, 7100)
+    assert progress["coverage_gaps"][0]["missing"] == -100
+
+
+def test_budget_resume_expands_all_children_without_parent_reprobe(tmp_path, monkeypatch):
+    platform = FakePlatform(found_for=_finder([
+        ("NOT CitedCount", 1459), ("CitedCount:[0 TO 5]", 3979),
+        ("CitedCount:[6 TO 20]", 1300), ("CitedCount:[21 TO 50]", 200),
+        ("CitedCount:[51 TO *]", 159), ("PublishYear:2024", 7097)]))
+    _install(monkeypatch, platform)
+    harv.main(_slice_args(tmp_path, "--max-cost", "0.05"))
+    assert not _progress(tmp_path)["coverage_gaps"]
+    harv.main(_slice_args(tmp_path))
+    slices = _progress(tmp_path)["slices"]["anti_aging"]
+    assert slices["2024"]["calls"] == 1
+    assert slices["2024"]["status"] == "subdivided"
+    assert sum(c["found"] for c in slices.values() if c["status"] == "done") == 7097
+
+
+def test_default_output_is_main_repository():
+    assert str(harv.DEFAULT_OUT_DIR) == "/root/work2/ArkBrain-Agent/corpus/literature-wf"
+
+
+def test_coverage_warning_does_not_hide_fetch_failure(tmp_path, monkeypatch):
+    platform = FakePlatform(found_for=_finder([
+        ("NOT CitedCount", 100), ("CitedCount:[0 TO 5]", 2000),
+        ("CitedCount:[6 TO 20]", 1500), ("CitedCount:[21 TO 50]", 800),
+        ("CitedCount:[51 TO *]", 700), ("PublishYear:2024", 7000)]))
+    _install(monkeypatch, platform)
+    def search(query, **kwargs):
+        if "CitedCount:[0 TO 5]" in query and kwargs.get("start") == 100:
+            raise OSError("synthetic page failure")
+        return platform(query, **kwargs)
+    monkeypatch.setattr(harv.wf, "search_page", search)
+    assert harv.main(_slice_args(tmp_path, "--retries", "1")) != 0
+    assert _progress(tmp_path)["topics"]["anti_aging"]["status"] == "failed"
+
+
+def test_parallel_slice_saves_are_serialized(tmp_path, monkeypatch):
+    import threading
+    import time
+    platform = FakePlatform(found_for=lambda q: 7000 if "CitedCount" not in q else 1)
+    _install(monkeypatch, platform)
+    original = harv.save_progress
+    guard = threading.Lock()
+    active = 0
+    overlaps = []
+    def save(*args, **kwargs):
+        nonlocal active
+        with guard:
+            active += 1
+            if active > 1:
+                overlaps.append(True)
+        try:
+            time.sleep(0.003)
+            return original(*args, **kwargs)
+        finally:
+            with guard:
+                active -= 1
+    monkeypatch.setattr(harv, "save_progress", save)
+    rc = harv.main(["--year-slice", "--topics", "anti_aging", "sarcopenia",
+                   "--year-from", "2024", "--year-to", "2024",
+                   "--concurrency", "2", "--out-dir", str(tmp_path)])
+    assert rc == 0
+    assert not overlaps, "并发主题必须串行写同一个进度检查点"

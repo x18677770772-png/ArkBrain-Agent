@@ -2,7 +2,7 @@
 """万方语料「年份切片」检索式构造与分段判据（纯逻辑，无网络、无 I/O）。
 
 【为什么需要这个模块】
-万方开放平台对**同一个检索式**的深分页有硬上限：**start >= 6100 时返回
+万方开放平台对**同一个检索式**的深分页有硬上限：**start + rows > 6100 时返回
 numFound=0 与空数组**（2026-11-15 真机实测，8 个主题逐一验证）。
 
 原抓取器把这当成了「抓完了」（status=done），于是 8 个主题各停在 ~6100 条：
@@ -11,27 +11,35 @@ numFound=0 与空数组**（2026-11-15 真机实测，8 个主题逐一验证）
 
 突破手段是把检索式**切小**：
   1. **年份切片**：(原式) AND PublishYear:{年}
-     实测「肌少症衰弱」31 个年份里 28 个 < 6100，可完整抓完；
+     实测「肌少症衰弱」逐年缩小命中集；超限年份进一步细分；
   2. 仍超限的年份再按 **CitedCount** 分段，逐层细分，最多 3 层；
      切不动的不静默丢 —— 记进 oversized_slices 交给运维。
 
-【CitedCount 分段必须带「缺失支」—— 2026-11-15 实测打脸】
-最直觉的三段法 `CitedCount:[0-5] / [6-20] / [21 TO *]` **会丢数据**：
-    (肌少症衰弱) AND PublishYear:2024   基准 numFound = 7,097
-        CitedCount:[0 TO 0]   -> 38
-        CitedCount:[1 TO 3]   -> 2,952
-        CitedCount:[4 TO 10]  -> 2,071
-        CitedCount:[11 TO *]  -> 577
-        分段合计 = 5,638      **缺 1,459 条**
-原因是那 1,459 条文献**CitedCount 字段本身缺失**，被区间条件排除
-（区间匹配不命中没有该字段的记录）。正确的切法是：
+【抓取范围：全量榨干】
+用户最终口径：**全量榨干，余额不够可以再充值，不要为省钱放弃数据量**。
+  · 年份范围 1995–2025（--year-from / --year-to，默认全覆盖）
+  · --min-cited 默认 0（不设被引数门槛）
+  · --max-cost 默认 0（不限）—— **由调用时显式传值控制**，不设默认上限；
+    实跑时务必显式传 --max-cost，别一个手滑把余额烧光。
 
+【⚠️ 超限年份的二次细分必须带「引用数缺失」支 —— 否则静默丢 ~20%】
+不加被引数门槛时，切片里既有「有 CitedCount 值」的记录，也有「CitedCount
+字段缺失」的记录。后者**不参与区间匹配**，会被分段条件整批排除：
+    (肌少症衰弱) AND PublishYear:2024   基准 = 7,097
         CitedCount:[* TO *]      -> 5,638   （有引用数字段）
         NOT CitedCount:[* TO *]  -> 1,459   （字段缺失，必须单独抓）
         合计 = 7,097 = 基准 ✓
+只抓前者就丢 1,459 条（实测这批质量很好：lncRNA 在肌少-骨质疏松症中的作用
+机制、铁死亡在肌肉减少症发病机制中的研究进展等，摘要 181–691 字）。
+「字段缺失的数据被过滤条件静默丢弃」正是「榨干」变假话的典型，故缺失支强制。
 
-「字段缺失的数据被过滤条件静默丢弃」正是「榨干」变假话的典型 ——
-所以缺失支是**强制**的，不是可选优化。
+【被引数下限（--min-cited，默认 0）与缺失支的关系 —— 两者互斥】
+``CitedCount:[N TO *]`` 是**区间**条件，只匹配**有** CitedCount 字段值的记录；
+字段缺失的记录不参与区间匹配。故：
+  · min_cited > 0 -> 切片里不可能有「字段缺失」的记录 -> **不需要** NOT 缺失支；
+  · min_cited = 0 -> 切片里可能有「字段缺失」的记录 -> **必须**单独抓
+    ``NOT CitedCount:[* TO *]``。
+按 min_cited 显式区分，绝不靠「记得加」。
 
 【本模块的边界】
 只放**纯函数**：检索式构造、区间切分、切片 ID、结束状态判定、页数估算。
@@ -42,12 +50,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-#: 平台深分页上限：start >= 6100 时返回 numFound=0 与空数组（2026-11-15 实测）。
+#: 平台深分页上限：start + rows > 6100 时返回 numFound=0 与空数组（2026-11-15 实测）。
 PLATFORM_START_CAP = 6100
 
 #: 年份切片的递归细分深度上限。
-#: 深度 0 = 年切片；1 = 有引用支 / 缺失支；2 = 被引分段；3 = 分段再二分。
-#: 深度 3 仍超限 -> 记 oversized_slices（终态，不静默丢）。
+#: 深度 0 = 年切片；1 = 被引分段；2/3 = 分段再二分。超过即记 oversized_slices。
 MAX_SLICE_DEPTH = 3
 
 #: 切片结束状态 —— 「抓完」与「被平台掐断」必须能区分开。
@@ -63,10 +70,9 @@ STATUS_PLATFORM_CAPPED = "platform_capped"  # 平台深分页上限 —— 不�
 class CitedBand:
     """一个 CitedCount 切片区间。
 
-    三种形态：
-      · ``CitedBand(0, 5)``      -> ``CitedCount:[0 TO 5]``   区间
-      · ``CITED_HAS``            -> ``CitedCount:[* TO *]``   全部有引用数的记录
-      · ``CITED_MISSING``        -> ``NOT CitedCount:[* TO *]`` 引用数字段缺失的记录
+    两种形态：
+      · ``CitedBand(0, 5)``   -> ``CitedCount:[0 TO 5]``   区间
+      · ``CITED_MISSING``    -> ``NOT CitedCount:[* TO *]`` 引用数字段缺失的记录
     """
 
     lo: int | None
@@ -94,24 +100,46 @@ class CitedBand:
         return f"cited[{lo_text} TO {hi_text}]"
 
 
-#: 「有引用数」支：全部 CitedCount 字段有值的记录。
-CITED_HAS = CitedBand(None, None, False)
-
 #: 「引用数缺失」支：CitedCount 字段**没有值**的记录。
-#: 必须单独抓 —— 否则这批（约占超限年份 20%）会被区间条件静默丢弃。
+#: 只在 min_cited == 0 时需要 —— 带被引数下限时这批记录已被区间条件排除。
 CITED_MISSING = CitedBand(None, None, True)
 
-#: 有引用支的初始分段（覆盖全部非负整数，四段互不重叠）。
-#:
-#: 前三段沿用实测口径 [0-5] / [6-20] / [21-*]；第四段是把开放上界段
-#: [21 TO *] 按阶梯再切一刀（[21 TO 50] / [51 TO *]）——
-#: 高被引长尾最集中，先给它一个上界，剩下的 [51 TO *] 若仍超限还能再二分。
-CITED_BANDS: tuple[CitedBand, ...] = (
-    CitedBand(0, 5), CitedBand(6, 20), CitedBand(21, 50), CitedBand(51, None),
+#: 被引分段的边界阶梯：每档给出两个边界 (b1, b2)，末段为开放上界。
+#: min_cited=0 固定边界 5 / 20 / 50；正下限沿用下方阶梯。
+#: min_cited>0 从下一档起算（被引数下限抬高后，低被引段没有意义）。
+CITED_BOUNDARY_LADDER: tuple[tuple[int, int], ...] = (
+    (5, 20), (20, 50), (50, 100), (100, 200), (200, 500), (500, 1000),
 )
 
-#: 开放上界段（[lo TO *]）的阶梯切分上界，按当前深度取。
-CITED_OPEN_LADDER: tuple[int, ...] = (50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000)
+
+def min_cited_clause(min_cited: int) -> str:
+    """被引数下限子句：``CitedCount:[5 TO *]``（min_cited=0 时不用 —— 会漏掉字段缺失的记录）。"""
+    return f"CitedCount:[{min_cited} TO *]"
+
+
+def cited_bands(min_cited: int) -> tuple[CitedBand, ...]:
+    """生成被引分段（互不重叠，覆盖 >= min_cited 的全部整数）。
+
+    min_cited = 0（默认，全量口径）-> ``[0,5]`` / ``[6,20]`` / ``[21,50]`` / ``[51,*]``
+        （用户 2026-11-15 实测口径：2024 年 3,979 + ~1,300 + ~350 = 5,638，
+          加上 NOT 缺失支 1,459 = 7,097 = 基准 ✓）
+    min_cited > 0 -> 首段从 min_cited 起，边界取阶梯的下一档：
+        min_cited=5 -> ``[5,20]`` / ``[21,50]`` / ``[51,*]``
+    """
+    if min_cited == 0:
+        return (CitedBand(0, 5), CitedBand(6, 20),
+                CitedBand(21, 50), CitedBand(51, None))
+    ladder = CITED_BOUNDARY_LADDER
+    if min_cited > 0:
+        ladder = tuple(pair for pair in ladder if pair[0] > min_cited)
+        if not ladder:
+            return (CitedBand(min_cited, None),)
+    for b1, b2 in ladder:
+        if min_cited <= b1:
+            return (CitedBand(min_cited, b1),
+                    CitedBand(b1 + 1, b2),
+                    CitedBand(b2 + 1, None))
+    return (CitedBand(min_cited, None),)
 
 
 def classify_page_end(num_found: int, start: int) -> str:
@@ -123,7 +151,7 @@ def classify_page_end(num_found: int, start: int) -> str:
       · ``"platform_capped"`` —— **平台深分页上限**：numFound 归零，但我们已经翻过页
 
     【为什么必须区分 —— 这是本次修的核心缺陷】
-    万方在 start >= 6100 时返回 numFound=0 与空数组，**和「真的没有数据」
+    万方在 start + rows > 6100 时返回 numFound=0 与空数组，**和「真的没有数据」
     一模一样**。原实现只看「本页 0 条」就置 status=done，于是：
         真实命中 147,406  ->  实际抓到 6,100  ->  状态写着「done」。
     判据必须是 **start 是否已经翻过页**：
@@ -140,7 +168,7 @@ def classify_page_end(num_found: int, start: int) -> str:
 def year_slice_query(base_query: str, year: int) -> str:
     """年切片检索式：(原式) AND PublishYear:{年}。
 
-    实测「肌少症衰弱」按年切片后，31 个年份里 28 个命中 < 6100 —— 可完整抓完。
+    超限年份由被引分段继续细分。
     """
     return f"({base_query}) AND PublishYear:{year}"
 
@@ -156,15 +184,18 @@ def cited_band_query(base_query: str, lo: int | None, hi: int | None) -> str:
 
 
 def build_slice_query(base_query: str, year: int,
-                      bands: tuple[CitedBand, ...]) -> str:
-    """切片检索式 = 年切片检索式 + 最具体的那一段 CitedCount 条件。
+                      bands: tuple[CitedBand, ...], min_cited: int = 0) -> str:
+    """切片检索式。
 
-    只需带**最后一段**条件：细分链是「逐步收窄」的，后一段必然蕴含前一段
-    （``CitedCount:[0 TO 5] AND CitedCount:[0 TO 2]`` 等价于 ``CitedCount:[0 TO 2]``），
-    全带上只是让检索式变长、白占解析开销。
+    · 年切片（bands 为空）-> 年份条件 + 被引数下限（min_cited=0 时不加下限 ——
+      加了会把「CitedCount 字段缺失」的记录全排掉，那批只能靠 NOT 支捞回来）；
+    · 被引分段 -> 年份条件 + 该段区间条件。
+      段区间本身就蕴含了被引数下限（段从 min_cited 起算），故**不再叠加**下限条件。
     """
     query = year_slice_query(base_query, year)
     if not bands:
+        if min_cited > 0:
+            return f"{query} AND {min_cited_clause(min_cited)}"
         return query
     return f"{query} AND {bands[-1].clause()}"
 
@@ -173,9 +204,9 @@ def slice_id_for(year: int, bands: tuple[CitedBand, ...]) -> str:
     """切片 ID —— 进度文件 ``slices`` 子结构的键。
 
     · 年切片      -> ``"2024"``
-    · 有引用支    -> ``"2024#cited[* TO *]"``
+    · 被引分段    -> ``"2024#cited[5 TO 20]"``
     · 缺失支      -> ``"2024#NOTcited[* TO *]"``
-    · 被引分段    -> ``"2024#cited[* TO *]/cited[0 TO 5]"``
+    · 再分的分段  -> ``"2024#cited[51 TO *]/cited[103 TO *]"``
 
     ID 必须**可复现**：同一份切片计划重跑时 ID 相同，才谈得上断点续抓。
     """
@@ -184,37 +215,39 @@ def slice_id_for(year: int, bands: tuple[CitedBand, ...]) -> str:
     return f"{year}#" + "/".join(band.label() for band in bands)
 
 
-def split_slice_bands(bands: tuple[CitedBand, ...]
+def split_slice_bands(bands: tuple[CitedBand, ...], min_cited: int = 0
                       ) -> list[tuple[CitedBand, ...]]:
     """把当前切片再切一刀，返回子切片链列表。
 
     规则：
-      · 年切片（bands 为空）-> 两支：``cited[* TO *]`` / ``NOT cited[* TO *]``
-      · 有引用支            -> 四段：``[0-5]`` / ``[6-20]`` / ``[21-50]`` / ``[51-*]``
-      · 有限区间 ``[lo,hi]``-> 对半切 ``[lo,mid]`` / ``[mid+1,hi]``
-      · 开放上界 ``[lo,*]`` -> 阶梯切 ``[lo,TOP]`` / ``[TOP+1,*]``
+      · 年切片（bands 为空）
+          -> 被引分段（按固定边界，首段从 min_cited 起算）
+          -> min_cited=0 时**额外**加一支 ``NOT CitedCount:[* TO *]``
+             （带被引数下限时那批记录已被排除，不需要这一支）
+      · 有限区间 ``[lo,hi]`` -> 对半切 ``[lo,mid]`` / ``[mid+1,hi]``
+      · 开放上界 ``[lo,*]`` -> 几何切 ``[lo,2*lo]`` / ``[2*lo+1,*]``
       · 缺失支 / 退化区间  -> 切不动（返回空列表 = 叶子）
 
     切不动时返回空列表，调用方据此记 oversized_slices（**不得静默丢弃**）。
     """
     if not bands:
-        return [(CITED_HAS,), (CITED_MISSING,)]
+        children = [(band,) for band in cited_bands(min_cited)]
+        if min_cited <= 0:
+            children.append((CITED_MISSING,))
+        return children
     last = bands[-1]
     if last.is_missing:
         return []                                   # 缺失支没有 CitedCount 可切
-    if last.lo is None and last.hi is None:
-        # 有引用支 -> 固定四段（见 CITED_BANDS 的说明）
-        return [bands + (band,) for band in CITED_BANDS]
     if last.hi is not None:
         if last.lo is None or last.hi <= last.lo:
             return []
         mid = (last.lo + last.hi) // 2
         return [bands + (CitedBand(last.lo, mid),),
                 bands + (CitedBand(mid + 1, last.hi),)]
-    # 开放上界 -> 阶梯切
-    index = max(0, min(len(bands) - 1, len(CITED_OPEN_LADDER) - 1))
-    top = CITED_OPEN_LADDER[index]
-    return [bands + (CitedBand(last.lo, top),),
+    # 开放上界 -> 几何切（[51 TO *] -> [51 TO 102] / [103 TO *]）
+    lo = last.lo if last.lo is not None else 0
+    top = max(lo + 1, lo * 2)
+    return [bands + (CitedBand(lo, top),),
             bands + (CitedBand(top + 1, None),)]
 
 
@@ -229,18 +262,3 @@ def estimate_pages(found: int, rows: int) -> int:
         return 0
     usable = min(found, PLATFORM_START_CAP)
     return (usable + rows - 1) // rows
-
-
-@dataclass(frozen=True)
-class SlicePlanEntry:
-    """切片计划里的一项（--dry-run 计划输出用）。"""
-
-    topic_key: str
-    label: str
-    year: int
-    slice_id: str
-    query: str
-    found: int
-    pages: int
-    depth: int
-    oversized: bool = False
