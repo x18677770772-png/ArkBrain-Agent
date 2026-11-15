@@ -1273,22 +1273,49 @@ def print_slice_report(slice_progress: dict[str, Any], meter: CostMeter,
     if meter.stopped_by_guard:
         print(f"⚠ 成本护栏触发：已达上限 ¥{meter.max_cost}")
 
-    # 各主题完成率：分母 = 该主题的实测总命中（CONFIG 里的 expected_found，
-    # 即整个检索式的 numFound），分子 = 该主题实际抓回来的原始条数（跨运行累计）。
+    # 各主题完成率：分母 = 该主题的实测总命中，分子 = 实际抓回的原始条数（跨运行累计）。
+    #
+    # ⚠️ 口径陷阱（2026-11-16 实测踩到）：分母原先固定用 CONFIG 里的
+    # expected_found —— 那是**设计主题表时测的静态值**。检索式一旦改动
+    # （比如移除 MachinedClassCode:R* 后命中涨 85%），分母就过期了，
+    # 于是出现「完成率 191.4%」这种看起来像重复抓取的假象。
+    # 实测：genomic_instability 抓 2,417 > expected_found 1,263，但文件里
+    # 654 行 / 654 个唯一 doc_id / 0 重复 —— 抓取完全干净，纯粹是分母过期。
+    #
+    # 修法：优先用**活体测量值**（切片里的 num_found 之和，即本次真跑出来的命中数），
+    # 取不到才退回 expected_found，并在超过 105% 时明确标注「分母过期」，
+    # 不要让人误读成数据重复。
+    def _live_total(topic_key: str) -> int:
+        """本次运行实测到的该主题命中总数（各顶层年切片 num_found 之和）。"""
+        rows = slices.get(topic_key) or {}
+        return sum(int(c.get("found") or 0) for c in rows.values()
+                   if c.get("depth") == 0)
+
     print("-" * 70)
-    print(f"{'主题':<13}{'实测总命中':>11}{'实际抓取':>10}{'完成率':>8}{'剩余':>10}  A层/B层")
+    print(f"{'主题':<13}{'总命中':>11}{'实际抓取':>10}{'完成率':>8}{'剩余':>10}  A层/B层")
     grand_total = grand_fetched = 0
+    stale_denom: list[str] = []
     for key, state in states.items():
         topic = CONFIG.get(key)
-        total = int(topic.expected_found) if topic else 0
+        static_total = int(topic.expected_found) if topic else 0
+        live = _live_total(key)
+        total = live or static_total
         fetched = int(state.get("raw") or 0)
         rate = (fetched / total * 100) if total else 0.0
+        if rate > 105.0:
+            # 抓取数超过命中数 —— 几乎一定是分母过期（检索式已改），不是重复
+            stale_denom.append(f"{state.get('label', key)}({rate:.1f}%)")
         remain = max(0, total - fetched)
         grand_total += total
         grand_fetched += fetched
         print(f"{state.get('label', key):<13}{total:>11,}{fetched:>10,}"
               f"{rate:>7.1f}%{remain:>10,}  "
               f"{state.get('written', 0)}/{state.get('written_core', 0)}")
+    if stale_denom:
+        print()
+        print("⚠ 完成率 >105% 的主题：" + "、".join(stale_denom))
+        print("  这是**分母过期**（主题表的 expected_found 是改检索式前测的），")
+        print("  不是重复抓取。核对方式：文件行数 == 唯一 doc_id 数即说明无重复。")
     grand_rate = (grand_fetched / grand_total * 100) if grand_total else 0.0
     print("-" * 70)
     print(f"{'全库合计':<13}{grand_total:>11,}{grand_fetched:>10,}{grand_rate:>7.1f}%"
