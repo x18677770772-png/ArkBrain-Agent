@@ -501,13 +501,64 @@ def test_registry_reject_reason_counters() -> None:
     assert reg.rejected_by_reason_b == {"非核心期刊": 1}
 
 
-def test_config_has_eight_longevity_topics() -> None:
-    """默认 8 个长寿医学主题，检索式非空。"""
-    assert len(harv.CONFIG) == 8
+def test_config_covers_longevity_pyramid() -> None:
+    """主题表必须按 Longevity Pyramid 五层覆盖，且无孤儿主题。
+
+    2026-11-16 从 8 个主题扩到 21 个 —— 用户裁定「长寿医学是多学科集合，
+    运动学、生活方式、成分学、心理学，等等都是考量的维度」。
+    原 8 主题偏分子机制，心理学/睡眠/社会连接维度完全空白。
+
+    这里断言的是**结构完整性**而不是固定数量：主题会继续增加，
+    写死 len()==8 会让每次扩表都要改测试，那是噪声不是保护。
+    """
+    assert len(harv.CONFIG) >= 8
     for key, topic in harv.CONFIG.items():
         assert topic.key == key
         assert topic.query.strip()
         assert topic.expected_found > 0
+
+
+def test_every_topic_belongs_to_a_pyramid_layer() -> None:
+    """无孤儿主题：每个主题至少挂在金字塔一层。"""
+    mapped = set()
+    for topics in harv.PYRAMID_TOPIC_MAP.values():
+        mapped |= set(topics)
+    orphans = [k for k in harv.CONFIG if k not in mapped]
+    assert orphans == [], f"孤儿主题（未挂金字塔任何层）: {orphans}"
+
+
+def test_pyramid_map_references_existing_topics() -> None:
+    """映射不得引用不存在的主题 —— 否则覆盖率统计会静默失真。"""
+    for layer, topics in harv.PYRAMID_TOPIC_MAP.items():
+        for t in topics:
+            assert t in harv.CONFIG, f"{layer} 引用了不存在的主题 {t}"
+    for hallmark, topics in harv.HALLMARK_TOPIC_MAP.items():
+        for t in topics:
+            assert t in harv.CONFIG, f"{hallmark} 引用了不存在的主题 {t}"
+
+
+def test_all_twelve_hallmarks_have_topic_support() -> None:
+    """12 项衰老标志每项都要有主题支撑（否则数据集在机制维度不完整）。"""
+    assert len(harv.HALLMARK_TOPIC_MAP) == 12
+    for hallmark, topics in harv.HALLMARK_TOPIC_MAP.items():
+        assert topics, f"{hallmark} 无主题支撑"
+
+
+def test_psychology_dimension_exists() -> None:
+    """用户裁定明确点名「心理学」—— 必须有专属主题，不能靠 cognition 兜底。
+
+    且检索式必须绑定衰老语境：第一轮探测「心理」单独做词 → 844,846 条
+    全学科噪声，不是长寿医学语料。
+    """
+    assert "psychology" in harv.CONFIG
+    q = harv.CONFIG["psychology"].query
+    assert "衰老" in q or "老年" in q, "心理学检索式必须绑定衰老语境"
+
+
+def test_sleep_is_independent_topic_from_cognition() -> None:
+    """睡眠独立成题：cognition 把睡眠与认知混在一起，粒度太粗。"""
+    assert "sleep" in harv.CONFIG
+    assert harv.CONFIG["sleep"].key != harv.CONFIG["cognition"].key
 
 
 # ================================================================ C. 入库映射

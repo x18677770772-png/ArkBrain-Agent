@@ -161,6 +161,104 @@ CONFIG: dict[str, Topic] = {
     "cognition": Topic("cognition", "睡眠认知",
                               "(睡眠障碍 OR 认知功能 OR 阿尔茨海默) AND MachinedClassCode:R*",
                               98_485),
+
+    # ==================================================================
+    # 以下 10 个主题为 2026-11-16 按 Longevity Pyramid 五层补齐
+    #
+    # 【为什么补】用户裁定「长寿医学是多学科集合，运动学、生活方式、成分学、
+    #   心理学，等等都是考量的维度」。原 8 主题偏分子机制，两个明显缺口：
+    #     · 心理学 / 睡眠 / 社会连接 —— 金字塔 L2「生活方式」的心理维度完全空白
+    #     · 端粒 / 蛋白稳态 / 细胞衰老 —— 12 项衰老标志里中文产出最少的三项
+    #   数据库实测证据（84,857 行标注后）：
+    #     线粒体 14,136 条 vs 端粒 742 条 vs 基因组不稳定 506 条 —— 偏科严重
+    #
+    # 【检索式设计原则（三轮探测得出，记入误判档案）】
+    #   学科名单独做检索词 = 把整个学科拉进来，不是长寿医学语料：
+    #     · 「心理」单独 → 844,846 条（全学科噪声）
+    #     · 「护理」「养老」单独 → 1,438,650 条
+    #     · 「补益」「针灸」单独 → 162,896 条
+    #   → 凡「学科名」类主题词，必须显式绑定衰老语境 (AGE)，
+    #     否则主题词本身不能界定领域边界。
+    #
+    #   numFound 全部为 2026-11-16 实测值（探测成本 ¥0.34，三轮共 20 个候选）。
+    # ==================================================================
+    "psychology": Topic("psychology", "心理情绪",
+                        "(心理 OR 抑郁 OR 焦虑 OR 压力 OR 孤独感)"
+                        " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                        67_437),
+    "sleep": Topic("sleep", "睡眠节律",
+                   "(睡眠质量 OR 失眠 OR 睡眠障碍 OR 昼夜节律)"
+                   " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                   12_118),
+    "exercise": Topic("exercise", "运动干预",
+                      "(运动干预 OR 有氧运动 OR 抗阻训练 OR 体力活动 OR 最大摄氧量)"
+                      " AND MachinedClassCode:R*",
+                      80_547),
+    "hormone": Topic("hormone", "激素内分泌",
+                     "(更年期 OR 绝经 OR 睾酮 OR 性激素 OR 生长激素)"
+                     " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                     8_607),
+    "tcm": Topic("tcm", "中医养生",
+                 "(中医养生 OR 治未病 OR 补益 OR 针灸)"
+                 " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                 8_328),
+    "skin_aging": Topic("skin_aging", "皮肤老化",
+                        "(皮肤老化 OR 光老化 OR 皮肤衰老 OR 抗皱) AND MachinedClassCode:R*",
+                        4_573),
+    "social": Topic("social", "社会连接",
+                    "(社会支持 OR 社交 OR 社会孤立 OR 独居)"
+                    " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                    6_996),
+    "sensory": Topic("sensory", "感官功能",
+                     "(听力下降 OR 视力下降 OR 嗅觉减退)"
+                     " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                     1_577),
+    "exposome": Topic("exposome", "环境暴露",
+                      "(环境暴露 OR 内分泌干扰物 OR PM2.5 OR 持久性有机污染物)"
+                      " AND MachinedClassCode:R*",
+                      7_307),
+    "telomere": Topic("telomere", "端粒基因组",
+                      "(端粒 OR 端粒酶 OR 基因组不稳定 OR DNA损伤修复)"
+                      " AND MachinedClassCode:R*",
+                      13_255),
+    "senescence": Topic("senescence", "细胞衰老",
+                        "(细胞衰老 OR 衰老细胞 OR SASP) AND MachinedClassCode:R*",
+                        14_320),
+    "proteostasis": Topic("proteostasis", "蛋白稳态",
+                          "(自噬 OR 蛋白质稳态 OR 热休克蛋白 OR 蛋白酶体)"
+                          " AND (衰老 OR 老年 OR 增龄 OR 高龄) AND MachinedClassCode:R*",
+                          3_730),
+    "nutrient_sensing": Topic("nutrient_sensing", "营养感知",
+                              "(mTOR OR AMPK OR 热量限制 OR 间歇性禁食)"
+                              " AND MachinedClassCode:R*",
+                              14_376),
+}
+
+#: 金字塔五层 → 主题映射（用于覆盖率审计：哪一层还没有专属主题）
+PYRAMID_TOPIC_MAP: dict[str, tuple[str, ...]] = {
+    "L1_diagnostics": ("epigenetics", "telomere", "sensory", "exposome"),
+    "L2_lifestyle": ("exercise", "sleep", "psychology", "social",
+                     "nutrition", "tcm", "skin_aging"),
+    "L3_supplements": ("nutrition", "microbiome", "nutrient_sensing"),
+    "L4_pharmacological": ("metabolic", "nad_mito", "hormone",
+                           "anti_aging", "sarcopenia"),
+    "L5_experimental": ("senescence", "proteostasis", "telomere", "cognition"),
+}
+
+#: 12 项衰老标志 → 主题映射（用于缺口审计）
+HALLMARK_TOPIC_MAP: dict[str, tuple[str, ...]] = {
+    "H01_genomic": ("telomere",),
+    "H02_telomere": ("telomere",),
+    "H03_epigenetic": ("epigenetics",),
+    "H04_proteostasis": ("proteostasis",),
+    "H05_autophagy": ("proteostasis",),
+    "H06_nutrient": ("nutrient_sensing",),
+    "H07_mitochondria": ("nad_mito",),
+    "H08_senescence": ("senescence",),
+    "H09_stem_cell": ("senescence",),
+    "H10_communication": ("psychology",),
+    "H11_inflammation": ("anti_aging",),
+    "H12_dysbiosis": ("microbiome",),
 }
 
 TOPIC_ALIASES = {"diabetes": "metabolic", "sleep_cognition": "cognition"}
