@@ -724,7 +724,8 @@ def _pump_pages(topic: Topic, query_topic: Topic, cursor: dict[str, Any],
                 return ws.STATUS_NEEDS_SPLIT
             cursor["pages"] += 1
             for failure in state["failed_pages"]:
-                if failure["start"] == start:
+                if (failure["start"] == start and
+                        failure.get("slice") == cursor.get("slice_id")):
                     failure["recovered"] = True
             wrote_a, wrote_b = _store_page(topic, cursor, state, items, args,
                 registry, a_fh, b_fh, ctx.out_dir)
@@ -1106,20 +1107,22 @@ def print_slice_report(slice_progress: dict[str, Any], meter: CostMeter,
 
     # 覆盖核对：被细分的年切片，逐个核对「父片 found vs 子片 found 之和」。
     # 差值非 0 = 有记录既没被父片抓到、也没被子片覆盖 —— 必须报警。
-    subdivided = [c for c in all_cursors
+    subdivided = [(key, c) for key, topic_slices in slices.items()
+                  for c in topic_slices.values()
                   if c.get("depth") == 0 and c.get("status") == ws.STATUS_SUBDIVIDED]
     if subdivided:
         print("\n覆盖核对（父片 found vs 子片 found 之和）：")
         print(f"{'主题':<12}{'年份':>6}{'父片':>9}{'子片合计':>10}{'差值':>8}  子片数")
-        for parent in sorted(subdivided, key=lambda c: (c.get("topic", ""),
-                                                         c.get("year", 0))):
-            topic_slices = slices.get(parent.get("topic"), {})
+        for topic_key, parent in sorted(subdivided, key=lambda pair: (pair[0],
+                                                         pair[1].get("year", 0))):
+            topic_slices = slices[topic_key]
             children = [c for c in topic_slices.values()
                         if c.get("depth") == 1 and c.get("year") == parent.get("year")]
             covered = sum(int(c.get("found") or 0) for c in children)
             diff = int(parent.get("found") or 0) - covered
             flag = "" if diff == 0 else "  ⚠ 有记录没被抓到"
-            print(f"{parent.get('label', ''):<12}{parent.get('year'):>6}"
+            label = states.get(topic_key, {}).get("label", topic_key)
+            print(f"{label:<12}{parent.get('year'):>6}"
                   f"{parent.get('found', 0):>9,}{covered:>10,}{diff:>8,}"
                   f"  {len(children)}{flag}")
     if oversized:
@@ -1440,7 +1443,8 @@ def print_summary(states: dict[str, dict[str, Any]], meter: CostMeter,
     if meter.stopped_by_guard:
         print(f"⚠ 成本护栏触发：已达上限 ¥{meter.max_cost}")
     print(f"总耗时              : {elapsed:.0f}s")
-    failures = [(s['label'], f) for s in states.values() for f in s['failed_pages']]
+    failures = [(s['label'], f) for s in states.values() for f in s['failed_pages']
+                if not f.get("recovered")]
     if failures:
         print(f"\n⚠ 失败页 {len(failures)} 个（已记入 {PROGRESS_NAME}，重跑会从此重试）：")
         for label, f in failures:

@@ -19,7 +19,7 @@
      · 没有 slices 键的旧进度文件必须能读，且 topics 不丢
   F. 成本护栏
      · --max-cost 0.05 时第 6 次调用前必须停（BudgetExhausted）
-     · 默认 --max-cost 必须是 25（全量榨干要 ¥113.9，余额只有 ¥53.52）
+     · 默认 --max-cost 为 0（不限），显式预算仍必须严格执行
   G. 幂等
      · 同一 doc_id 重复出现不得重复写入（沿用 Registry）
   H. 不丢数据（2026-11-15 实测打脸后新增的回归防线）
@@ -27,7 +27,7 @@
        -> 必须生成 5 个切片（4 个有引用 + 1 个 NOT 缺失支），各切片命中数之和 == 7,097
 
 【为什么 H 是硬断言】
-最直觉的三段法（CitedCount:[0-5]/[6-20]/[21 TO *]）会丢掉 CitedCount 字段
+仅用区间分段、不补 NOT 支时，会丢掉 CitedCount 字段
 缺失的记录 —— 实测 7,097 条里丢掉 1,459 条（20%）。「字段缺失的数据被过滤
 条件静默丢弃」正是「榨干」变成假话的典型，故钉死成回归断言。
 
@@ -619,6 +619,8 @@ def test_coverage_warning_does_not_hide_fetch_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(harv.wf, "search_page", search)
     assert harv.main(_slice_args(tmp_path, "--retries", "1")) != 0
     assert _progress(tmp_path)["topics"]["anti_aging"]["status"] == "failed"
+    failures = _progress(tmp_path)["topics"]["anti_aging"]["failed_pages"]
+    assert any(not f.get("recovered") for f in failures), "其他子片的同游标成功不能恢复本片失败"
 
 
 def test_parallel_slice_saves_are_serialized(tmp_path, monkeypatch):
@@ -648,3 +650,32 @@ def test_parallel_slice_saves_are_serialized(tmp_path, monkeypatch):
                    "--concurrency", "2", "--out-dir", str(tmp_path)])
     assert rc == 0
     assert not overlaps, "并发主题必须串行写同一个进度检查点"
+
+
+def test_slice_report_uses_topic_mapping_for_coverage(capsys):
+    cursors = {"2024": {"year": 2024, "depth": 0, "found": 7000,
+                        "status": "subdivided", "start": 0}}
+    for i in range(5):
+        cursors[f"child-{i}"] = {"year": 2024, "depth": 1, "found": 1400,
+                                 "status": "done", "start": 1400}
+    harv.print_slice_report({"slices": {"anti_aging": cursors}},
+                            harv.CostMeter(0), {"anti_aging": {"label": "抗衰老"}}, 0)
+    section = capsys.readouterr().out.split("覆盖核对（父片 found vs 子片 found 之和）：")[1]
+    row = next(line for line in section.splitlines() if "2024" in line)
+    assert row.split() == ["抗衰老", "2024", "7,000", "7,000", "0", "5"]
+
+
+def test_recovered_retry_is_not_reported_as_pending_failure(tmp_path, monkeypatch, capsys):
+    platform = FakePlatform(found_for=lambda q: 1)
+    _install(monkeypatch, platform)
+    attempts = 0
+    def search(query, **kwargs):
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            raise OSError("synthetic transient failure")
+        return platform(query, **kwargs)
+    monkeypatch.setattr(harv.wf, "search_page", search)
+    assert harv.main(_slice_args(tmp_path, "--retries", "2", "--backoff", "0")) == 0
+    assert "重跑会从此重试" not in capsys.readouterr().out
+    assert _progress(tmp_path)["topics"]["anti_aging"]["failed_pages"][0]["recovered"]
