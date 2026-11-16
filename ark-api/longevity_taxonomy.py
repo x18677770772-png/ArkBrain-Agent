@@ -142,6 +142,21 @@ HALLMARK_SENESCENCE = (
     "细胞衰老", "cellular senescence", "衰老细胞", "p16", "p21",
     "SASP", "衰老相关分泌表型", "senolytic", "衰老细胞清除",
     "达沙替尼", "槲皮素",
+    # ⚠️ 英文词形补充（2026-11-16 实测）：原表只有 "cellular senescence" 一个英文词，
+    # 导致 senescence 主题 3,000 篇里 H08 覆盖率仅 15.7% —— 大量真综述打不上。
+    # 反例《Hallmarks of Aging: An Autophagic Perspective》是标准衰老综述，
+    # 只因摘要写 "decrease with age" / "aging" 就漏标，而 "cellular senescence"
+    # 这类完整短语在摘要里出现率低得多。
+    # 注意：'aging'/'ageing' 本身太泛（任何领域都有），只在**带衰老机制线索**时才算，
+    # 所以这里用 senescence 词族而非裸 aging —— 裸 aging 交给 RELEVANCE_HIGH 管。
+    "senescence", "senescent", "senescing",
+    "senescence-associated", "senescence associated",
+    "replicative senescence", "oncogene-induced senescence",
+    "senotherapeutic", "senomorphics", "senolysis",
+    "p16INK4a", "p16ink4a", "p21Cip1", "p16INK4A",
+    "senescence marker", "senescent cell", "senescent cells",
+    "premature senescence", "stress-induced premature senescence",
+    "SIPS", "growth arrest", "irreversible growth arrest",
 )
 HALLMARK_STEM_CELL = (
     "干细胞耗竭", "干细胞", "组织再生", "再生能力", "骨髓",
