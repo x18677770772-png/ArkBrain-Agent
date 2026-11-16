@@ -115,6 +115,58 @@ def xml_to_text(xml: str) -> dict[str, Any]:
     m = re.search(r"<article-title>(.*?)</article-title>", xml, re.S)
     out["title"] = clean(m.group(1)) if m else ""
 
+    # ⚠️ 刊名/年份/DOI 必须从 JATS 的 <journal-meta> 与 <article-meta> 里取。
+    # 2026-11-16 实测：1,800 篇落盘记录 journal 字段 **100% 为空** ——
+    # 因为原实现只从检索结果取 `journalTitle`，而 Europe PMC 的检索响应
+    # 对 OA 全文批次并不总带该字段。入库时 journal/pub_year 是必填，
+    # 空值会让这批文献无法按刊名/年份筛选（等于丢掉两个检索维度）。
+    jm = re.search(r"<journal-meta[^>]*>(.*?)</journal-meta>", xml, re.S)
+    if jm:
+        jt = re.search(r"<journal-title[^>]*>(.*?)</journal-title>", jm.group(1), re.S)
+        if not jt:
+            # 有些刊物只有 <journal-id journal-id-type="publisher"> 或缩写
+            jt = re.search(r"<journal-id[^>]*>(.*?)</journal-id>", jm.group(1), re.S)
+        out["journal"] = clean(jt.group(1)) if jt else ""
+        # ⚠️ 不要依赖 `issn-type` 属性 —— 实测 1,800 篇里该属性缺失率 100%，
+        # 正则写成 `issn-type="print|electronic"` 会一条都匹配不到。
+        # 直接取第一个 <issn>，优先 electronic。
+        all_issn = re.findall(r"<issn[^>]*>(.*?)</issn>", jm.group(1), re.S)
+        elec = re.search(r'<issn[^>]*issn-type="electronic"[^>]*>(.*?)</issn>',
+                         jm.group(1), re.S)
+        if elec:
+            out["issn"] = clean(elec.group(1))
+        elif all_issn:
+            out["issn"] = clean(all_issn[0])
+        else:
+            out["issn"] = ""
+    else:
+        out["journal"] = ""
+        out["issn"] = ""
+
+    am = re.search(r"<article-meta[^>]*>(.*?)</article-meta>", xml, re.S)
+    if am:
+        meta = am.group(1)
+        # 出版年份：优先 <pub-date> 里的 <year>，退到 <copyright-year>
+        years = re.findall(r"<pub-date[^>]*>(.*?)</pub-date>", meta, re.S)
+        yr = ""
+        for block in years:
+            y = re.search(r"<year>(\d{4})</year>", block)
+            if y:
+                yr = y.group(1)
+                break
+        if not yr:
+            cy = re.search(r"<copyright-year>(\d{4})</copyright-year>", meta)
+            yr = cy.group(1) if cy else ""
+        out["year"] = yr
+        doi = re.search(r'<article-id[^>]*pub-id-type="doi"[^>]*>(.*?)</article-id>',
+                        meta, re.S)
+        out["doi"] = clean(doi.group(1)) if doi else ""
+        pm = re.search(r'<article-id[^>]*pub-id-type="pmid"[^>]*>(.*?)</article-id>',
+                       meta, re.S)
+        out["pmid"] = clean(pm.group(1)) if pm else ""
+    else:
+        out["year"] = out["doi"] = out["pmid"] = ""
+
     abs_parts = re.findall(r"<abstract[^>]*>(.*?)</abstract>", xml, re.S)
     out["abstract"] = clean(" ".join(abs_parts))
 
@@ -165,6 +217,31 @@ def harvest(topic_key: str | None, query: str | None, max_records: int,
                 pass
         print(f"断点续传: 已有 {len(done_ids)} 篇")
 
+    # ⚠️ **跨主题全局去重**（2026-11-16 实测）：
+    # 只按本主题文件去重时，同一篇文章会在多个主题各抓一遍 ——
+    # 6 主题 1,800 篇里实测有 204 篇重复（11.3%），
+    # 最大交集 inflammation ∩ senescence = 65 篇。
+    # 扩到 16 主题 × 数千篇时，重复会成为磁盘的主要浪费来源
+    # （单篇 120KB，重复 10% 就是白扔十几 G）。
+    # 这里扫全部 pmc-*.jsonl，已在任何主题落过盘的就跳过。
+    cross_ids: set[str] = set()
+    for other in out_dir.glob("pmc-*.jsonl"):
+        if other == jsonl:
+            continue
+        try:
+            for line in other.open(encoding="utf-8"):
+                try:
+                    pid = json.loads(line).get("pmcid")
+                except json.JSONDecodeError:
+                    continue
+                if pid:
+                    cross_ids.add(pid)
+        except OSError:
+            continue
+    dedup_skipped = 0
+    if cross_ids:
+        print(f"跨主题已有 {len(cross_ids)} 篇，将跳过（避免重复占盘）")
+
     cursor = "*"
     written = 0
     no_ft = 0
@@ -188,6 +265,10 @@ def harvest(topic_key: str | None, query: str | None, max_records: int,
             pmcid = it.get("pmcid") or ""
             if not pmcid or pmcid in done_ids:
                 continue
+            if pmcid in cross_ids:
+                # 别的主题已抓过 —— 不重复下载、不重复占盘
+                dedup_skipped += 1
+                continue
             xml = fulltext_xml(pmcid)
             if not xml:
                 no_ft += 1
@@ -195,11 +276,13 @@ def harvest(topic_key: str | None, query: str | None, max_records: int,
             parsed = xml_to_text(xml)
             rec = {
                 "pmcid": pmcid,
-                "pmid": it.get("pmid", ""),
-                "doi": it.get("doi", ""),
+                # JATS 解析结果优先 —— 检索响应常缺这些字段（实测 journal 100% 空）
+                "pmid": parsed.get("pmid") or it.get("pmid", ""),
+                "doi": parsed.get("doi") or it.get("doi", ""),
                 "title": parsed["title"] or it.get("title", ""),
-                "journal": it.get("journalTitle", ""),
-                "year": (it.get("pubYear") or ""),
+                "journal": parsed.get("journal") or it.get("journalTitle", ""),
+                "issn": parsed.get("issn", ""),
+                "year": parsed.get("year") or (it.get("pubYear") or ""),
                 "authors": it.get("authorString", ""),
                 "abstract": parsed["abstract"],
                 "body_text": parsed["body_text"],
@@ -231,7 +314,8 @@ def harvest(topic_key: str | None, query: str | None, max_records: int,
 
     fh.close()
     print("=" * 74)
-    print(f"完成: {written} 篇落盘，{no_ft} 篇无 OA 全文跳过")
+    print(f"完成: {written} 篇落盘，{no_ft} 篇无 OA 全文跳过，"
+          f"{dedup_skipped} 篇跨主题已存在跳过")
     print(f"文件: {jsonl}")
     return 0
 
