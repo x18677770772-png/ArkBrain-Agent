@@ -6,10 +6,9 @@
   - 已订阅：万方文献检索 ¥0.01/次 | 全文向量搜索 ¥0.20/次
     | 自然语言搜索语法解析 ¥0.05/次 | 文献检索-详情 ¥0.01/次（均按量付费、钱包扣费）
   - 客户端已写好：`ark-api/wfdata_client.py`（commit 0df865d），假 key 实测返回 401
-  - **待你操作（唯一的卡点）**：取 `APP_KEY` 交给我
-    · 位置：www.wfdata.com → 我的订阅 → 「万方文献搜索」→ 管理 APP_KEY
-    · 格式：`应用ID_随机串_校验码`（三段下划线连接，服务端 401 报错原文确认）
-    · 拿到后用 `WFDATA_APP_KEY=... python3 ark-api/wfdata_client.py --test` 即可验证
+  - **APP_KEY 已到位**（2026-11-16 核实：`ark-api/.env` 已含 WFDATA_APP_KEY=5340_fe0…79aa，
+    认证通过，401 已消失。当日 --test 因「万方文献检索」配额 4000/DAILY 用尽返回
+    QUOTA_PERIOD_EXCEEDED，属配额非鉴权问题，次日自动重置）
   - **注意**：不做 APPCODE 申请了（旧方案不适用，认证走 Header X-App-Key）
 - [x] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）— 2026-10-17 完成，见 .ai/FIX-claude-20261017.md
 - [x] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）— 2026-10-17 完成止血版（allowlist+来源登记+哈希），完整隔离边界见 D-008

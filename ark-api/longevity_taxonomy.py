@@ -97,6 +97,18 @@ PYRAMID_L5_EXPERIMENTAL = (
 HALLMARK_GENOMIC_INSTABILITY = (
     "基因组不稳定", "DNA损伤", "DNA修复", "双链断裂", "突变累积",
     "基因组稳定性", "8-OHdG", "微核",
+    # ⚠️ 英文关键词必须补（2026-11-16 实测）：原表纯中文，
+    # 在 PMC 英文语料上该标志命中率只有 0.3% ——
+    # 「DNA damage response as a driver of PD-L1 expression in cellular senescence」
+    # 「Preserving genome integrity to combat cardiac aging」
+    # 这类文章的核心词全是英文，一个都没打上。
+    "genomic instability", "DNA damage", "DNA repair", "double-strand break",
+    "double strand break", "DSB", "mutation accumulation", "genome integrity",
+    "genome stability", "micrometastasis", "micronucleus", "8-oxodG",
+    "somatic mutation", "mutational burden", "DNA lesion", "base excision repair",
+    "nucleotide excision repair", "mismatch repair", "homologous recombination",
+    "non-homologous end joining", "NHEJ", "PARP", "ATM", "ATR", "BRCA",
+    "cGAS-STING", "complementary", "mutagenesis", "genotoxicity", "clastogen",
 )
 HALLMARK_TELOMERE = (
     "端粒", "telomere", "端粒酶", "telomerase", "TERT", "TERC",
@@ -134,10 +146,21 @@ HALLMARK_SENESCENCE = (
 HALLMARK_STEM_CELL = (
     "干细胞耗竭", "干细胞", "组织再生", "再生能力", "骨髓",
     "造血干细胞", "HSC", "卫星细胞", "肌肉干细胞",
+    # ⚠️ 英文补充（2026-11-16 实测：原表纯中文，PMC 英文语料命中率仅 0.9%）
+    "stem cell exhaustion", "stem cell", "stem-cell", "tissue regeneration",
+    "regenerative capacity", "regeneration", "bone marrow", "hematopoietic stem",
+    "HSC", "satellite cell", "muscle stem cell", "mesenchymal stem", "MSC",
+    "progenitor cell", "self-renewal", "stemness", "niche",
+    "reprogramming", "iPSC", "induced pluripotent", "quiescence",
 )
 HALLMARK_COMMUNICATION = (
     "细胞间通讯", "细胞因子", "旁分泌", "内分泌", "神经内分泌",
     "信号通路", "细胞外囊泡", "间隙连接", "炎症因子网络",
+    # ⚠️ 英文补充（同上，英文语料上原表命中率极低）
+    "cell-cell communication", "intercellular communication", "cytokine",
+    "paracrine", "endocrine", "neuroendocrine", "signaling pathway",
+    "signalling pathway", "extracellular vesicle", "exosome", "gap junction",
+    "inflammatory network", "secretome", "SASP", "senescence-associated secretory",
 )
 HALLMARK_INFLAMMATION = (
     "慢性炎症", "inflammation", "炎性衰老", "inflammaging",

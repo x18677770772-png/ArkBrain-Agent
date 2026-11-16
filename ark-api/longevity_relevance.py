@@ -80,9 +80,22 @@ RELEVANCE_HIGH = (
 
 # medium：有医学/动物模型语境（研究载体明确，但主题未必是衰老）
 RELEVANCE_MEDIUM = (
+    # —— 中文载体 ——
     "小鼠", "大鼠", "裸鼠", "模型鼠", "SAMP", "SAMP8", "秀丽线虫", "果蝇", "斑马鱼",
     "细胞系", "细胞株", "患者", "人群", "受试者", "志愿者", "老年人", "中老年",
     "临床", "病例", "队列", "门诊", "住院", "人体", "细胞实验", "体外实验",
+    # —— 英文载体（2026-11-16 必补）——
+    # 实测：dysbiosis 的 171 篇 low 里 **167 篇明明命中了衰老标志**，
+    # 只是摘要用 "human / participants / cohort" 而非中文「患者/人群」，
+    # 载体词表纯中文 → 全部掉进 low。英文语料占多数时这是系统性失效。
+    "mouse", "mice", "rat", "rats", "murine", "zebrafish", "drosophila",
+    "c. elegans", "caenorhabditis", "cell line", "cell culture", "in vitro",
+    "in vivo", "organoid", "patient", "patients", "participant", "participants",
+    "volunteer", "volunteers", "subject", "subjects", "cohort", "clinical",
+    "trial", "human", "humans", "mankind", "individual", "individuals",
+    "population", "community-dwelling", "older adult", "older adults",
+    "elderly", "aged", "hospital", "outpatient", "inpatient", "case-control",
+    "cross-sectional", "longitudinal", "biopsy", "serum", "plasma", "tissue",
 )
 
 # ============================================================
@@ -193,13 +206,66 @@ def _normalize_journal(name: str) -> str:
 
 
 def relevance_level(record: dict[str, Any]) -> str:
-    """相关性等级：high / medium / low。"""
+    """相关性等级：high / medium / low。
+
+    ⚠️ 判据修正（2026-11-16 实测）：原版只按「是否提到衰老/老年词」定级，
+    在英文语料上会**系统性误伤机制类研究** —— 实测 dysbiosis 主题纯度仅 37%，
+    被打 low 的是《Gut Microbes》菌群–代谢–免疫网络、
+    《Journal of Neuroinflammation》肠–脑–免疫轴、
+    《Frontiers in Immunology》肠–肺轴 —— 全是真正的高质量机制综述，
+    只因为摘要里没出现 "aging" 就被判 low。
+
+    根本问题：**衰老标志本身就是领域内容**。一篇文章讲菌群失衡、
+    讲线粒体功能障碍、讲细胞衰老，它就已经落在长寿医学里，
+    不需要额外再提一次 "aging"。要求每个机制研究都提衰老词，
+    等于只收「衰老综述」，把机制原始研究全丢掉。
+
+    修正后的三级：
+      · high   —— ①有衰老/老年语境词 ②**或**命中衰老标志 + 人类/临床载体语境
+      · medium —— 有医学或动物模型语境（研究载体明确）
+      · low    —— 仅主题词命中，无任何载体/机制线索
+    """
     t = _text(record)
+
+    # ① 直接衰老语境 —— high
     if any(k.lower() in t for k in RELEVANCE_HIGH):
         return "high"
-    if any(k.lower() in t for k in RELEVANCE_MEDIUM):
+
+    # ② **人类/临床/患者载体 + 衰老标志** → high。
+    #    这是本次修正的核心：机制研究不必再提 aging，但它必须有
+    #    「研究的是人（或人的细胞/组织/队列）」这个线索。
+    #    ⚠️ 不能放宽到「命中标志就 high」—— 实测会误伤：
+    #    《海洋学报》「线粒体蛋白质编码基因易位及系统演化关系分析」
+    #    命中了 H07_mitochondria，但研究载体是海洋生物，不是人。
+    #    只认 RELEVANCE_MEDIUM 里的**载体词**（患者/小鼠/队列/临床/人群…），
+    #    不用宽松的机制词（pathway/axis 这类海洋生物文章也会写）。
+    carrier = any(k.lower() in t for k in RELEVANCE_MEDIUM)
+    worth = tag_hallmarks(record)
+    if worth and carrier:
+        # 衰老标志 + 人/动物载体 —— 机制原始研究，是长寿医学主体
+        return "high"
+    if carrier:
+        # 有载体但无标志（如纯临床护理研究）—— 宽收不剔
         return "medium"
+
+    # ⚠️ **只命中标志、没有载体 —— 仍是 low，不能升 medium**。
+    # 实测反例：《海洋学报》「线粒体蛋白质编码基因易位及系统演化关系分析」
+    # 命中 H07_mitochondria，但研究载体是海洋生物，与医学无关。
+    # 「标志命中」不等于「领域归属」—— 标志词在别的学科里会共用
+    #（线粒体之于海洋生物、菌群之于土壤生态、自噬之于植物）。
+    # 这就是「拿侧面属性当领域边界」在打标环节的同一陷阱：
+    # 词表命中只是必要条件，载体才是领域证据。
     return "low"
+
+
+#: 机制/分子生物学语境词 —— 与 RELEVANCE_MEDIUM（临床/动物载体）互补。
+#: 机制类综述常不提「患者/小鼠」，但会提通路、表达、调控、受体。
+_MECHANISM_HINTS = (
+    "pathway", "signaling", "signalling", "expression", "receptor",
+    "axis", "mechanism", "mechanistic", "regulat", "modulat", "homeostasis",
+    "immune", "immunity", "metabol", "barrier", "flora", "commensal",
+    "通路", "信号", "表达", "受体", "机制", "调控", "稳态", "免疫", "代谢",
+)
 
 
 def tag_pyramid(record: dict[str, Any]) -> list[str]:
@@ -209,11 +275,50 @@ def tag_pyramid(record: dict[str, Any]) -> list[str]:
             if any(k.lower() in t for k in kws)]
 
 
+#: 短缩写必须按**词边界**匹配，不能用裸子串。
+#: 实测反例（2026-11-16，团队服务器 4,142 条 aging 主题）：
+#:   · "ATM" 裸子串 → 26.6% 命中，因为 **{\bf treat-m-e-n-t}** 里含 "atm"
+#:   · "ROS" 裸子串 → 30.1% 命中，因为 **fib-ros-is** 里含 "ros"
+#:   H01_genomic 因此虚高到 36.8%、H07 虚高到 30.8%，
+#:   而真实标志（DNA repair / mitochondria）只有 0.3% / 4.3%。
+#:
+#: 这是同一陷阱的**第四次重犯**：
+#:   ① 期刊分类号当领域边界 ② 学科名当检索词 ③ 刊名裸子串（"保健" ∈ "老年医学与保健"）
+#:   ④ 缩写裸子串（"ATM" ∈ "treatment"）
+#: 共性：**拿短字符串在长字符串里找，不做边界约束**。
+#: 所以判据层统一走 `_kw_hit()`，短词一律加词边界。
+_SHORT_TOKEN_MAX = 6
+
+
+def _kw_hit(kw: str, text_lower: str) -> bool:
+    """关键词命中判断：短缩写/纯 ASCII 短词按词边界，中文按子串。
+
+    · 长度 ≤ 6 的纯 ASCII 词（ATM/ROS/DSB/HSC/MSC/PARP/iPSC/NHEJ…）
+      用 `\b` 词边界，避免 "ATM" 命中 "treatment"。
+    · 含中文的词走子串（中文没有词边界概念）。
+    · 长英文词（mitochondria / genomic instability…）子串即可，
+      误命中率极低且能容忍词形变化（mitochondrial/mitochondrion）。
+    """
+    if not kw:
+        return False
+    kl = kw.lower()
+    # 含非 ASCII（中文等）→ 子串
+    if any(ord(c) > 127 for c in kw):
+        return kl in text_lower
+    # 短 ASCII 词 → 词边界
+    if len(kl) <= _SHORT_TOKEN_MAX and re.fullmatch(r"[a-z0-9\-\u03b1-\u03c9]+", kl):
+        return re.search(r"\b" + re.escape(kl) + r"\b", text_lower) is not None
+    return kl in text_lower
+
+
 def tag_hallmarks(record: dict[str, Any]) -> list[str]:
-    """打 12 项衰老标志标签（López-Otín et al., Cell 2023）。"""
+    """打 12 项衰老标志标签（López-Otín et al., Cell 2023）。
+
+    ⚠️ 匹配一律走 `_kw_hit()`，不用裸 `in` —— 原因见 `_SHORT_TOKEN_MAX` 注释。
+    """
     t = _text(record)
     return [key for key, kws in HALLMARKS.items()
-            if any(k.lower() in t for k in kws)]
+            if any(_kw_hit(k, t) for k in kws)]
 
 
 def in_core_domain(record: dict[str, Any]) -> bool:

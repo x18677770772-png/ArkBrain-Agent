@@ -152,3 +152,34 @@
 - merge: 0004 answer_citations + 四指标契约（Codex 交付，14/14 隔离 schema 测试绿）
 - feat(citations): 0004 answer_citations 迁移 + 四指标契约 + 14项迁移测试
 - TODO 未完成: 8 项
+
+## 2026-11-14 开发纪要（自动）
+- 当日提交: 14 个
+- feat(eval): 规模评测执行器 + 80题题库（实测 80/80 全过）
+- feat(db): 结构化字段迁移 + 回填（15 列就位，34974 行已填）
+- feat(rag): HTTP 端点 + answer_citations 归档（P1 收口）
+- feat(rag): 长寿医学双源问答集成 + 指标契约（1+1>2 架构）
+- feat(rag): 中文多路召回检索器 — 修复 bigram-AND 召回缺陷
+- fix(wfdata): --reset 走别名映射，同时清理旧主题文件名（Codex 审核 P2）
+- feat(wfdata): 万方中文语料 v2 双层入库完成（A 25000 / B 9974）
+- merge: 万方抓取器+双层迁移（Claude交付，已知bug待Codex修）
+- TODO 未完成: 7 项
+
+## 2026-11-15 开发纪要（自动）
+- 当日提交: 3 个
+- feat(db): 补齐 3.1 万行结构化元数据 — 摘要覆盖 58,502 → 64,328
+- fix(gateway): ARK 统一走 Agent Plan + URL 可配置 + 防空回复下限
+- fix(retrieval): 排序优先证据质量而非关键词命中数 + 零成本检索体检器
+- TODO 未完成: 7 项
+
+## 2026-11-16 开发纪要（自动）
+- 当日提交: 15 个
+- fix(pmc): 补 JATS 元数据解析 + 跨主题全局去重 —— journal 从 100% 空到 100% 填充
+- fix(relevance): 刊名黑名单误杀北大核心《老年医学与保健》—— 子串匹配 + 豁免名单
+- fix(wfdata): 完成率分母改用活体测量值 —— 修 191% 假象
+- perf(wfdata): 拆分 rejected_topics + checkpoint 索引节流 —— 吞吐 2.9 倍
+- perf(wfdata): 索引写入节流 + 去掉 indent —— 修复 95% CPU 但吞吐低的瓶颈
+- fix(wfdata): max-cost 按本次运行计 + --out-dir 支持环境变量
+- fix(wfdata): 移除检索式里的 MachinedClassCode:R* 并补两个缺失主题
+- feat(corpus): 接入 PMC/Europe PMC 英文全文抓取器 — 免费无密钥可商用
+- TODO 未完成: 7 项

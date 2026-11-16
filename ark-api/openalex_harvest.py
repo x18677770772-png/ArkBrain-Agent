@@ -125,6 +125,42 @@ def _s(v: Any) -> str:
     return (v or "").strip() if isinstance(v, str) else ""
 
 
+def rebuild_abstract(inv: dict | None) -> str:
+    """OpenAlex 的 `abstract_inverted_index` -> 正常摘要文本。
+
+    OpenAlex **不直接给摘要正文**，只给倒排索引：``{词: [出现位置, ...]}``。
+    原始实现第 176 行写着「此处不展开」，把摘要整段丢掉了 —— 这是
+    语料库最严重的一处字段缺陷：判据（判定相关性/打标志）主要吃摘要，
+    没有摘要等于所有英文记录只能靠标题判级。
+
+    实测代价：18,400 条 OpenAlex **0 条有摘要**，全局 high 只有 42.6%、
+    low 高达 45.4%；同为英文语料的 PMC 补摘要判据后 high 96.5%。
+    差别不在数据源，在**摘要有没有留下来**。
+
+    还原算法：按下标排序后逐位置填词。注意同一位置可能有多个词
+    （罕见但存在），用 join 拼接，不做覆盖。
+    """
+    if not inv or not isinstance(inv, dict):
+        return ""
+    slots: dict[int, list[str]] = {}
+    for word, positions in inv.items():
+        if not isinstance(positions, list):
+            continue
+        for p in positions:
+            if isinstance(p, int) and p >= 0:
+                slots.setdefault(p, []).append(word)
+    if not slots:
+        return ""
+    last = max(slots)
+    # 上限保护：个别脏数据下标能到几十万，会造成巨量空格
+    if last > 500_000:
+        return ""
+    out = []
+    for i in range(last + 1):
+        out.append(" ".join(slots.get(i, [])))
+    return " ".join(x for x in out if x).strip()
+
+
 def normalize(w: dict, topic: str) -> dict:
     """OpenAlex work -> 方舟大脑统一 schema（与万方落盘结构对齐）。"""
     oa = w.get("open_access") or {}
@@ -140,6 +176,7 @@ def normalize(w: dict, topic: str) -> dict:
     src = pl.get("source") or {}
     concepts = [(c.get("display_name"), c.get("score"))
                 for c in (w.get("concepts") or [])[:8]]
+    abstract = rebuild_abstract(w.get("abstract_inverted_index"))
     grants = []
     for g in (w.get("grants") or []):
         grants.append({
@@ -173,7 +210,10 @@ def normalize(w: dict, topic: str) -> dict:
         "concepts": [{"name": n, "score": s} for n, s in concepts],
         "topic": topic,
         "hallmark": TOPICS[topic]["hallmark"],
-        "has_abstract": False,   # OpenAlex 有 abstract_inverted_index，此处不展开
+        # ⚠️ 必须留摘要（2026-11-16 修复）：原为 False + 丢弃正文，
+        # 导致 18,400 条 0 摘要、判据只能靠标题、low 高达 45.4%。
+        "abstract": abstract,
+        "has_abstract": bool(abstract),
         "collected_at": datetime.now().isoformat(timespec="seconds"),
     }
 
