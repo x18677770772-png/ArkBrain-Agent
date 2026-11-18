@@ -145,6 +145,60 @@ class TestLanguageQuota:
         assert len(ranked) == 5
 
 
+class TestMissingConceptPenalty:
+    """万金油文章不能靠跨领域宽泛词占首位。
+
+    实测事故：查询「肠道菌群 + 老年 + 炎症」时，
+    《Visceral Obesity... Role of Mitochondrial Dysfunction and Inflammation》
+    同时进了「NAD+线粒体」「肠道菌群老年炎症」「肌少症运动」三个问题的 Top2 ——
+    靠 inflammation / mitochondrial 这类跨领域共有宽泛词拿满分。
+    医生拿它做方案会被误导，必须在打分上罚掉。
+    """
+
+    def test_missing_concept_gets_penalty(self):
+        sarc = cle.ConceptAnchor("MESH:D055948", label_zh="肌少症",
+                                 label_en="sarcopenia")
+        ex = cle.ConceptAnchor("MESH:D015444", label_zh="运动", label_en="exercise")
+        # 只命中「炎症」，两个目标概念全缺
+        only_infl = cle.EvidenceCandidate(
+            "x", "Chronic inflammation in aging",
+            "inflammation and inflammaging are central", year=2024,
+            relevance_level="high", abstract_lang="eng")
+        s = cle.score_candidate(only_infl, [sarc, ex])
+        assert s["dims"]["concept_recall"] <= 0.0,             f"缺全部概念却没罚分: {s['dims']['concept_recall']}"
+        assert len(s["missing_concepts"]) == 2
+
+    def test_full_hit_beats_partial(self):
+        sarc = cle.ConceptAnchor("MESH:D055948", label_zh="肌少症",
+                                 label_en="sarcopenia")
+        ex = cle.ConceptAnchor("MESH:D015444", label_zh="运动", label_en="exercise")
+        both = cle.EvidenceCandidate(
+            "both", "Sarcopenia and exercise intervention",
+            "sarcopenia treated by exercise training", year=2024,
+            relevance_level="high", abstract_lang="eng")
+        # ⚠️ 注意别在「只命中一个」的样本里写进另一个概念词 ——
+        # 第一版写成 "no sarcopenia"，等于自己命中了 sarcopenia，两篇同分。
+        one = cle.EvidenceCandidate(
+            "one", "Exercise in older adults",
+            "exercise training improves fitness in the aged", year=2024,
+            relevance_level="high", abstract_lang="eng")
+        assert (cle.score_candidate(both, [sarc, ex])["score"]
+                > cle.score_candidate(one, [sarc, ex])["score"])
+
+    def test_all_concepts_missing_excluded_from_top(self):
+        """一个概念都不命中的候选必须被剔除，不进证据链。"""
+        sarc = cle.ConceptAnchor("MESH:D055948", label_zh="肌少症",
+                                 label_en="sarcopenia")
+        good = cle.EvidenceCandidate("g", "Sarcopenia review", "sarcopenia",
+                                     year=2024, relevance_level="high",
+                                     abstract_lang="eng")
+        junk = cle.EvidenceCandidate("j", "Deep space exploration", "rockets",
+                                     year=2026, relevance_level="high",
+                                     abstract_lang="eng")
+        ranked = cle.merge_and_rank([], [good, junk], [sarc], top_k=5)
+        assert all(r["doc_id"] == "g" for r in ranked), "离题文献进了证据链"
+
+
 class TestShortTitleNotMerged:
     """实测严重 bug：短标题 + 无 DOI 的不同文献被误合并成一组，
     10 篇候选最终只剩 1 条 —— 直接丢证据。

@@ -172,23 +172,42 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
     texts = cand.text()
     dims: dict[str, float] = {}
 
-    # ① 概念召回 —— 两层计分：
+    # ① 概念召回 —— 三层计分（缺一层就会漏进离题文献）：
     #    · 概念覆盖：查询的 N 个概念命中几个（权重 20）
     #    · 命中密度：命中的不同同义词个数（权重 10，上限）
-    # 为什么要有第二层：只看「有没有命中」的话，「衰老」一词几乎每篇都有，
-    # 所有候选 concept_recall 都满分，这一维就失去区分度（demo 实测：
-    # 5 条 Top 全是 concept_recall 20.0，完全没有拉开差距）。
+    #    · 全概念门槛：**所有概念都必须命中，否则重罚**（权重 -15）
+    #
+    # 为什么必须有第三层（2026-11-18 实测的真实事故）：
+    #   查询「肠道菌群 + 老年 + 炎症」，一篇《Visceral Obesity and Its
+    #   Complications: The Role of Mitochondrial Dysfunction and Inflammation》
+    #   同时进了「NAD+线粒体」「肠道菌群老年炎症」「肌少症运动」三个问题的 Top2。
+    #   它靠 inflammation / mitochondrial 这类**跨领域共有宽泛词**拿满分，
+    #   但完全没有 gut microbiota，也没有 elderly —— 对本次问题毫无针对性。
+    #   只算「命中几个」的话，越宽泛的词越占便宜，宽泛词越能保住满分。
+    #
+    # 罚分的意义：证据链里宁可少一条，也不能让「什么题都答得上」的万金油
+    # 文章占首位 —— 医生拿着它做方案，是被误导。
     hit_concepts = 0
     hit_terms = 0
+    missing_concepts: list[str] = []
     for a in anchors:
         terms = [t.lower() for t in (a.query_terms("zh") + a.query_terms("en")) if t]
         n_hit = sum(1 for t in terms if t in texts)
         if n_hit:
             hit_concepts += 1
             hit_terms += n_hit
+        else:
+            missing_concepts.append(a.label_zh or a.label_en or a.concept_id)
     coverage = (hit_concepts / len(anchors)) if anchors else 0.0
     density = min(hit_terms / 4.0, 1.0)          # 命中4个同义词即满分
-    dims["concept_recall"] = round(coverage * 20.0 + density * 10.0, 2)
+    penalty = 0.0
+    if anchors and len(missing_concepts) == len(anchors):
+        penalty = -15.0      # 一个都没命中 —— 不该出现在证据链里
+    elif missing_concepts:
+        # 每缺一个概念罚 5 分，上限 -15（缺一半以上就与全员缺失等价）
+        penalty = -min(len(missing_concepts) * 5.0, 15.0)
+    dims["concept_recall"] = round(
+        coverage * 20.0 + density * 10.0 + penalty, 2)
 
     # ② 语料相关等级 —— 库内判据已算过，直接复用不重算
     dims["relevance"] = {"high": 25.0, "medium": 12.0, "low": 0.0}.get(
@@ -221,7 +240,11 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
         dims["lang_pref"] = 0.0
 
     total = sum(dims.values())
-    return {"score": round(total, 2), "dims": {k: round(v, 2) for k, v in dims.items()}}
+    # ⚠️ missing_concepts 不能放进 dims —— dims 全是数值，要参与 sum()。
+    # 放进去会 TypeError: unsupported operand type(s) for +: 'float' and 'list'
+    return {"score": round(total, 2),
+            "dims": {k: round(v, 2) for k, v in dims.items()},
+            "missing_concepts": missing_concepts}
 
 
 #: 同一文献在不同库里的重复识别键
@@ -331,11 +354,19 @@ def merge_and_rank(
             "cited_count": c.cited_count,
             "score": s["score"],
             "dims": s["dims"],
+            "missing_concepts": s["missing_concepts"],
             # 同一文献的其它语种版本 —— 证据链里可注明
             # 「已有英文原版」或「仅中文报道」，避免重复引用同一条
             "other_lang_versions": other_versions.get(c.doc_id, []),
         })
 
+    # 一个概念都没命中的候选直接剔除 —— 它们能进 Top 只是因为
+    # design/recency/impact 这些与查询无关的维度凑分。
+    # 证据链只放「确实讲到这个问题」的文献。
+    # 注意：anchors 为空时（纯关键词检索模式）不做此剔除，否则全被删掉。
+    if anchors:
+        scored = [x for x in scored
+                  if len(x["missing_concepts"]) < len(anchors)]
     scored.sort(key=lambda x: -x["score"])
 
     # ⚠️ **语种配额** —— 纯按分数排序会让中文库被系统性压掉。

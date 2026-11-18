@@ -214,11 +214,22 @@ def harvest_topic(topic: str, outdir: Path, per_topic: int,
                 if dry_run:
                     got += 1
                     continue
-                # 统一 schema 落盘 —— 不手抄字段
+                # 统一 schema + 就地算判据 —— 不手抄字段，也不留空标签
+                #
+                # ⚠️ 为什么必须在这里算：下游 cross_lingual_evidence 的六维打分里
+                #   relevance(25分) 与 hallmark(9分) 两维直接读这两个字段。
+                #   抓取时不算，落盘就是空值 → 这两维恒为 0 →
+                #   所有英文证据分数全都精确等于 60.0，完全无区分度。
+                #   （2026-11-18 实测踩过：Top8 里 5 条英文全是 60.0）
                 from corpus_schema import from_europe_pmc
+                from longevity_relevance import relevance_level, tag_hallmarks
                 cr = from_europe_pmc(rec)
                 cr.topic_tags = [topic]
                 cr.corpus_batch = "epmc-v2"
+                label_src = {"title": cr.title, "title_en": cr.title_en,
+                             "abstract": cr.abstract, "keywords": cr.keywords}
+                cr.relevance_level = relevance_level(label_src)
+                cr.hallmark_tags = tag_hallmarks(label_src)
                 if fh is not None:
                     fh.write(json.dumps(cr.to_dict(), ensure_ascii=False) + "\n")
                 got += 1
