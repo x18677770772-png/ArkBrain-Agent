@@ -496,10 +496,21 @@ async def main() -> None:
 
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     name = args.out or f"plan_chain_{stamp}{'_nobaichuan' if args.no_baichuan else ''}.json"
-    (OUT_DIR / name).write_text(
+    # --out 允许两种写法：纯文件名（落到 plan_chain_out/）或已含目录的相对路径
+    # （如 plan_chain_out/v9.json）。不归一的话会拼成 plan_chain_out/plan_chain_out/v9.json
+    # 而报 FileNotFoundError —— 实测 v9 跑完 12 议题后就是在这里挂掉、结果全丢。
+    out_path = Path(name)
+    if out_path.is_absolute():
+        target = out_path
+    elif out_path.parent != Path("."):
+        target = Path(__file__).parent / out_path
+    else:
+        target = OUT_DIR / out_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
         json.dumps(results, ensure_ascii=False, indent=1, default=str), encoding="utf-8"
     )
-    print(f"\n结果已写: {OUT_DIR / name}")
+    print(f"\n结果已写: {target}")
 
 
 if __name__ == "__main__":
