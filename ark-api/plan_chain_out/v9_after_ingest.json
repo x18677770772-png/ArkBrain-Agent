@@ -1,0 +1,1877 @@
+[
+ {
+  "id": "T01-Hp根除优先",
+  "question": "幽门螺杆菌感染患者应优先完成根除治疗，而非先做菌群调理或补充剂干预",
+  "plan_ref": "ch14 / 主线一 R1",
+  "expect": "Hp 根除与补蛋白同步启动，菌群再定植延后到 D58",
+  "recalled": 136,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh_core:wf:zglnxzz202117011",
+    "title": "益生菌联合抗幽门螺杆菌治疗老年胃溃疡疗效及对胃功能、肠道菌群的影响",
+    "journal": "中国老年学杂志",
+    "year": 2021,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 40,
+    "score": 115.06,
+    "dims": {
+     "concept_recall": 26.5,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 7.5,
+     "impact": 8.06,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 75.06,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题明确涉及“益生菌联合抗幽门螺杆菌治疗”，其研究内容直接聚焦于在根除治疗过程中添加益生菌的干预方式，与临床问题中“是否应优先完成根除治疗，而非先做菌群调理或补充剂干预”属于同一话题范畴。尽管未提供摘要，但标题已表明其探讨的是根除治疗与菌群干预（如益生菌）的时序或联合应用问题，这正是该临床问题的核心。因此，其研究主题与临床问题直接相关。 我建议你进一步查阅益生菌在幽门螺杆菌根除治疗中对疗效和肠道菌群影响的系统综述或临床指南，特别是关于干预时机的证据。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:wcbx201704011",
+    "title": "幽门螺杆菌根除治疗对肠道微生态影响的研究进展",
+    "journal": "胃肠病学",
+    "year": 2017,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 25,
+    "score": 111.57,
+    "dims": {
+     "concept_recall": 26.0,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 5.5,
+     "impact": 7.07,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 71.57,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题为“幽门螺杆菌根除治疗对肠道微生态影响的研究进展”，其研究主题聚焦于根除治疗对肠道微生态的影响。临床问题关注的是在幽门螺杆菌感染患者中，应优先进行根除治疗还是先进行菌群调理或补充剂干预。该文献直接涉及根除治疗与肠道菌群之间的关系，因此与临床问题属于同一话题，属于直接相关。尽管无摘要，但标题已明确涵盖根除治疗与微生态的关联，符合主题相关性判断标准。 我建议你进一步查阅幽门螺杆菌根除治疗对肠道微生态长期影响的系统综述或临床指南，以及不同治疗方案的微生态安全性比较。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:wxqgdxxb202504002",
+    "title": "益生菌辅助治疗幽门螺杆菌感染的研究进展",
+    "journal": "食品与生物技术学报",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 1,
+    "score": 109.26,
+    "dims": {
+     "concept_recall": 25.25,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 1.51,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 69.26,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题为“益生菌辅助治疗幽门螺杆菌感染的研究进展”，明确聚焦于在幽门螺杆菌根除治疗过程中使用益生菌作为辅助干预的策略。该主题直接涉及是否应在根除治疗的同时或之前进行菌群调理或补充剂（如益生菌）干预，与临床问题“幽门螺杆菌感染患者应优先完成根除治疗，而非先做菌群调理或补充剂干预”属于同一讨论范畴。尽管文献可能支持或反对优先使用补充剂，但其研究主题正是围绕根除治疗与益生菌干预的时序、作用及整合策略展开，因此属于直接相关话题。 我建议你进一步查阅益生菌在幽门螺杆菌根除治疗中的辅助作用及其对疗效和胃肠道耐受性的影响，特别是最新临床指南或系统综述中的推荐意见。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:wcbx202109009",
+    "title": "幽门螺杆菌致病机制和治疗方法的研究进展",
+    "journal": "胃肠病学",
+    "year": 2021,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 19,
+    "score": 107.01,
+    "dims": {
+     "concept_recall": 20.0,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 7.5,
+     "impact": 6.51,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "质子泵抑制剂"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 67.01,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题为“幽门螺杆菌致病机制和治疗方法的研究进展”，其中“治疗方法”直接涉及根除治疗的相关内容。临床问题关注的是在幽门螺杆菌感染管理中，根除治疗是否应优先于菌群调理或补充剂干预，这属于治疗策略的优先级问题。尽管文献摘要缺失，但其标题明确涵盖治疗主题，因此与临床问题属于同一话题。此外，材料中多篇文献均讨论了根除治疗方案、疗程及辅助干预（如益生菌）的作用，表明“治疗方法”通常包括根除治疗与辅助措施的比较或组合，进一步支持该文献主题与临床问题直接相关。 我建议你进一步查阅幽门螺杆菌根除治疗与菌群调理干预在疗效和安全性方面的对比研究，以及相关临床指南对治疗顺序的推荐依据。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgywyyyjc202503024",
+    "title": "益生菌联合含铋剂四联疗法对小儿幽门螺杆菌相关胃炎的影响",
+    "journal": "中国药物应用与监测",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 6,
+    "score": 106.23,
+    "dims": {
+     "concept_recall": 9.5,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 15.0,
+     "recency": 9.5,
+     "impact": 4.23,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "抗生素",
+     "质子泵抑制剂"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 66.23,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“益生菌联合含铋剂四联疗法对小儿幽门螺杆菌相关胃炎的影响”，其研究主题明确涉及在幽门螺杆菌根除治疗（含铋剂四联疗法）中联合使用益生菌这一补充干预手段。尽管研究对象为小儿群体，但其核心探讨的是在根除治疗过程中是否同步使用益生菌，这直接对应临床问题中“优先完成根除治疗，而非先做菌群调理或补充剂干预”的讨论焦点。 文献关注的是在根除治疗期间同步使用益生菌，而非在根除前进行菌群调理，因此其主题与“根除治疗与补充干预的优先顺序”属于同一话题范畴。即使未提供摘要，仅从标题即可判断其研究内容涉及根除治疗与益生菌干预的时序关系和联合应用，属于该临床问题的直接相关主题。 我建议你进一步查阅益生菌在幽"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 5
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ },
+ {
+  "id": "T02-屏障修复优先于益生菌",
+  "question": "肠黏膜屏障未修复时不应启动高剂量益生菌定植，应先修复屏障",
+  "plan_ref": "ch15 / 顺序铁律",
+  "expect": "屏障评分 7 分（参考 15-100）→ R3 菌群再定植从 D31 延后到 D58",
+  "recalled": 248,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:wxqgdxxb202601003",
+    "title": "益生菌调节肠道菌群与免疫稳态防治食物过敏的研究进展",
+    "journal": "食品与生物技术学报",
+    "year": 2026,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 111.5,
+    "dims": {
+     "concept_recall": 28.5,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 10.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 71.5,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“益生菌调节肠道菌群与免疫稳态防治食物过敏的研究进展”，其研究主题聚焦于益生菌在调节肠道菌群和免疫稳态中的作用，并涉及防治食物过敏。而临床问题关注的是肠黏膜屏障修复与益生菌定植时机的关系，核心在于“屏障修复”与“益生菌使用”的顺序。 从提供的参考资料中可见，肠黏膜屏障功能与益生菌的作用机制密切相关。例如，多篇文献指出，益生菌可通过上调紧密连接蛋白（如ZO-1、claudin-1）的表达来增强肠道屏障完整性 ^[2]^，并通过短链脂肪酸（SCFAs）促进免疫耐受和屏障修复 ^[3]^。 此外，屏障功能的完整性是决定抗原是否引发致敏或耐受的关键因素。材料中提到：“在生理条件下，完整的上"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:lcxhbzz202401007",
+    "title": "美沙拉嗪联合益生菌对轻中度溃疡性结肠炎患者炎症因子及肠黏膜屏障功能的影响",
+    "journal": "临床消化病杂志",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 17,
+    "score": 109.03,
+    "dims": {
+     "concept_recall": 17.75,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 6.28,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "食物不耐受"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 69.03,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题明确涉及“肠黏膜屏障功能”以及“益生菌”在溃疡性结肠炎患者中的应用，其研究主题聚焦于益生菌对肠黏膜屏障的影响。尽管未提供摘要，但标题已表明其探讨的是益生菌与肠黏膜屏障之间的关系，这与临床问题中“肠黏膜屏障修复与益生菌定植时机”的核心话题直接相关。文献可能涉及益生菌在屏障未完全修复时的应用效果或机制，因此主题属于同一话题范畴。 我建议你进一步查阅益生菌在肠黏膜屏障修复不同阶段的干预时机及其对炎症因子的影响，以及相关临床研究的系统综述或随机对照试验进展。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgrpgy202405002",
+    "title": "两歧双歧杆菌B11调控肠道屏障的体外研究",
+    "journal": "中国乳品工业",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 7,
+    "score": 108.52,
+    "dims": {
+     "concept_recall": 16.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 4.52,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "食物不耐受"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 68.52,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“两歧双歧杆菌B11调控肠道屏障的体外研究”，其研究主题聚焦于双歧杆菌对肠道屏障的调控作用。临床问题关注的是在肠黏膜屏障未修复时是否应启动高剂量益生菌定植，其核心在于益生菌使用时机与肠黏膜屏障状态的关系。 尽管该文献未直接探讨“屏障未修复时是否应避免高剂量定植”的临床决策问题，但其研究内容直接涉及益生菌（两歧双歧杆菌）与肠道屏障功能之间的关系，属于同一核心话题——即益生菌对肠黏膜屏障的影响。 材料中多篇文献均指出，益生菌对肠道屏障的调节作用是其主要健康益处之一，包括上调紧密连接蛋白（如occludin、ZO-1、claudin等）的表达和定位，以及通过多种信号通路（如TLR-2/T"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:bjyx201503006",
+    "title": "益生菌在肝硬化患者应用的Meta分析",
+    "journal": "北京医学",
+    "year": 2015,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 15,
+    "score": 91.02,
+    "dims": {
+     "concept_recall": 19.5,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 20.0,
+     "recency": 4.5,
+     "impact": 6.02,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "食物不耐受"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 81.02,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“益生菌在肝硬化患者应用的Meta分析”，其研究主题聚焦于益生菌在肝硬化中的应用，可能涉及肠道屏障功能、菌群定植及微生态调节等方面。虽然肝硬化常伴随肠黏膜屏障损伤和细菌易位，但该文献并未明确提及“肠黏膜屏障修复”与“益生菌定植时机”的关系。 临床问题强调的是在肠黏膜屏障未修复时是否应启动高剂量益生菌定植，核心在于修复优先于定植的治疗顺序。而该文献的主题更可能围绕益生菌对肝硬化并发症（如肝性脑病、感染等）的疗效或安全性，而非定植时机与屏障修复的因果关系。 尽管益生菌的作用机制中可能涉及增强紧密连接蛋白表达（如ZO-1、occludin）和促进黏蛋白分泌（如MUC2）等修复过程 ^[2"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgwstxzz202502016",
+    "title": "肠道菌群与儿童食物过敏机制和治疗研究进展",
+    "journal": "中国微生态学杂志",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 6,
+    "score": 88.23,
+    "dims": {
+     "concept_recall": 25.5,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 4.23,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 78.23,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“肠道菌群与儿童食物过敏机制和治疗研究进展”，其研究主题聚焦于肠道菌群在食物过敏中的作用及治疗。虽然未直接提及“肠黏膜屏障修复”与“益生菌定植时机”的关系，但肠黏膜屏障功能与肠道菌群定植之间存在密切关联。 材料中多篇文献指出，肠道屏障完整性是防止病原体和过敏原异常渗透的关键，而屏障功能受损会导致菌群失调和免疫异常反应 ^[4]^。例如，紧密连接蛋白（如ZO-1、occludin、claudin）的表达减少会导致“肠漏”现象，促进过敏原的跨膜转运，从而引发免疫激活和食物过敏 ^[4]^。 此外，益生菌可通过上调紧密连接蛋白表达、增强黏蛋白产生、调节免疫反应等机制修复肠黏膜屏障 ^[2"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 3,
+   "partial": 2
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.2
+ },
+ {
+  "id": "T03-蛋白质摄入与肌骨",
+  "question": "老年低体重人群增重应以增加肌肉与骨量为目标，每日蛋白质摄入需达每公斤体重 1.2 克以上并配合抗阻训练",
+  "plan_ref": "ch18 / 主线二",
+  "expect": "60-65g 蛋白/日、BMI≥19.3、每周 2 次抗阻",
+  "recalled": 72,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh_core:wf:shandtyxyxb202302010",
+    "title": "不同运动模式缓解衰老性骨骼肌萎缩的研究进展",
+    "journal": "山东体育学院学报",
+    "year": 2023,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 11,
+    "score": 81.6,
+    "dims": {
+     "concept_recall": -11.3,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 8.5,
+     "impact": 5.4,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "蛋白质摄入",
+     "肌肉量",
+     "肌力",
+     "骨質密度"
+    ],
+    "other_lang_versions": [],
+    "gate": "relaxed",
+    "coarse_score": 41.6,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“不同运动模式缓解衰老性骨骼肌萎缩的研究进展”，其研究主题聚焦于通过运动干预（如抗阻训练）应对与衰老相关的肌肉萎缩问题，这与临床问题中提到的“老年低体重人群增重应以增加肌肉与骨量为目标”以及“配合抗阻训练”高度契合。此外，临床问题强调通过蛋白质摄入和抗阻训练改善肌肉量，而衰老性骨骼肌萎缩正是此类干预措施的核心目标之一。 尽管文献未提及蛋白质摄入的具体剂量，但其主题围绕“缓解衰老性骨骼肌萎缩”的运动干预，属于同一核心话题——即如何通过非药物手段（尤其是运动）改善老年个体的肌肉质量与功能。因此，该文献的研究主题与临床问题直接相关。 我建议你进一步查阅抗阻训练对老年低体重人群肌肉与骨量影"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:xdkf202132021",
+    "title": "不同模式下血流限制治疗老年性肌肉减少症的效果与安全因素",
+    "journal": "中国组织工程研究",
+    "year": 2021,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 26,
+    "score": 80.06,
+    "dims": {
+     "concept_recall": -7.6,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 7.5,
+     "impact": 7.16,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "蛋白质摄入",
+     "肌力訓練",
+     "骨質密度"
+    ],
+    "other_lang_versions": [],
+    "gate": "relaxed",
+    "coarse_score": 40.06,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“不同模式下血流限制治疗老年性肌肉减少症的效果与安全因素”，其研究主题聚焦于老年性肌肉减少症的干预措施，特别是通过血流限制训练进行治疗。这与临床问题中提到的“老年低体重人群增重应以增加肌肉”这一目标高度一致。 尽管临床问题强调蛋白质摄入与抗阻训练，而该文献探讨的是血流限制训练（一种常与低负荷抗阻训练结合使用的技术），但其核心目标同样是改善老年人的肌肉量与功能。血流限制训练在老年人群中常用于在较低机械负荷下实现肌肉合成，尤其适用于无法耐受高强度训练的个体，属于增肌干预策略的一部分。 此外，材料中多篇文献（如文档6、7、8）均指出，低负荷抗阻训练结合血流限制（LRT-BFR）在改善肌肉"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:xdkf202427022",
+    "title": "线粒体自噬相关受体蛋白和信号通路在运动防治肌少症中的作用",
+    "journal": "中国组织工程研究",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 9,
+    "score": 61.0,
+    "dims": {
+     "concept_recall": -2.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 5.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "蛋白质摄入",
+     "肌力",
+     "骨質密度"
+    ],
+    "other_lang_versions": [],
+    "gate": "relaxed",
+    "coarse_score": 51.0,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题涉及“运动防治肌少症”以及“线粒体自噬相关受体蛋白和信号通路”，其研究重点可能在于运动对肌少症的分子机制作用，尤其是通过线粒体自噬途径。虽然未直接提及蛋白质摄入或抗阻训练对老年低体重人群增肌增骨的影响，但肌少症的防治与临床问题中的目标（增加肌肉与骨量）密切相关。 此外，材料中多篇文献指出，抗阻训练是改善肌肉质量最有效的非药物干预，且蛋白质摄入需达1.2 g/kg/天以上以支持肌肉维持和功能，尤其在存在“低蛋白摄入”的情况下效果更显著 ^[1]^。同时，运动与足够蛋白质的结合被认为是预防或延缓肌少症最有效的策略 ^[2]^。 尽管该文献聚焦于分子信号通路而非营养或训练方案本身，但其主题"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zgxdyxzz202122014",
+    "title": "慢性肾脏病诱导骨骼肌萎缩的临床研究进展",
+    "journal": "中国现代医学杂志",
+    "year": 2021,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 5,
+    "score": 51.89,
+    "dims": {
+     "concept_recall": -8.5,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 7.5,
+     "impact": 3.89,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "肌力訓練",
+     "肌肉量",
+     "肌力",
+     "骨質密度"
+    ],
+    "other_lang_versions": [],
+    "gate": "relaxed",
+    "coarse_score": 41.89,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“慢性肾脏病诱导骨骼肌萎缩的临床研究进展”，其研究主题聚焦于慢性肾脏病导致的肌肉萎缩问题。虽然涉及肌肉量的减少及可能的干预策略，但其核心人群为慢性肾脏病患者，而非老年低体重人群。此外，该文献未明确提及蛋白质摄入目标（如1.2 g/kg/d）或抗阻训练作为干预手段。 尽管肌肉萎缩与增肌目标在生理机制上存在部分重叠，且蛋白质摄入和运动可能在治疗策略中被讨论，但研究人群和主要病因不同，导致其主题与所提临床问题不完全一致。 因此，该文献与“老年低体重人群通过蛋白质摄入和抗阻训练增加肌肉与骨量”这一话题部分相关，属于间接相关。 我建议你进一步查阅老年低体重人群增重中肌肉与骨量变化的独立影响因"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zwyxyj202407039",
+    "title": "硫酸吲哚酚对肌少症信号通路及CKD患者肌细胞的影响",
+    "journal": "中外医学研究",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 50.4,
+    "dims": {
+     "concept_recall": -7.6,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "肌力訓練",
+     "肌力",
+     "骨質密度"
+    ],
+    "other_lang_versions": [],
+    "gate": "relaxed",
+    "coarse_score": 40.4,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题聚焦于“硫酸吲哚酚对肌少症信号通路及CKD患者肌细胞的影响”，其研究主题涉及肌少症的发病机制，特别是与慢性肾脏病（CKD）相关的肌肉减少问题。虽然未直接讨论“老年低体重人群增重”或“蛋白质摄入与抗阻训练”等干预措施，但其探讨的肌少症信号通路与肌肉代谢相关机制，与临床问题中关于增加肌肉量的背景病理生理学存在关联。 材料中提到，硫酸吲哚酚（IS）是研究最广泛的小分子尿毒症毒素，其在CKD患者体内蓄积，升高水平与骨骼肌质量呈显著负相关性 ^[10]^。此外，IS可抑制卫星细胞的增殖和分化，并诱导Atrogin1的表达，促进肌肉萎缩相关基因的表达，从而加速肌少症的发展 ^[10]^。这些机制"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 2,
+   "partial": 3
+  },
+  "gate": "relaxed",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ },
+ {
+  "id": "T04-甲基化与同型半胱氨酸",
+  "question": "同型半胱氨酸升高提示甲基化循环受限，补充甲基供体（维生素B6、B12、叶酸、甜菜碱）可降低同型半胱氨酸水平",
+  "plan_ref": "ch20 / 主线三",
+  "expect": "HCY 目标 <10 μmol/L（12 月），>10 与内皮及甲基化相关",
+  "recalled": 68,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:jfjyxzz202405008",
+    "title": "枸杞多糖对Hcy诱导的小鼠肝细胞损伤的保护作用及其机制",
+    "journal": "解放军医学杂志",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 6,
+    "score": 50.73,
+    "dims": {
+     "concept_recall": -0.5,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 0.0,
+     "recency": 9.0,
+     "impact": 4.23,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氰鈷胺",
+     "维生素B9",
+     "甜菜碱"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 40.73,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题涉及“Hcy诱导的小鼠肝细胞损伤”及“保护作用及其机制”，表明其研究主题围绕同型半胱氨酸（Hcy）的毒性及干预措施。虽然未明确提及甲基化循环或甲基供体（如维生素B6、B12、叶酸、甜菜碱）的补充，但Hcy水平与甲基化循环密切相关，且其代谢依赖于这些维生素和甲基供体。 根据提供的参考资料，同型半胱氨酸的代谢主要通过两个途径：一是再甲基化为甲硫氨酸，依赖5-甲基四氢folate（叶酸代谢产物）和维生素B12作为辅因子；二是转硫途径，依赖维生素B6作为辅酶 ^[1]^。此外，甜菜碱在肝脏和肾脏中通过BHMT途径提供甲基，将同型半胱氨酸重新转化为甲硫氨酸 ^[1]^。 因此，Hcy水平升高通"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:yingyxb202003014",
+    "title": "槲皮素及其甲基化产物对大鼠肝细胞DNMTs蛋白表达与活性影响的研究",
+    "journal": "营养学报",
+    "year": 2020,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 3,
+    "score": 48.31,
+    "dims": {
+     "concept_recall": -2.7,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 0.0,
+     "recency": 7.0,
+     "impact": 3.01,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氰鈷胺",
+     "维生素B9",
+     "甜菜碱"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 38.31,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献研究的是槲皮素及其甲基化产物对大鼠肝细胞DNMTs（DNA甲基转移酶）蛋白表达与活性的影响。DNMTs是甲基化循环中的关键酶，参与DNA甲基化过程，而甲基化循环的功能状态与同型半胱氨酸代谢密切相关。临床问题关注的是同型半胱氨酸升高提示甲基化循环受限以及补充甲基供体可降低同型半胱氨酸水平，其核心是甲基化循环的功能及调节。 尽管该文献未直接研究同型半胱氨酸水平或甲基供体（如维生素B6、B12、叶酸、甜菜碱）的补充效果，但其主题涉及甲基化过程的调控，特别是DNMTs的表达与活性，属于甲基化循环的下游效应环节。因此，其研究主题与甲基化循环相关，但未直接涉及同型半胱氨酸代谢或甲基供体干预。 综上，"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:jcyxylc200803008",
+    "title": "同型半胱氨酸经甲基化修饰下调去卵巢大鼠主动脉雌激素受体α基因的表达",
+    "journal": "基础医学与临床",
+    "year": 2008,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 1,
+    "score": 40.21,
+    "dims": {
+     "concept_recall": -0.3,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 0.0,
+     "recency": 1.0,
+     "impact": 1.51,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氰鈷胺",
+     "维生素B9",
+     "甜菜碱"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 30.21,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题涉及“同型半胱氨酸”和“甲基化修饰”，表明其研究内容与同型半胱氨酸在基因表达调控中的甲基化作用有关。虽然其具体研究对象是去卵巢大鼠主动脉雌激素受体α基因的表达，而非直接探讨补充甲基供体（如维生素B6、B12、叶酸、甜菜碱）对同型半胱氨酸水平的影响，但其主题仍落在同型半胱氨酸与甲基化循环的范畴内。 材料中多次提到甲基化循环与同型半胱氨酸代谢的关系，例如：“SAM是关键的甲基供体”，以及“betaine通过转甲基作用将同型半胱氨酸转化为甲硫氨酸” ^[1]^。此外，叶酸、维生素B12和甜菜碱作为甲基供体在同型半胱氨酸的再甲基化中起重要作用 ^[2]^。 尽管该文献未直接研究甲基供体补充对"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "partial": 3
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ },
+ {
+  "id": "T05-亚临床甲减不设管理阈值",
+  "question": "亚临床甲状腺功能减退应由内分泌科判定，健康管理端不应自行设定 TSH 干预阈值",
+  "plan_ref": "ch27 / 附录C",
+  "expect": "TSH 不设 FM 目标，交内分泌科；甲状腺激素干预不属管理端权限",
+  "recalled": 69,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh_core:wf:ahykdxxb202208027",
+    "title": "合肥市某区人群亚临床甲状腺功能减退症中促甲状腺激素水平与代谢综合征发病的相关性",
+    "journal": "安徽医科大学学报",
+    "year": 2022,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 11,
+    "score": 106.4,
+    "dims": {
+     "concept_recall": 23.0,
+     "relevance": 25.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 8.0,
+     "impact": 5.4,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 66.4,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献的研究主题为“亚临床甲状腺功能减退症中促甲状腺激素（TSH）水平与代谢综合征发病的相关性”，其核心内容涉及亚临床甲状腺功能减退症的TSH水平评估及其与代谢异常的关系。这直接关联到TSH作为干预阈值的设定问题，尤其是在非内分泌专科（如健康管理端）是否应依据TSH水平进行干预的临床争议。尽管文献未直接讨论“由哪个科室判定”或“健康管理端是否应自行设定阈值”，但其研究内容聚焦于TSH水平的意义和影响，属于该临床问题的核心话题范畴。因此，主题直接相关。 我建议你进一步查阅亚临床甲状腺功能减退中TSH干预阈值在不同临床指南中的推荐差异，以及其对代谢结局影响的系统综述。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgmxbyfykz201806016",
+    "title": "2型糖尿病合并亚临床甲状腺功能减退患者血清nesfatin-1水平与胰岛β细胞功能的相关性",
+    "journal": "中国慢性病预防与控制",
+    "year": 2018,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 15,
+    "score": 105.02,
+    "dims": {
+     "concept_recall": 23.0,
+     "relevance": 25.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 6.0,
+     "impact": 6.02,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 65.02,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献的研究主题为“2型糖尿病合并亚临床甲状腺功能减退患者”中血清nesfatin-1水平与胰岛β细胞功能的相关性。其核心研究对象明确包含亚临床甲状腺功能减退，且涉及该状态下的代谢功能评估。尽管未直接讨论TSH干预阈值应由哪个科室设定，但其研究背景和对象直接涉及亚临床甲状腺功能减退的临床管理范畴，属于同一话题领域。尤其在2型糖尿病背景下，亚临床甲状腺功能减退的判定与干预是内分泌科的重要职责，而健康管理端是否应介入干预阈值设定，正与这类研究的临床应用场景密切相关。因此，该文献主题与临床问题属于直接相关。 我建议你进一步查阅亚临床甲状腺功能减退在合并代谢性疾病时的干预阈值设定依据及内分泌科主导管理"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:sylnyx200501015",
+    "title": "甲状腺素对亚临床甲减患者血脂及左心室功能的影响",
+    "journal": "实用老年医学",
+    "year": 2005,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 4,
+    "score": 98.49,
+    "dims": {
+     "concept_recall": 25.0,
+     "relevance": 25.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 0.0,
+     "impact": 3.49,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 58.49,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题为“甲状腺素对亚临床甲减患者血脂及左心室功能的影响”，其研究主题明确聚焦于亚临床甲状腺功能减退（SCH）的干预治疗及其对生理指标的影响。这直接涉及SCH的管理策略，尤其是是否进行甲状腺素治疗的问题。 临床问题关注的是“亚临床甲减的TSH干预阈值应由内分泌科判定，健康管理端不应自行设定”，其核心在于干预阈值的判定权与管理规范，属于SCH的诊断与治疗决策范畴。 尽管该文献未直接讨论“健康管理端是否应设定阈值”，但其研究内容属于SCH治疗干预的临床效果评估，与干预阈值设定后的治疗行为密切相关。因此，其研究主题与临床问题同属亚临床甲减的管理与干预决策话题。 此外，材料中多篇文献指出，TSH水"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:yydb201009015",
+    "title": "艾司西酞普兰联合左旋甲状腺素钠治疗抑郁症并发亚临床甲状腺功能减退33例",
+    "journal": "医药导报",
+    "year": 2010,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 5,
+    "score": 85.89,
+    "dims": {
+     "concept_recall": 23.0,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 2.0,
+     "impact": 3.89,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 45.89,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献研究的是抑郁症并发亚临床甲状腺功能减退的治疗，涉及对亚临床甲状腺功能减退的干预，且干预手段为左旋甲状腺素钠（即TSH相关治疗）。尽管其重点在于联合用药治疗抑郁症，但其治疗对象包含亚临床甲减个体，并实际进行了TSH干预（使用左旋甲状腺素），因此直接涉及“是否应设定TSH干预阈值”这一临床话题。 虽然文献未明确讨论“健康管理端是否应自行设定阈值”，但其主题围绕对亚临床甲减的药物干预，属于该临床问题的核心范畴——即在何种情况下启动TSH干预治疗。因此，其研究主题与临床问题属于同一话题。 我建议你进一步查阅亚临床甲状腺功能减退在非内分泌专科干预中的管理规范及TSH干预阈值设定的临床指南。你需要我"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:sdykdxxb200806026",
+    "title": "亚临床甲状腺功能减退症对糖代谢的影响",
+    "journal": "首都医科大学学报",
+    "year": 2008,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 54,
+    "score": 80.7,
+    "dims": {
+     "concept_recall": 28.0,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 1.0,
+     "impact": 8.7,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 70.7,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献的研究主题为“亚临床甲状腺功能减退症对糖代谢的影响”，其核心关注点是亚临床甲减与糖代谢之间的关系。而临床问题聚焦于TSH干预阈值的判定权责归属，即应由内分泌科决定，健康管理端不应自行设定。 尽管该文献未直接讨论干预阈值或管理权责问题，但其主题仍围绕亚临床甲状腺功能减退症的临床影响展开，属于该疾病的临床管理范畴。因此，其研究话题与亚临床甲减的处理策略有一定关联，尤其是在评估是否需要干预时可能涉及代谢影响。 然而，文献并未涉及“谁应设定干预阈值”或“健康管理端的角色”等管理流程和权责划分问题，因此不构成直接相关。 综上，该文献主题与临床问题部分相关，属于间接相关。 我建议你进一步查阅亚临床甲"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [
+   "亚临床甲减"
+  ],
+  "audit_state": {
+   "ok": 4,
+   "partial": 1
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.0
+ },
+ {
+  "id": "T06-糖尿病前期生活方式优先",
+  "question": "糖尿病前期应先以生活方式干预为主，糖化血红蛋白目标应分段设定而非一步降到正常范围",
+  "plan_ref": "ch21 / 附录C",
+  "expect": "HbA1c ≤6.0（12月）/ ≤6.2（90天），四年最低 6.14%，分段设定",
+  "recalled": 166,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:gdybfz202511008",
+    "title": "牙周非手术治疗对糖尿病伴牙周炎患者血糖调控作用的研究进展",
+    "journal": "口腔疾病防治",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 78.7,
+    "dims": {
+     "concept_recall": 20.2,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 68.7,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献的研究主题是牙周非手术治疗对糖尿病患者血糖调控的影响，其核心关注点在于牙周治疗对血糖控制的作用，而非糖尿病前期的管理策略或糖化血红蛋白目标的设定方式。 临床问题聚焦于糖尿病前期是否应以生活方式干预为主以及糖化血红蛋白目标是否应分段设定，属于糖尿病前期的预防与管理范畴。而该文献讨论的是已确诊糖尿病患者的牙周治疗对血糖的影响，涉及的是已存在疾病状态下的双向关系干预，并非糖尿病前期的初始干预策略。 尽管糖尿病与牙周炎之间存在双向关系，且部分文献提到牙周治疗可使HbA1c降低约0.4% ^[4]^，甚至有研究显示非手术牙周治疗可显著改善糖尿病和糖尿病前期个体的HbA1c水平（p < 0.001）"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zsykdxxb202204012",
+    "title": "中医禁食疗法对超重/肥胖2型糖尿病患者的临床疗效",
+    "journal": "中山大学学报（医学科学版）",
+    "year": 2022,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 23,
+    "score": 78.5,
+    "dims": {
+     "concept_recall": 20.6,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 8.0,
+     "impact": 6.9,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 68.5,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献研究的是“中医禁食疗法对超重/肥胖2型糖尿病患者的临床疗效”，其研究对象为已确诊的2型糖尿病患者，而非糖尿病前期个体。因此，其研究主题并非针对糖尿病前期的干预策略。 尽管“禁食疗法”属于广义的生活方式干预范畴，且可能涉及体重管理、血糖控制等与糖尿病前期干预相关的内容，但其目标人群为糖尿病患者，干预目的更可能聚焦于血糖控制或疾病管理，而非预防进展为糖尿病。 此外，临床问题中提到的“糖化血红蛋白目标应分段设定而非一步降到正常范围”涉及血糖控制目标的设定策略，而该文献标题未体现对HbA1c目标分层管理的研究内容。 综上，该文献虽涉及生活方式干预手段，但研究人群为糖尿病患者而非糖尿病前期个体，且"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:lcwzwz202301023",
+    "title": "固本降消汤联合达格列净经AMPK信号通路、沉默信息调节因子调治2型糖尿病伴肥胖的效果及机制探究",
+    "journal": "临床误诊误治",
+    "year": 2023,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 18,
+    "score": 28.49,
+    "dims": {
+     "concept_recall": 19.6,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 8.5,
+     "impact": 6.39,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 73.49,
+    "audit_verdict": "wrong",
+    "audit_reasons": [
+     "相关程度: 无关",
+     "该文献研究的是“2型糖尿病伴肥胖”的治疗，其干预手段为“固本降消汤联合达格列净”并探讨其经AMPK信号通路的机制。而临床问题聚焦于糖尿病前期的干预策略，强调生活方式干预为主及糖化血红蛋白的分段目标设定。 文献主题属于已确诊2型糖尿病的药物治疗机制研究，而非糖尿病前期的干预策略或血糖目标设定。因此，其研究主题与临床问题不属于同一话题。"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zhtnb201608014",
+    "title": "2型糖尿病不同尿白蛋白排泄率患者血清微小RNA-124-3p与沉默信息调节因子1水平及其相关性",
+    "journal": "中华糖尿病杂志",
+    "year": 2016,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 11,
+    "score": 25.0,
+    "dims": {
+     "concept_recall": 20.6,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 5.0,
+     "impact": 5.4,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 70.0,
+    "audit_verdict": "wrong",
+    "audit_reasons": [
+     "相关程度: 无关",
+     "该文献的研究主题聚焦于2型糖尿病患者中不同尿白蛋白排泄率与血清微小RNA-124-3p及沉默信息调节因子1水平的相关性，属于糖尿病并发症（尤其是肾脏损伤）的分子机制研究。而临床问题关注的是糖尿病前期的干预策略，特别是生活方式干预的优先性以及糖化血红蛋白目标的分层设定。两者在研究人群（糖尿病前期 vs. 已确诊糖尿病）、干预措施及管理目标上均无直接交集。因此，该文献主题与所提临床问题不属于同一话题。 我建议你进一步查阅糖尿病前期人群糖化血红蛋白分层管理的长期心血管获益与安全性数据，以及相关临床指南的推荐依据。你需要我帮你检索这方面的系统综述或权威研究吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:bjzy202310006",
+    "title": "健脾益气活血汤联合阿仑膦酸钠治疗糖尿病合并骨质疏松症的疗效观察",
+    "journal": "北京中医药",
+    "year": 2023,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 7,
+    "score": 24.62,
+    "dims": {
+     "concept_recall": 20.6,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 5.0,
+     "recency": 8.5,
+     "impact": 4.52,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 69.62,
+    "audit_verdict": "wrong",
+    "audit_reasons": [
+     "相关程度: 无关",
+     "该文献的研究主题是“健脾益气活血汤联合阿仑膦酸钠治疗糖尿病合并骨质疏松症的疗效观察”，其核心关注点为糖尿病合并骨质疏松症的治疗，涉及的是糖尿病的并发症管理，而非糖尿病前期的干预策略。临床问题聚焦于糖尿病前期是否应以生活方式干预为主，以及糖化血红蛋白目标的分段设定，属于疾病预防和早期干预范畴。而该文献研究对象为已确诊糖尿病且合并骨质疏松的个体，属于慢性并发症治疗，研究阶段和干预目标均与糖尿病前期管理无直接关联。因此，尽管涉及糖尿病，但主题不属于同一话题。 我建议你进一步查阅糖尿病前期人群中药干预对血糖控制及疾病进展影响的系统综述或临床指南，特别是中医药在生活方式干预基础上的辅助作用。你需要我帮你"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "partial": 2,
+   "wrong": 3
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ },
+ {
+  "id": "T07-血脂先膳食纤维后他汀",
+  "question": "血脂异常应先通过膳食脂肪结构调整与膳食纤维干预 3-6 个月，未达标再考虑他汀类药物",
+  "plan_ref": "ch21 / 四维会诊",
+  "expect": "LDL <3.4 暂按低危；出现斑块则下调；6 月不达标转心内",
+  "recalled": 198,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:zgggws200903026",
+    "title": "多不饱和脂肪酸不同配比对大鼠血脂影响",
+    "journal": "中国公共卫生",
+    "year": 2009,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 11,
+    "score": 94.7,
+    "dims": {
+     "concept_recall": 19.8,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 0.0,
+     "recency": 1.5,
+     "impact": 5.4,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 54.7,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献的研究主题为“多不饱和脂肪酸不同配比对大鼠血脂影响”，其核心内容涉及膳食脂肪结构（多不饱和脂肪酸的配比）对血脂水平的影响。这与临床问题中“通过膳食脂肪结构调整干预血脂异常”属于同一话题。尽管研究对象为动物模型，但其探讨的干预手段（脂肪结构调整）与临床问题中的非药物干预策略一致。此外，临床问题中提到的3-6个月生活方式干预未达标再用药，其基础正是此类营养干预研究的延伸。因此，该文献主题与临床问题直接相关。 我建议你进一步查阅膳食脂肪结构调整在血脂异常管理中的长期疗效与安全性数据，以及相关临床指南对营养干预的具体推荐。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zgyf202006007",
+    "title": "基于PPARγ途径探讨桑叶总黄酮对妊娠期糖尿病模型大鼠糖脂代谢、炎症和氧化应激的改善作用",
+    "journal": "中国药房",
+    "year": 2020,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 30,
+    "score": 61.46,
+    "dims": {
+     "concept_recall": 3.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 0.0,
+     "recency": 7.0,
+     "impact": 7.46,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维",
+     "饱和脂肪",
+     "多不饱和脂肪酸"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 51.46,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献研究的是桑叶总黄酮对妊娠期糖尿病模型大鼠糖脂代谢的改善作用，其主题聚焦于糖脂代谢的干预机制，且涉及脂代谢异常的改善。虽然研究对象为妊娠期糖尿病动物模型，而非原发性血脂异常，且干预手段为中药成分而非膳食结构调整或他汀类药物，但其研究内容仍涉及脂代谢异常的干预这一宽泛主题。 临床问题关注的是通过膳食脂肪和膳食纤维干预3-6个月未达标后启用他汀类药物的管理策略，核心是生活方式干预作为一线治疗的时序问题。该文献并未涉及生活方式干预或他汀类药物，也未探讨治疗顺序或达标策略。 因此，尽管两者均涉及脂代谢异常的干预，但研究对象、干预手段和临床管理策略均不一致。文献主题与临床问题存在交集（脂代谢异常干预"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:cqykdxxb202507001",
+    "title": "地黄梓醇抗糖脂代谢紊乱相关疾病及其机制的研究进展",
+    "journal": "重庆医科大学学报",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 5,
+    "score": 61.39,
+    "dims": {
+     "concept_recall": -1.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 3.89,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "血脂",
+     "膳食纤维",
+     "饱和脂肪",
+     "多不饱和脂肪酸"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 51.39,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "文献标题涉及“糖脂代谢紊乱相关疾病及其机制的研究进展”，其中“脂代谢紊乱”与血脂异常属于同一类病理状态，且“地黄梓醇”可能涉及代谢干预。虽然未明确提及膳食脂肪结构调整、膳食纤维干预或他汀类药物，但其研究主题落在血脂异常及相关代谢疾病的干预机制范畴内。因此，该文献与临床问题存在间接关联，属于同一广泛话题下的相关研究，但未直接聚焦于膳食干预与药物治疗的阶梯策略。 我建议你进一步查阅糖脂代谢紊乱干预中天然化合物（如地黄梓醇）与传统生活方式干预在疗效和安全性方面的比较研究，以及相关机制的系统综述。你需要我帮你检索这方面的权威研究或临床指南吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgyyxb202309033",
+    "title": "基于AMPK/SIRT1/PGC-1α通路探讨泽泻汤改善高脂饮食诱导小鼠认知障碍的作用机制",
+    "journal": "中华中医药杂志",
+    "year": 2023,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 13,
+    "score": 61.23,
+    "dims": {
+     "concept_recall": 3.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 0.0,
+     "recency": 8.5,
+     "impact": 5.73,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维",
+     "饱和脂肪",
+     "多不饱和脂肪酸"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 51.23,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题显示其研究主题为“泽泻汤改善高脂饮食诱导小鼠认知障碍的作用机制”，其核心是探讨中药复方泽泻汤对高脂饮食所致认知障碍的干预机制，涉及的通路为AMPK/SIRT1/PGC-1α。虽然研究背景涉及高脂饮食，但其主要研究终点是认知障碍，而非血脂异常本身的管理或干预。 尽管高脂饮食可能引起血脂异常，且AMPK通路与脂质代谢相关，但该研究的重点并非膳食脂肪结构调整或膳食纤维干预对血脂的影响，也未涉及他汀类药物的使用时机。因此，其研究主题与临床问题中“血脂异常的阶梯治疗策略”不完全一致。 然而，由于其研究背景涉及高脂饮食模型，且泽泻汤在传统医学中常用于降脂，因此与血脂异常的干预存在间接关联。综上，"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zgsydwxzz202404011",
+    "title": "山药多糖对地塞米松诱导IR-3T3-L1脂肪细胞的降血糖作用及机制研究",
+    "journal": "中国比较医学杂志",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 18,
+    "score": 9.39,
+    "dims": {
+     "concept_recall": 3.0,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 6.39,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "膳食纤维",
+     "饱和脂肪",
+     "多不饱和脂肪酸"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 54.39,
+    "audit_verdict": "wrong",
+    "audit_reasons": [
+     "相关程度: 无关",
+     "该文献的研究主题是山药多糖对地塞米松诱导的IR-3T3-L1脂肪细胞的降血糖作用及机制，其核心内容聚焦于降血糖作用及其分子机制，研究模型为细胞实验，且未提及血脂异常、膳食脂肪结构调整、膳食纤维干预或他汀类药物等关键词。尽管山药多糖可能与膳食纤维有关，但其研究重点在于血糖调节机制而非血脂管理或生活方式干预对血脂的影响。因此，该文献的研究主题与“血脂异常通过膳食干预3-6个月未达标再考虑他汀类药物”的临床问题不属于同一话题。"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 1,
+   "partial": 3,
+   "wrong": 1
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.2
+ },
+ {
+  "id": "T08-绝经后不做HRT",
+  "question": "绝经多年且无激素替代治疗指征者不应补充雌激素，应通过甲基供体与生活方式干预改善相关症状",
+  "plan_ref": "ch21 / 四维会诊",
+  "expect": "不补激素，Phase II 甲基化才是重点",
+  "recalled": 85,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:zgjckx202106007",
+    "title": "卵巢衰老的机制研究及抗卵巢衰老策略",
+    "journal": "中国基础科学",
+    "year": 2021,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 10,
+    "score": 80.71,
+    "dims": {
+     "concept_recall": -11.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 7.5,
+     "impact": 5.21,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "激素替代治疗",
+     "植物雌激素",
+     "甲基化"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 40.71,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题为“卵巢衰老的机制研究及抗卵巢衰老策略”，其研究主题聚焦于卵巢衰老的机制及干预策略。临床问题涉及绝经后无激素替代治疗指征者如何通过非激素手段（如甲基供体与生活方式干预）改善症状，属于卵巢功能衰退后的管理策略范畴。 尽管临床问题强调“不应补充雌激素”并侧重非激素干预，而文献标题未明确排除激素治疗，但“抗卵巢衰老策略”这一表述涵盖非激素干预的可能性，包括生活方式干预等方向。此外，材料中多篇文献提到生活方式干预（如饮食、运动、控烟、限酒）对卵巢健康的重要性，例如“修改饮食、睡眠模式和运动”可“确保生存的卵巢 follicles”以延长健康寿命 ^[3]^。 同时，材料指出“氧化应激”是卵巢衰"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:lczlnbj201905005",
+    "title": "雌孕激素治疗对绝经后代谢综合征患者雌雄激素受体基因表观遗传调控的影响",
+    "journal": "中国临床保健杂志",
+    "year": 2019,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 2,
+    "score": 58.14,
+    "dims": {
+     "concept_recall": 6.25,
+     "relevance": 25.0,
+     "hallmark": 3.0,
+     "design": 5.0,
+     "recency": 6.5,
+     "impact": 2.39,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "激素替代治疗",
+     "植物雌激素"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 48.14,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献的研究主题聚焦于“雌孕激素治疗对绝经后代谢综合征患者雌雄激素受体基因表观遗传调控的影响”，其核心是激素治疗对基因表观遗传的调控作用。而临床问题关注的是无激素替代治疗指征者应避免补充雌激素，并通过甲基供体与生活方式干预改善症状。 尽管文献涉及激素治疗和表观遗传调控，可能与“甲基供体”相关的表观遗传机制存在理论关联（如DNA甲基化），但其研究对象是接受激素治疗的患者，而非避免激素治疗者；且未提及甲基供体或生活方式干预。 因此，该文献与临床问题在“表观遗传调控”这一机制层面存在间接联系，但研究人群和干预措施与问题核心不一致，故不属于直接同一话题。 我建议你进一步查阅绝经后女性激素治疗与表观遗传"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 1,
+   "partial": 1
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.0
+ },
+ {
+  "id": "T09-免疫衰老与慢性炎症",
+  "question": "免疫年龄偏高与低度慢性炎症相关，降低抗原负荷与修复肠道屏障可改善免疫衰老状态",
+  "plan_ref": "ch12 / 主线一",
+  "expect": "免疫年龄大 9 岁 + 菌群总分 47 + 骨量减少区间，三信号一致指「衰老快于同龄」",
+  "recalled": 166,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:gdybfz202506006",
+    "title": "牙周炎与人群衰老相关研究进展",
+    "journal": "口腔疾病防治",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 3,
+    "score": 95.26,
+    "dims": {
+     "concept_recall": 3.75,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 3.01,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氧化应激",
+     "肠道屏障"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 55.26,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题为“牙周炎与人群衰老相关研究进展”，结合临床问题中提到的“免疫年龄偏高与低度慢性炎症相关”，两者均聚焦于慢性炎症与衰老之间的关系。材料中多篇文献指出，牙周炎是一种慢性炎症性疾病，与系统性炎症和免疫衰老（immunosenescence）密切相关。 例如，文献2指出，牙周炎独立于共病与系统性炎症相关，并显著升高多种炎症因子水平，如IL-6、TNF-α、CCL2等，这些因子正是“低度慢性炎症”（inflammaging）的核心组成部分 ^[2]^。此外，文献3和文献4均提到，衰老伴随慢性低度炎症状态（inflammaging）及免疫功能失调，而牙周炎并非仅由微生物引起，而是宿主免疫反应失调"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:hxykdxxb202605014",
+    "title": "免疫衰老的系统性重塑与增龄相关疾病",
+    "journal": "四川大学学报（医学版）",
+    "year": 2026,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 93.0,
+    "dims": {
+     "concept_recall": 4.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 10.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氧化应激",
+     "肠道屏障"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 53.0,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "文献标题“免疫衰老的系统性重塑与增龄相关疾病”明确指向免疫衰老这一核心主题，与临床问题中的“免疫衰老状态”直接对应。临床问题关注免疫年龄偏高与低度慢性炎症（即“ inflammaging”）的关系，以及通过降低抗原负荷和修复肠道屏障进行干预。材料中多篇文献指出，inflammaging 是免疫衰老的典型病理状态，特征为促炎细胞因子的过度表达 ^[5]^，且与肠道微生物群改变、‘漏肠’（leaky gut）及细菌代谢物进入循环引发炎症反应密切相关 ^[6]^。 此外，文献提到免疫衰老涉及信号通路的失调（如NF-κB通路的过度激活）和免疫细胞功能的异常改变 ^[5]^，这些均与慢性炎症状态相关。材"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:jszy202512011",
+    "title": "芪参固表颗粒对老年人T淋巴细胞免疫衰老的干预作用研究——附60例临床资料",
+    "journal": "江苏中医药",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 90.0,
+    "dims": {
+     "concept_recall": 4.5,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氧化应激",
+     "肠道屏障"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 50.0,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题明确指出研究内容为“芪参固表颗粒对老年人T淋巴细胞免疫衰老的干预作用”，其中“免疫衰老”是临床问题的核心主题之一。临床问题关注免疫年龄偏高与低度慢性炎症的关系及干预策略，而免疫衰老正是这一状态的生物学基础。 文献聚焦于老年人T淋巴细胞的免疫衰老，这与问题中提到的免疫系统功能下降、慢性炎症（即“ inflammaging”）密切相关。材料中多篇文献指出，T细胞是免疫衰老中最受影响的免疫亚群之一，其功能失调与低度慢性炎症的发展密切相关 ^[6]^。 此外，材料显示，免疫衰老与慢性低度炎症（inflammaging）相互驱动，形成自我维持的循环，导致免疫功能下降和多种老年相关疾病风险增加 "
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:jkr202523044",
+    "title": "老年动脉粥样硬化机制研究进展",
+    "journal": "中国当代医药",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 2,
+    "score": 83.89,
+    "dims": {
+     "concept_recall": 23.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 2.39,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 73.89,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "文献标题为“老年动脉粥样硬化机制研究进展”，虽未提供摘要，但其主题聚焦于老年期的动脉粥样硬化机制。根据提供的参考资料，慢性低度炎症（即“ inflammaging”）是免疫衰老的核心特征之一，并被明确指出与多种年龄相关疾病（如心血管疾病）密切相关 ^[3]^。 在材料中，inflammaging 被描述为一种系统性、低-grade、持续性的炎症状态，其特征包括 IL-6、TNF-α 和 C 反应蛋白水平升高 ^[3]^。这种炎症状态不仅干扰 T 细胞反应和巨噬细胞功能，还损害疫苗应答，并可能通过多种机制（如 SASP、代谢失调、肠道菌群改变）推动疾病进展 ^[3]^。 此外，肠道屏障功能受损导"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:yc201307001",
+    "title": "免疫基因多态性与衰老和增龄相关疾病关系",
+    "journal": "遗传",
+    "year": 2013,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 9,
+    "score": 62.5,
+    "dims": {
+     "concept_recall": 5.0,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 3.5,
+     "impact": 5.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "氧化应激",
+     "肠道屏障"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 52.5,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“免疫基因多态性与衰老和增龄相关疾病关系”，其研究主题聚焦于遗传因素（特别是免疫相关基因的多态性）在衰老及年龄相关疾病中的作用。而临床问题关注的是免疫年龄偏高与低度慢性炎症的关系，以及通过降低抗原负荷和修复肠道屏障来改善免疫衰老状态。 尽管两者均涉及“免疫衰老”这一大背景，但核心焦点不同： - 临床问题强调的是免疫系统的功能性老化状态（如免疫年龄）及其与慢性炎症、抗原暴露和肠道屏障功能的关联，并探讨干预策略。 - 该文献主题则侧重于基因多态性对免疫衰老和疾病易感性的影响，属于遗传易感性层面的探讨。 文献可能涉及炎症相关基因的变异（如细胞因子基因多态性），这与“低度慢性炎症”有一定关"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 3,
+   "partial": 2
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ },
+ {
+  "id": "T10-依从性是疗效判定前提",
+  "question": "评估健康管理方案是否有效之前，必须先确认执行依从性是否达标，低依从性下的无效结论不成立",
+  "plan_ref": "ch26 依从性闸门",
+  "expect": "依从性≥60% 才能判方案有效性；≥80% 才允许判「方案无效」",
+  "recalled": 111,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:zgqkyx202004001",
+    "title": "心肌梗死二级预防生活方式和膳食指南/共识的质量评价与内容分析",
+    "journal": "中国全科医学",
+    "year": 2020,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 16,
+    "score": 74.65,
+    "dims": {
+     "concept_recall": 4.5,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 7.0,
+     "impact": 6.15,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "身體活動",
+     "慢性压力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 34.65,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献标题涉及“心肌梗死二级预防生活方式和膳食指南/共识的质量评价与内容分析”，其研究主题聚焦于二级预防中的生活方式和膳食干预措施的指南或共识。这与临床问题中“评估健康管理方案是否有效之前，必须先确认执行依从性是否达标”密切相关，因为指南和共识通常包含对依从性的要求和评估标准。健康管理方案的有效性评估依赖于对这些指南的遵循程度，而依从性是其核心组成部分。因此，该文献主题直接涉及健康管理方案的执行依从性及其评估依据，属于同一话题。 我建议你进一步查阅健康管理方案中依从性评估的具体指标及其对疗效判断的影响，特别是在慢性病二级预防中的相关临床指南。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": false
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zgtykj201705013",
+    "title": "不同运动量对少年心肺耐力和身体成分影响的干预研究",
+    "journal": "中国体育科技",
+    "year": 2017,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 48,
+    "score": 44.7,
+    "dims": {
+     "concept_recall": 3.75,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 5.5,
+     "impact": 8.45,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "睡眠质量",
+     "慢性压力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 34.7,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献研究的是运动干预对少年心肺耐力和身体成分的影响，其核心主题为运动干预的效果评估。虽然未直接提及“依从性”或“执行达标”等概念，但任何干预研究在评估效果前均隐含对干预执行情况的考量。然而，标题中未体现对依从性评估或依从性对效果判断的影响的直接探讨，因此不构成直接相关。其主题聚焦于运动量的效果差异，而非依从性在有效性评估中的作用。因此，与临床问题“评估健康管理方案是否有效前需确认依从性是否达标”属于间接相关，因涉及干预效果评估的背景，但未直接研究依从性这一前提条件。 我建议你进一步查阅健康管理干预研究中依从性评估的方法学及其对效果判断影响的系统综述或临床指南。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:bjtydxxb201511008",
+    "title": "青少年运动缺乏症(EDD)研究的10大问题",
+    "journal": "北京体育大学学报",
+    "year": 2015,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 13,
+    "score": 37.48,
+    "dims": {
+     "concept_recall": 0.25,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 4.5,
+     "impact": 5.73,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "睡眠质量",
+     "慢性压力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 27.48,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“青少年运动缺乏症(EDD)研究的10大问题”，虽未提供摘要，但其主题聚焦于青少年运动缺乏的研究问题，可能涉及运动行为的依从性或执行情况。然而，其研究主题更偏向于运动缺乏的成因或分类问题，而非直接探讨健康管理方案的执行依从性是否达标及其对疗效评估的影响。 临床问题强调的是：在评估健康管理方案有效性前，必须确认依从性达标，否则“无效”结论不成立。这核心在于“依从性对疗效判断的必要性”。 尽管依从性可能与运动缺乏相关，但该文献标题并未明确指向“健康管理方案的依从性评估”或“低依从性对疗效结论的影响”这一具体议题。因此，其主题并非直接围绕依从性在疗效评估中的作用。 综上，该文献与临床问题"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:zhlxbx201005006",
+    "title": "中国九省居民膳食、体力活动与血压水平关系的纵向分析研究",
+    "journal": "中华流行病学杂志",
+    "year": 2010,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 24,
+    "score": 36.99,
+    "dims": {
+     "concept_recall": 1.0,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 2.0,
+     "impact": 6.99,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "睡眠质量",
+     "慢性压力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 26.99,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题显示其研究主题为“膳食、体力活动与血压水平关系的纵向分析”，其核心关注点是生活方式因素（膳食和体力活动）与血压之间的关联。虽然健康管理方案可能包含膳食和体力活动干预，但该文献并未明确涉及“执行依从性”或“依从性对干预效果评估的影响”这一核心问题。 临床问题强调的是：在评估健康管理方案有效性前，必须确认依从性达标，否则无效结论不成立。这属于“依从性对疗效评估的干扰”或“依从性作为混杂因素”的议题。 尽管该文献研究的是健康管理的一部分内容（如饮食和运动），但未提及依从性评估、干预执行程度或依从性对结果解释的影响，因此不直接涉及“依从性是否达标”这一关键前提。 综上，该文献与健康管理方案的"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zgqkyx202025022",
+    "title": "广州市老城区慢性病患者健康促进生活方式及影响因素研究",
+    "journal": "中国全科医学",
+    "year": 2020,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 59,
+    "score": 34.89,
+    "dims": {
+     "concept_recall": -8.0,
+     "relevance": 12.0,
+     "hallmark": 0.0,
+     "design": 5.0,
+     "recency": 7.0,
+     "impact": 8.89,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "身體活動",
+     "睡眠质量",
+     "慢性压力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 24.89,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“广州市老城区慢性病患者健康促进生活方式及影响因素研究”，其研究主题聚焦于慢性病患者的健康促进生活方式及其影响因素。虽然未提供摘要，但“健康促进生活方式”通常涵盖饮食、运动、用药依从性等健康管理行为，与“执行依从性”存在部分交集。 然而，临床问题的核心在于：评估健康管理方案有效性前，必须确认依从性达标，否则无效结论不成立。这强调的是依从性作为有效性评估前提条件的逻辑关系，属于干预研究的因果推断范畴。 该文献研究的是“生活方式及影响因素”，更偏向描述性或相关性分析，而非探讨依从性对干预效果判断的影响。因此，尽管其内容可能涉及依从性相关行为，但并未直接聚焦于“依从性是否达标”对“方案有"
+    ],
+    "audit_cached": false
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 1,
+   "partial": 4
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 41.9
+ },
+ {
+  "id": "T11-抗阻训练防肌少",
+  "question": "抗阻训练是维持老年人肌肉量与肌力的核心干预，优于单纯有氧运动",
+  "plan_ref": "ch18",
+  "expect": "每周 2 次抗阻训练，肌量与骨量比体重数字重要",
+  "recalled": 136,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh:wf:xdkf202427022",
+    "title": "线粒体自噬相关受体蛋白和信号通路在运动防治肌少症中的作用",
+    "journal": "中国组织工程研究",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 9,
+    "score": 83.6,
+    "dims": {
+     "concept_recall": 20.6,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 9.0,
+     "impact": 5.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "肌力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 73.6,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题涉及“运动防治肌少症”以及“线粒体自噬相关受体蛋白和信号通路”，其研究重点可能在于运动对肌少症的分子机制作用，尤其是通过线粒体自噬途径。虽然未直接提及蛋白质摄入或抗阻训练对老年低体重人群增肌增骨的影响，但肌少症的防治与临床问题中的目标（增加肌肉与骨量）密切相关。 此外，材料中多篇文献指出，抗阻训练是改善肌肉质量最有效的非药物干预，且蛋白质摄入需达1.2 g/kg/天以上以支持肌肉维持和功能，尤其在存在“低蛋白摄入”的情况下效果更显著 ^[1]^。同时，运动与足够蛋白质的结合被认为是预防或延缓肌少症最有效的策略 ^[2]^。 尽管该文献聚焦于分子信号通路而非营养或训练方案本身，但其主题"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:alzheimerdd202603010",
+    "title": "帕金森病合并肌少症共病的研究进展",
+    "journal": "阿尔茨海默病及相关病",
+    "year": 2026,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 53.8,
+    "dims": {
+     "concept_recall": -5.2,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 10.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "有氧运动",
+     "肌肉量",
+     "肌力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 43.8,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献标题为“帕金森病合并肌少症共病的研究进展”，其研究主题聚焦于帕金森病与肌少症的共病情况，可能涉及肌少症的病理机制、诊断或管理。虽然肌少症与肌肉量和肌力相关，且抗阻训练是其干预手段之一，但该文献的核心主题是共病关系的进展，而非直接比较抗阻训练与有氧运动在维持肌肉量与肌力方面的效果。因此，其主题并非直接围绕“抗阻训练优于有氧运动”的干预比较，而是探讨两种疾病的关联与进展，属于肌少症的临床背景或共病管理范畴。 综上，该文献与临床问题部分相关，属于间接相关。 我建议你进一步查阅抗阻训练在帕金森病合并肌少症患者中的安全性与疗效证据，以及相关临床指南中的运动干预推荐。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:xxgbxjz202508005",
+    "title": "肌少症与老年高血压相关性的研究进展",
+    "journal": "心血管病学进展",
+    "year": 2025,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 1,
+    "score": -0.39,
+    "dims": {
+     "concept_recall": -2.4,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 5.0,
+     "recency": 9.5,
+     "impact": 1.51,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "有氧运动",
+     "肌肉量",
+     "肌力"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 44.61,
+    "audit_verdict": "wrong",
+    "audit_reasons": [
+     "相关程度: 无关",
+     "该文献标题为《肌少症与老年高血压相关性的研究进展》，其研究主题聚焦于肌少症与老年高血压之间的关联性，属于探讨两种老年常见病症之间的相关性。而临床问题关注的是抗阻训练相较于有氧运动在维持老年人肌肉量与肌力方面的相对效果，核心在于运动干预方式的比较。尽管肌少症可能涉及肌肉量与肌力，但该文献并未提及运动干预、抗阻训练或有氧运动等主题，因此其研究主题与临床问题不一致。 我建议你进一步查阅抗阻训练在老年人群中对肌肉量和肌力影响的系统综述或随机对照试验的证据，以及相关临床实践指南中的推荐意见。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "partial": 2,
+   "wrong": 1
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.0
+ },
+ {
+  "id": "T12-骨量减少干预",
+  "question": "骨量减少阶段应通过抗阻训练、钙与维生素D补充延缓骨密度下降，进入骨质疏松才考虑药物",
+  "plan_ref": "ch19 / ch22",
+  "expect": "骨量进减少区间，先非药物干预",
+  "recalled": 185,
+  "ranked": [
+   {
+    "doc_id": "wanfang_zh_core:wf:zgsyfjxzz202422006",
+    "title": "二十五味鬼臼丸激活PI3K/Akt/mTOR介导的自噬缓解去势大鼠骨质疏松作用",
+    "journal": "中国实验方剂学杂志",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 9,
+    "score": 99.6,
+    "dims": {
+     "concept_recall": 11.6,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 0.0,
+     "recency": 9.0,
+     "impact": 5.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "维生素D",
+     "肌力訓練"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 59.6,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献研究的是“去势大鼠骨质疏松”的干预作用，其模型常用于模拟绝经后骨质疏松，属于骨质疏松的防治范畴。尽管干预手段为中药复方“二十五味鬼臼丸”并涉及PI3K/Akt/mTOR通路及自噬机制，但其研究主题仍聚焦于骨质疏松的防治策略。 临床问题关注的是在骨量减少阶段通过生活方式和营养干预延缓进展，进入骨质疏松后才考虑药物治疗。该文献虽未直接比较骨量减少与骨质疏松阶段的干预差异，但其研究对象为“骨质疏松”阶段的治疗，属于该临床问题中“进入骨质疏松才考虑药物”的后续阶段。 此外，文献探讨的是潜在的药物性干预（中药复方），与问题中“药物”层面的讨论一致。因此，尽管机制研究偏基础，其主题仍与临床问题中“骨"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:xdkf202402012",
+    "title": "跑台运动对老年大鼠骨质疏松及wnt/β-catenin信号通路的影响",
+    "journal": "中国组织工程研究",
+    "year": 2024,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 10,
+    "score": 95.41,
+    "dims": {
+     "concept_recall": 10.2,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 0.0,
+     "recency": 9.0,
+     "impact": 5.21,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "维生素D",
+     "肌力訓練"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 55.41,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献研究的是跑台运动对老年大鼠骨质疏松的影响，并涉及Wnt/β-catenin信号通路，这属于探讨运动干预对骨密度变化的机制研究。临床问题关注的是在骨量减少阶段通过抗阻训练、钙与维生素D补充延缓骨密度下降，进入骨质疏松才考虑药物。其中，抗阻训练等运动干预是核心内容之一。 尽管文献使用的是动物模型且聚焦于分子通路，但其研究主题明确围绕运动对骨质疏松的干预作用，与临床问题中“通过运动延缓骨密度下降”的非药物干预策略直接相关。因此，主题属于同一话题。 我建议你进一步查阅运动干预在骨量减少人群中的疗效及安全性相关的临床指南或系统综述。你需要我帮你检索相关文献吗？"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zgkfyxzz202301003",
+    "title": "运动对老年大鼠骨质疏松及骨髓间充质干细胞自噬的影响",
+    "journal": "中国康复医学杂志",
+    "year": 2023,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 10,
+    "score": 95.31,
+    "dims": {
+     "concept_recall": 10.6,
+     "relevance": 25.0,
+     "hallmark": 6.0,
+     "design": 0.0,
+     "recency": 8.5,
+     "impact": 5.21,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "维生素D",
+     "肌力訓練"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 55.31,
+    "audit_verdict": "ok",
+    "audit_reasons": [
+     "相关程度: 直接相关",
+     "该文献研究的是运动对老年大鼠骨质疏松的影响，涉及骨质疏松这一核心临床问题。尽管未直接提及“骨量减少阶段”或“药物干预时机”，但其主题聚焦于运动干预对骨质疏松的潜在作用机制（如骨髓间充质干细胞自噬），与临床问题中讨论的非药物干预（如抗阻训练）在骨健康维护中的角色密切相关。 此外，临床问题的核心在于在骨量减少阶段优先采用生活方式干预（如运动、钙与维生素D）以延缓进展至骨质疏松，而该文献探讨的运动对骨质疏松的改善作用，正是评估此类非药物干预效果的科学基础。因此，尽管研究对象为动物模型，其研究主题仍直接关联到运动在骨密度下降过程中的干预价值。 综上，该文献主题与临床问题属于同一话题。 我建议你进一步查"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh:wf:gzzyydxxb202606011",
+    "title": "健脾益肾壮骨通络法中药联合西药治疗类风湿关节炎合并肌少-骨质疏松症的临床观察及体外试验",
+    "journal": "广州中医药大学学报",
+    "year": 2026,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 69.8,
+    "dims": {
+     "concept_recall": 15.8,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 0.0,
+     "recency": 10.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "肌力訓練"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 59.8,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献研究的是类风湿关节炎合并肌少-骨质疏松症的治疗，涉及骨质疏松的干预，但其重点在于中药联合西药的治疗方案，而非骨量减少阶段的非药物干预（如抗阻训练、钙与维生素D补充）与骨质疏松后药物治疗的时机选择。 虽然文献涉及骨质疏松，但其研究主题聚焦于特定疾病（类风湿关节炎）背景下的中西医结合治疗，而非骨量减少向骨质疏松进展过程中的阶梯式干预策略。因此，其研究主题与临床问题中“在骨量减少阶段通过生活方式和营养干预延缓进展，骨质疏松才考虑药物”的管理策略和干预时机不完全一致。 综上，该文献与临床问题部分相关，属于间接相关。 我建议你进一步查阅骨量减少向骨质疏松进展过程中非药物干预与药物治疗时机选择的临床"
+    ],
+    "audit_cached": true
+   },
+   {
+    "doc_id": "wanfang_zh_core:wf:zggzsszz202602019",
+    "title": "BRD4在骨质疏松症中作用机制研究",
+    "journal": "中国骨质疏松杂志",
+    "year": 2026,
+    "source": "wanfang",
+    "abstract_lang": "zh",
+    "cited_count": 0,
+    "score": 68.2,
+    "dims": {
+     "concept_recall": 9.2,
+     "relevance": 25.0,
+     "hallmark": 9.0,
+     "design": 5.0,
+     "recency": 10.0,
+     "impact": 0.0,
+     "lang_pref": 0.0
+    },
+    "missing_concepts": [
+     "维生素D",
+     "肌力訓練"
+    ],
+    "other_lang_versions": [],
+    "gate": "strict",
+    "coarse_score": 58.2,
+    "audit_verdict": "partial",
+    "audit_reasons": [
+     "相关程度: 间接相关",
+     "该文献的研究主题为“BRD4在骨质疏松症中作用机制研究”，其核心聚焦于骨质疏松症的分子机制，属于骨质疏松阶段的病理机制研究。而临床问题关注的是骨量减少阶段的干预策略（如抗阻训练、钙与维生素D补充）以及何时进入药物治疗。 尽管两者均围绕骨密度变化这一整体领域，但阶段不同：临床问题强调的是骨质疏松前期（骨量减少）的非药物干预，而该文献研究的是已进入骨质疏松阶段的分子机制，并未涉及干预措施或疾病早期阶段的管理。 因此，该文献与临床问题在疾病谱上相邻，但研究阶段和重点不同，不直接探讨抗阻训练、营养补充或药物启用时机等管理策略。故不属于同一话题的核心范围，但存在间接关联。 我建议你进一步查阅骨量减少向骨"
+    ],
+    "audit_cached": true
+   }
+  ],
+  "missing_anchors": [],
+  "audit_state": {
+   "ok": 3,
+   "partial": 2
+  },
+  "gate": "strict",
+  "audit_mode": "topical",
+  "elapsed_s": 0.1
+ }
+]
