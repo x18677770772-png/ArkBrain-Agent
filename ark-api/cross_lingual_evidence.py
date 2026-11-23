@@ -39,7 +39,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Any, Iterable
+from typing import Any, Iterable, Sequence
 
 #: 概念资源：实测可用性（2026-11-16）
 #: · Wikidata：二甲双胍→metformin  eindeutig、甲氨蝶呤→methotrexate(+MTX别名)、
@@ -63,10 +63,18 @@ class ConceptAnchor:
     mesh_id: str = ""
 
     def query_terms(self, lang: str) -> list[str]:
-        """返回该语言下可用的全部检索词（规范名 + 别名）。"""
-        if lang == "zh":
-            return [t for t in [self.label_zh] + self.aliases_zh if t]
-        return [t for t in [self.label_en] + self.aliases_en if t]
+        """返回该语言下可用的全部检索词（规范名 + 别名），已去重。
+
+        ⚠️ 必须去重：实测 anchor 里 label_en='sarcopenia' 而 aliases_en 也可能含
+        'sarcopenia'（用户原词与标准名相同），会让「命中词」列表出现同名项。
+        """
+        raw = ([self.label_zh] + self.aliases_zh) if lang == "zh" \
+            else ([self.label_en] + self.aliases_en)
+        out: list[str] = []
+        for t in raw:
+            if t and t not in out:
+                out.append(t)
+        return out
 
 
 #: ⚠️ **术语表不能靠语料词频自动抽取** —— 实测过，跑不通。
@@ -154,12 +162,137 @@ def _as_int(v: Any) -> int | None:
 
 
 def design_strength(cand: EvidenceCandidate) -> int:
-    """推断研究设计强度（1-5）。无信息返回 2（中性，不惩罚也不奖励）。"""
+    """推断研究设计强度（1-5）。无信息返回 2（中性，不惩罚也不奖励）。
+
+    ⚠️ 中文库必须单独识别（2026-11-21 实测）：
+    原 DESIGN_STRENGTH 全是英文关键词（"randomized controlled trial" / "cohort" /
+    "mice" / "rat"），46.8 万条中文万方文献**没有任何一条能命中**，全部走 default=2。
+    后果：设计强度这一维（满分 20 分，是全表最大单项）对中文语料完全失效 ——
+    随机对照试验与动物实验同分，证据金字塔等于不存在。
+    因此补中文规则，且**动物实验必须降权**：中文医学期刊大量为小鼠/大鼠实验，
+    这些结果不能直接用于人的方案决策，却在原来的英文规则下拿到中性分 2。
+    """
     t = cand.text()
+
+    # ---- 中文规则（优先于英文：中文摘要里常夹英文缩写，但设计词是中文的）----
+    # 顺序敏感：先判动物（动物实验也可能写「随机对照」，但对象不是人）
+    _ZH_ANIMAL = ("小鼠", "大鼠", "家兔", "兔子", "裸鼠", "斑马鱼", "细胞系",
+                  "体外实验", "动物实验", "模型组", "对照组大鼠", "鸡胚", "线虫")
+    if any(k in t for k in _ZH_ANIMAL):
+        return 1
+    _ZH_DESIGN = (
+        (("系统评价", "meta分析", "荟萃分析", "网状meta"), 5),
+        (("随机对照", "随机双盲", "双盲随机", "前瞻性随机", "随机分组"), 4),
+        (("队列研究", "前瞻性研究", "回顾性队列", "纵向研究", "随访研究"), 3),
+        (("病例对照", "横断面", "现况调查", "流行病学调查"), 2),
+        (("病例报告", "个案报道", "个案分析"), 1),
+    )
+    for kws, score in _ZH_DESIGN:
+        if any(k in t for k in kws):
+            return score
+
+    # ---- 英文规则 ----
     for kw, score in DESIGN_STRENGTH.items():
         if kw in t:
             return score
     return 2
+
+
+def _concept_salience(term: str, title: str, abstract: str) -> float:
+    """该检索词在文献里的**主题聚焦度**（0-1），而非「有没有出现」。
+
+    ## 为什么需要这个（2026-11-19 实测的真实事故）
+
+    查询「肠道菌群与老年炎症」，一篇内脏肥胖/BIA 的叙述性综述排到 Top1（94 分），
+    百川复核判定「无关」。但它的三个概念词**确实**都出现了：
+
+        gut microbiome  @2708  …integration with epigenetic clocks, circulating
+                               nad+ levels, and gut microbiome indices offers…（未来展望一句）
+        elderly        @2299  …overlap with those of frail elderly individuals…
+                               （一个类比从句）
+        inflammation   @576   …converging on chronic low-grade sterile
+                               inflammation, referred to as inflammaging…（正文主议题）
+
+    只问「出现没出现」，这三个词各记满分 → concept_recall 30/30，
+    和真正讲肠道菌群的文献同分。而它其实是**内脏肥胖**综述。
+
+    ## 判据（都是确定性字符串操作，不引入模型调用）
+
+    ① 出现在标题 → 0.9（标题就是主题）
+    ② 出现 ≥3 次 → 0.75（反复提到说明是重要概念）
+    ③ 逐句判断该词所处的**语法角色** —— 这是关键，句长不可靠：
+       学术摘要的句子普遍 200-300 字符，长句不代表是主题。
+       真正能区分的是「这个词被当主语论述」还是「当宾语/举例/从句修饰语」：
+
+       · 降权（×0.35）：前面紧跟枚举/举例/类比标记
+         `including ...` `such as ...` `overlap with those of ...`
+         `integration with ...` `compared with ...` `similar to ...`
+         —— 典型：`keywords including ... gut microbiome`、
+                 `overlap with those of frail elderly individuals`
+         这些是「拿它作参照/列举」，不是本文议题。
+       · 加权（×1.0）：出现在句子的**主语区**（前 40% 位置）
+         且前面没有降权标记
+         典型：`gut microbiota composition in elderly subjects
+               drives chronic inflammation` —— 词在句首主干。
+
+    ④ 兜底：出现但都在句子后半段（>40% 位置）→ 0.3
+
+    返回 0 表示没出现。
+    """
+    t = (title or "").lower()
+    a = (abstract or "").lower()
+    term = term.lower()
+    if not term:
+        return 0.0
+
+    n_in_title = t.count(term)
+    n_in_abs = a.count(term)
+    if n_in_title == 0 and n_in_abs == 0:
+        return 0.0
+
+    if n_in_title:
+        return 0.9                      # 标题出现 = 本文主题
+    if n_in_abs >= 3:
+        return 0.75                     # 反复出现，是重要概念
+
+    #: 枚举/举例/类比/展望标记 —— 紧跟在它们后面的概念，是被「拿来说事」，
+    #: 不是被「拿来做主题」。
+    #: ⚠️ 窗口必须够宽：实测 `integration with epigenetic clocks, circulating
+    #: nad+ levels, and gut microbiome indices` —— 标记与目标词相距 60+ 字符，
+    #: 只取前 40 字符会把这句话当成「主语区」而给满分。
+    _ENUM_MARKERS = (
+        "including", "such as", "e.g.", "for example", "namely",
+        "overlap with", "compared with", "compared to", "similar to",
+        "integration with", "in combination with", "together with",
+        "as well as", "along with", "reference to", "referred to as",
+        "particularly", "especially", "among", "amongst",
+        # 展望/未来方向 —— 这类句子里的概念是「还没做」，不是本文结论
+        "framework for", "offers a", "future", "prospective",
+        "knowledge gaps", "priorities for", "further research",
+        "remains", "is still lacking", "should be",
+    )
+    _ENUM_WINDOW = 75
+
+    sentences = re.split(r"[.!?。！？\n]+", a)
+    best = 0.0
+    for s in sentences:
+        pos = s.find(term)
+        if pos < 0:
+            continue
+        rel = pos / max(len(s), 1)      # 词在句中的相对位置
+        head = s[max(0, pos - _ENUM_WINDOW):pos]
+        enumerated = any(m in head for m in _ENUM_MARKERS)
+
+        if enumerated:
+            cand_score = 0.35 * 0.6     # 举例/类比/展望 → 很弱
+        elif rel <= 0.4:
+            cand_score = 1.0            # 主语区且非枚举 → 是真在论述
+        else:
+            cand_score = 0.3            # 句子后半段，多半是补充说明
+        best = max(best, cand_score)
+        if best >= 1.0:
+            break
+    return best
 
 
 def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
@@ -189,16 +322,23 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
     # 文章占首位 —— 医生拿着它做方案，是被误导。
     hit_concepts = 0
     hit_terms = 0
+    salience_sum = 0.0
     missing_concepts: list[str] = []
     for a in anchors:
         terms = [t.lower() for t in (a.query_terms("zh") + a.query_terms("en")) if t]
+        # 该概念的聚焦度 = 所有同义词里的最高分（同义词不该重复加分）
+        sal = max((_concept_salience(t, cand.title, cand.abstract) for t in terms),
+                  default=0.0)
         n_hit = sum(1 for t in terms if t in texts)
-        if n_hit:
+        if sal > 0:
             hit_concepts += 1
             hit_terms += n_hit
+            salience_sum += sal
         else:
             missing_concepts.append(a.label_zh or a.label_en or a.concept_id)
     coverage = (hit_concepts / len(anchors)) if anchors else 0.0
+    # 平均聚焦度 —— 所有命中的概念平均「是真的在讲，还是只提了一嘴」
+    focus = (salience_sum / hit_concepts) if hit_concepts else 0.0
     density = min(hit_terms / 4.0, 1.0)          # 命中4个同义词即满分
     penalty = 0.0
     if anchors and len(missing_concepts) == len(anchors):
@@ -206,8 +346,12 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
     elif missing_concepts:
         # 每缺一个概念罚 5 分，上限 -15（缺一半以上就与全员缺失等价）
         penalty = -min(len(missing_concepts) * 5.0, 15.0)
+    # ⚠️ 覆盖分要乘聚焦度，而不是「命中就满分」。
+    # 实测事故见 _concept_salience 的 docstring：一篇内脏肥胖综述
+    # 靠 3 个词各出现一次（都在展望句/类比从句里）拿到 concept_recall 30/30，
+    # 被百川判为「无关」。乘聚焦度后它降到 ~16，真正讲该主题的文献上位。
     dims["concept_recall"] = round(
-        coverage * 20.0 + density * 10.0 + penalty, 2)
+        coverage * 20.0 * focus + density * 10.0 + penalty, 2)
 
     # ② 语料相关等级 —— 库内判据已算过，直接复用不重算
     dims["relevance"] = {"high": 25.0, "medium": 12.0, "low": 0.0}.get(
@@ -250,6 +394,18 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
 #: 同一文献在不同库里的重复识别键
 _NORM_TITLE_RE = re.compile(r"[^\w\u4e00-\u9fff]+")
 
+#: 预印本 DOI 前缀 —— 这些 DOI 对应「同一篇论文的早期版本」。
+#: 实测：Geriatrics 期刊正式版 DOI=10.3390/geriatrics11020047，
+#: 同期预印本 DOI=10.20944/preprints202602.1703.v1，标题指纹完全相同。
+#: 只看 DOI 会把它们当成两篇不同文献，证据链里同一篇文章出现两次。
+_PREPRINT_DOI_PREFIXES = ("10.20944/", "10.21203/", "10.48550/arxiv.",
+                          "10.1101/", "10.2139/ssrn.", "10.22541/")
+
+
+def _is_preprint_doi(doi: str) -> bool:
+    d = (doi or "").lower().strip()
+    return any(d.startswith(p) for p in _PREPRINT_DOI_PREFIXES)
+
 
 def title_fingerprint(title: str) -> str:
     """标题指纹 —— 用于跨库配对去重。
@@ -276,8 +432,26 @@ def pair_duplicates(cands: Iterable[EvidenceCandidate]) -> dict[str, list[str]]:
 
     配对优先级（只有确定性的键才配对，宁可不合并也不要误合并）：
       ① DOI 精确（归一化大小写）
-      ② 无 DOI 时：标题指纹 + 年份，且**指纹长度 ≥ MIN_FINGERPRINT_LEN**
-      ③ 其余一律不配对（各自独立）
+      ② **预印本**额外参与「标题指纹 + 年份」配对，让它与正式版归为一组
+      ③ 无 DOI 的记录也参与「标题指纹 + 年份」配对（指纹长度 ≥ MIN_FINGERPRINT_LEN）
+      ④ 其余一律不配对（各自独立）
+
+    ⚠️ 键必须做**并集**，不能二选一（2026-11-19 实测的第二次失败）：
+    第一版修法是「预印本走指纹组、不再开 DOI 组，正式版仍走 DOI 组」——
+    结果两者永远落在**不同**的组里，配对结果为空，重复照旧存在。
+    正确做法：同一条记录**同时**进它符合的所有键组，再把共享成员的行组合并。
+    这样 预印本—指纹—正式版 才能连成一组。
+
+    ⚠️ 为什么 ② 存在（2026-11-19 实测的真实事故）：
+    查询「肠道菌群与老年炎症」的 Top6 里，第 3 和第 4 条标题完全一样
+    （《Constipation in Older Adults: Pathophysiology, Clinical Impact,
+    and Management Strategies》），只是第 4 条少了末尾句号、期刊字段为空。
+    原因：正式版 DOI=10.3390/geriatrics11020047，预印本
+    DOI=10.20944/preprints202602.1703.v1 —— DOI 不同，① 无法配对。
+    只信 DOI 会让同一篇文章在证据链里占两个位置，挤掉一条真证据。
+
+    ⚠️ 为什么预印本才放宽到指纹：非预印本的两个不同 DOI 就是两篇不同文献
+    （同一作者同一年可能发多篇近似标题的论文），不能凭指纹合并。
 
     ⚠️ 为什么不按 PMID 配对：EvidenceCandidate 里没有 pmid 字段，
     多源统一记录才有。要按 PMID 配对请走 corpus_schema.dedupe()。
@@ -287,16 +461,52 @@ def pair_duplicates(cands: Iterable[EvidenceCandidate]) -> dict[str, list[str]]:
     返回 {组key: [doc_id, ...]}，只含 >=2 条的组。
     """
     groups: dict[str, list[str]] = {}
+    # ⚠️ 先扫一遍，找出「有预印本的指纹」。指纹键只对**真正存在预印本的标题**开放。
+    # 否则两个不同正式 DOI 的同标题文献（同课题组同年发两篇近似标题）会被误合并
+    # —— 实测反例：title 相同、DOI 不同的两篇正式论文被并成 1 条，等于丢证据。
+    preprint_fps: set[str] = set()
+    for c in cands:
+        if c.doi and _is_preprint_doi(c.doi) and c.year:
+            fp = title_fingerprint(c.title)
+            if len(fp) >= MIN_FINGERPRINT_LEN:
+                preprint_fps.add(f"title:{fp}|{int(c.year)}")
+
     for c in cands:
         fp = title_fingerprint(c.title)
+        title_key = f"title:{fp}|{int(c.year)}" if c.year and len(fp) >= MIN_FINGERPRINT_LEN else ""
+        keys: list[str] = []
         if c.doi:
-            key = f"doi:{c.doi.lower().strip()}"
-        elif c.year and len(fp) >= MIN_FINGERPRINT_LEN:
-            key = f"title:{fp}|{int(c.year)}"
+            if _is_preprint_doi(c.doi):
+                # 预印本：只走指纹键（不能单开 DOI 组，否则会和正式版分家）
+                if title_key:
+                    keys.append(title_key)
+            else:
+                # 正式版：DOI 键必进；指纹键**仅当该标题确实有预印本**时才进，
+                # 由它把预印本拉进同一组。
+                keys.append(f"doi:{c.doi.lower().strip()}")
+                if title_key and title_key in preprint_fps:
+                    keys.append(title_key)
+        elif title_key:
+            keys.append(title_key)
+        # 一条记录可同时进多个键组 —— 并集合并靠这一步
+        for k in keys:
+            groups.setdefault(k, []).append(c.doc_id)
+
+    # 并集合并：凡共享任一成员的键组，连成一个连通分量
+    merged: dict[str, list[str]] = {}
+    for k, members in groups.items():
+        target = None
+        for mk, mm in merged.items():
+            if set(members) & set(mm):
+                target = mk
+                break
+        if target is None:
+            merged[k] = list(members)
         else:
-            continue          # 无法确定性判定，不参与配对
-        groups.setdefault(key, []).append(c.doc_id)
-    return {k: v for k, v in groups.items() if len(v) > 1}
+            for m in members:
+                if m not in merged[target]:
+                    merged[target].append(m)
+    return {k: v for k, v in merged.items() if len(v) > 1}
 
 
 def merge_and_rank(
@@ -307,12 +517,53 @@ def merge_and_rank(
     top_k: int = 10,
     need_lang: str = "",
     min_lang_slots: int = 2,
+    required_concepts: Sequence[str | Sequence[str]] = (),
 ) -> list[dict[str, Any]]:
     """核心：中文库候选 + 英文库候选 → 合并 → 打分 → 排序 → top_k。
 
     这是「转换器」的输出。返回每项带 scored dims，便于证据链里说明
     **为什么选这条**（可审计，不是 AI 凭感觉）。
+
+    required_concepts —— **核心概念硬门槛**（2026-11-21 实测新增）。
+
+    为什么需要：原来只罚「缺概念」不设门槛，只要命中**任意一个**概念就能进链。
+    实测事故（滕燕方案闭环跑）：
+      · T04「同型半胱氨酸与甲基化」Top1 = 《DNA甲基化与激素性股骨头坏死》——
+        命中「甲基化」，但与 HCY/甲基供体毫无关系；
+      · T11「抗阻训练防肌少」Top2 = 《帕金森病神经元自噬》——
+        命中「线粒体/自噬」，但与抗阻训练无关。
+    这些文献靠 relevance(25分) + hallmarks(9分) + design + recency 凑到高分，
+    因为这三项都**与具体议题无关**。临床拿它做方案 = 被误导。
+
+    规则：required_concepts 里**每一个**概念（或同义词）都必须出现在摘要/标题里，
+    缺任一个即剔除。传空元组 = 不设门槛（保持旧行为）。
+
+    ⚠️ 是「全部命中」不是「任一命中」（2026-11-21 二次实测）：
+    先按「任一命中」跑，T04 仍把《DNA甲基化与股骨头坏死》排到 Top1 ——
+    因为它命中了「甲基化」。单概念门槛只能过滤「完全不相关」，
+    双概念议题必须两轴都中（「甲基化」+「同型半胱氨酸」），
+    这样股骨头坏死、自噬小体这类单轴文献才被挡在外。
     """
+    if isinstance(required_concepts, str):
+        required_concepts = (required_concepts,)
+    # 预先把「必须命中」的概念展开成同义词集合，避免逐候选重复计算。
+    # 两种写法都支持：
+    #   · "雌激素"                 —— 锚点名，用该锚点的全同义词集
+    #   · ["激素替代治疗","激素替代","激素治疗"] —— 字面写法组（库里三种写法都有）
+    req_sets: list[set[str]] = []
+    for spec in required_concepts:
+        if isinstance(spec, str):
+            hit = False
+            for a in anchors:
+                if spec in (a.label_zh, a.label_en, a.concept_id):
+                    req_sets.append({t.lower() for t in (a.query_terms("zh") + a.query_terms("en")) if t})
+                    hit = True
+                    break
+            if not hit:
+                req_sets.append({spec.lower()})   # 无锚点则按字面词匹配
+        else:
+            req_sets.append({t.lower() for t in spec if t})
+
     # ⚠️ 先按 doc_id 去重再打分。同一篇文献会命中多个主题检索式
     # （实测 PMC 1,800 篇里 204 篇跨主题重复，11.3%），
     # 不去重会导致同一篇在 Top 里出现 3 次，白白挤掉其它证据。
@@ -367,6 +618,55 @@ def merge_and_rank(
     if anchors:
         scored = [x for x in scored
                   if len(x["missing_concepts"]) < len(anchors)]
+
+    # ⚠️ **核心概念硬门槛**（required_concepts）：议题的主轴概念必须真的出现在文献里。
+    # 剔除逻辑放在此处（打分后、排序前），命中集合复用 _concept_salience 的口径，
+    # 不用裸 `in`：中文「钙」裸匹配会命中「钙拮抗剂」「钙通道」，语义已偏离。
+    #
+    # ⚠️ **门槛落空时逐级放宽**（2026-11-21 实测）：
+    # T03「蛋白质摄入×抗阻训练」严格门槛下结果为空 —— 库内两词同现仅 85 条，
+    # 加分层过滤后归零。返回空会让医生以为「这个判断没有证据」，
+    # 而真相是「库里有相关文献，只是没有同时命中两轴的」。
+    # 两者是完全不同的结论，不能用同一个空结果表示。
+    # 故设三级降级，并把实际用了哪一级记在返回项的 gate 字段里，可审计：
+    #   strict    —— 核心概念全命中（默认，质量最高）
+    #   relaxed    —— 放宽到「命中任一核心轴」，但该轴必须在标题里
+    #   fallback   —— 门槛全撤，只靠打分的 missing_concepts 剔除兜底
+    gate = "none" if not req_sets else "strict"
+    _scored_all = list(scored)      # 门槛前快照：fallback 级别要用它，不能被严格过滤污染
+    if req_sets:
+        def _hits_required(item: dict[str, Any]) -> bool:
+            c = by_id.get(item["doc_id"])
+            if c is None:
+                return False
+            # all(...)：每个核心概念都要至少有一个同义词真的出现在文献里
+            return all(
+                any(_concept_salience(t, c.title, c.abstract) > 0 for t in s)
+                for s in req_sets
+            )
+
+        strict = [x for x in scored if _hits_required(x)]
+        if not strict:
+            gate = "relaxed"
+
+            def _hits_any(item: dict[str, Any]) -> bool:
+                c = by_id.get(item["doc_id"])
+                if c is None:
+                    return False
+                t_low = (c.title or "").lower()
+                a_low = (c.abstract or "").lower()
+                return any(
+                    any(t in t_low or t in a_low for t in s)
+                    for s in req_sets
+                )
+            strict = [x for x in scored if _hits_any(x)]
+        if not strict:
+            gate = "fallback"
+            # ⚠️ 用门槛前快照 _scored_all，不是已被滤空的 scored
+            strict = [x for x in _scored_all
+                      if len(x["missing_concepts"]) < len(anchors)]
+        scored = strict
+
     scored.sort(key=lambda x: -x["score"])
 
     # ⚠️ **语种配额** —— 纯按分数排序会让中文库被系统性压掉。
@@ -382,6 +682,10 @@ def merge_and_rank(
     #      保持总数不变、总量上限不被突破。
     langs_present = {c.abstract_lang for c in all_cands if c.abstract_lang}
     if len(langs_present) < 2 or top_k <= 0:
+        # ⚠️ 这条提前返回也必须带 gate —— 否则单语种场景下调用方拿不到门槛级别，
+        # 会把「降级放宽后的结果」当成「严格全命中结果」用。
+        for x in scored[:top_k]:
+            x["gate"] = gate
         return scored[:top_k]
 
     result = list(scored[:top_k])
@@ -412,4 +716,8 @@ def merge_and_rank(
             result.append(extra)
             have += 1
     result.sort(key=lambda x: -x["score"])
+    #: 把实际生效的门槛级别记进每条 —— 让调用方能区分
+    #: 「严格核心概念全命中」与「降级放宽后才有的结果」，不能混为一谈
+    for x in result:
+        x["gate"] = gate
     return result[:top_k]

@@ -1,0 +1,184 @@
+{
+  "note": "自动锚定的覆盖层。实测自动锚定会产出「看起来合理」的错锚：IGF-1→美卡舍明(药物)、运动→竞技体育、NR→烟酰胺核糖。按 term 精确匹配，qid='drop' 表示明确不该有锚点。 2026-11-20 扩容至 137 条锚点后新增：衰老时钟（标签语义修正）。 2026-11-21 补 MeSH 锚点 40 条后自检新增 4 条：亚临床甲减(drop，D058070 语义错位)、肠道屏障(补通透性别名)、肌肉量(补肌量别名收紧)、尿酸的(笔误修正)。",
+  "corrections": {
+    "IGF-1": {
+      "qid": "Q1263065",
+      "reason": "百川审核：Q6804390是美卡舍明(重组药物)，应取内源蛋白",
+      "by": "baichuan",
+      "aliases_zh": [
+        "胰岛素样生长因子-1",
+        "IGF-1"
+      ],
+      "aliases_en": [
+        "IGF-1",
+        "insulin-like growth factor 1",
+        "somatomedin C"
+      ]
+    },
+    "NR": {
+      "qid": "drop",
+      "reason": "百川审核：NR 在中文医学语境主要指「非恢复性睡眠」，作为 nicotinamide riboside 缩写歧义过大，不作锚点；需用时直接搜全称",
+      "by": "baichuan",
+      "aliases_zh": [],
+      "aliases_en": []
+    },
+    "运动": {
+      "qid": "Q219067",
+      "reason": "实测自动锚成 Q349 sport（竞技体育），门诊要的是身体活动/运动干预",
+      "by": "baichuan",
+      "aliases_zh": [
+        "运动",
+        "体力活动",
+        "体能锻炼",
+        "锻炼"
+      ],
+      "aliases_en": [
+        "exercise",
+        "physical activity",
+        "training"
+      ]
+    },
+    "氧化应激": {
+      "qid": "Q898814",
+      "reason": "百川审核 + Wikidata 核实：Q898814 是「氧化应激」(oxidative stress)，应与其自身实体对齐，不能指到炎症",
+      "by": "baichuan",
+      "aliases_zh": [
+        "氧化应激",
+        "氧化壓力"
+      ],
+      "aliases_en": [
+        "oxidative stress"
+      ]
+    },
+    "抑郁": {
+      "qid": "Q4340209",
+      "reason": "百川审核：原锚 Q42844 是重性抑郁障碍(精神疾病)，门诊要的是抑郁情绪状态 Q4340209",
+      "by": "baichuan",
+      "aliases_zh": [
+        "抑郁",
+        "抑郁情绪",
+        "情绪低落"
+      ],
+      "aliases_en": [
+        "depression",
+        "depressive mood",
+        "depressive state"
+      ]
+    },
+    "老年": {
+      "qid": "Q191089",
+      "reason": "百川审核：补 older adults/elderly 作检索词；WHO 定义 60+ 为 older people",
+      "by": "baichuan",
+      "aliases_zh": [
+        "老年",
+        "老年人",
+        "老年人群",
+        "高龄"
+      ],
+      "aliases_en": [
+        "old age",
+        "elderly",
+        "older adults",
+        "older people",
+        "aged"
+      ]
+    },
+    "炎症": {
+      "qid": "Q101991",
+      "reason": "百川审核：概念正确，但别名 hyperchemokinemia 不是同义词(是趋化因子升高)，从检索词剔除",
+      "by": "baichuan",
+      "aliases_zh": [
+        "炎症",
+        "炎性",
+        "发炎"
+      ],
+      "aliases_en": [
+        "inflammation",
+        "inflammatory",
+        "inflammaging"
+      ]
+    },
+    "衰老时钟": {
+      "qid": "Q16154683",
+      "reason": "QID 本身 description='biochemical test' 对（表观遗传时钟确实是生化检测），但自动带出的 label_zh='生物钟'、aliases_en=['biological clock'] 是昼夜节律语义，会把检索带偏（门诊问『衰老时钟』要的是甲基化年龄，不是生物节律）。保留 QID、重设中英标签为衰老时钟口径，并列出该领域实际使用的名称。",
+      "by": "manual",
+      "label_zh": "衰老时钟",
+      "label_en": "epigenetic clock",
+      "aliases_zh": [
+        "衰老时钟",
+        "表观遗传时钟",
+        "甲基化年龄",
+        "表观年龄",
+        "生物年龄时钟",
+        "DNA甲基化年龄"
+      ],
+      "aliases_en": [
+        "epigenetic clock",
+        "epigenetic age",
+        "DNA methylation age",
+        "methylation age",
+        "biological age clock",
+        "Horvath clock",
+        "aging clock"
+      ]
+    },
+    "亚临床甲减": {
+      "qid": "drop",
+      "reason": "MeSH 自动锚成 D058070 Asymptomatic Diseases（无症状疾病），语义错位：亚临床甲减是甲状腺功能减退的亚临床阶段，不是泛化的「无症状疾病」。该概念交内分泌科判定，本库不作检索锚点，需检索时用「甲状腺功能减退」+「subclinical hypothyroidism」组合",
+      "by": "hermes-selfcheck",
+      "aliases_zh": [],
+      "aliases_en": []
+    },
+    "肠道屏障": {
+      "qid": "",
+      "reason": "MeSH 锚成 D007413 Intestinal Mucosa（肠黏膜解剖结构），但门诊要的是「屏障功能/通透性」这一功能性概念。保留锚点但补 aliases：intestinal permeability / gut barrier / leaky gut，避免检索只命中解剖学文献",
+      "by": "hermes-selfcheck",
+      "aliases_zh": [
+        "肠道屏障功能",
+        "肠黏膜屏障",
+        "肠道通透性",
+        "肠漏"
+      ],
+      "aliases_en": [
+        "intestinal permeability",
+        "gut barrier",
+        "intestinal barrier",
+        "leaky gut",
+        "mucosal barrier"
+      ]
+    },
+    "肌肉量": {
+      "qid": "",
+      "reason": "MeSH 锚成 D001823 Body Composition（体成分），偏宽：体成分含脂肪与骨。门诊要的是肌肉量/骨骼肌量。补 aliases 收紧语义，保留 MeSH 号",
+      "by": "hermes-selfcheck",
+      "aliases_zh": [
+        "骨骼肌量",
+        "肌肉质量",
+        "肌量",
+        "四肢骨骼肌指数"
+      ],
+      "aliases_en": [
+        "skeletal muscle mass",
+        "muscle mass",
+        "appendicular skeletal muscle mass",
+        "ASMI"
+      ]
+    },
+    "尿酸的": {
+      "qid": "",
+      "reason": "锚点名本身是笔误（「尿酸的」），正确名为「尿酸」。修正：改名后由 aliases 覆盖旧称，避免锚点名进证据链时显示错字",
+      "by": "hermes-selfcheck",
+      "aliases_zh": [
+        "尿酸",
+        "血尿酸",
+        "高尿酸血症",
+        "尿酸的"
+      ],
+      "aliases_en": [
+        "uric acid",
+        "serum uric acid",
+        "hyperuricemia"
+      ]
+    }
+  }
+}

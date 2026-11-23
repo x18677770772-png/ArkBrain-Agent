@@ -1,0 +1,35 @@
+{
+  "audited": 53,
+  "ok": 42,
+  "wrong": [
+    [
+      "老年",
+      "old age",
+      "older adults 中文常用说法：老年人 理由： 尽管联合国将60岁以上定义为“older people”，但传统上“elderly”指年龄≥65岁者，而一些科学学会甚至建议将≥75岁称为“elderly” ^[1]^。因此，“老年”"
+    ],
+    [
+      "运动",
+      "sport",
+      "exercise 中文常用说法：运动 理由： 根据提供的资料，physical activity（身体活动）是任何由骨骼肌收缩引起的、导致能量消耗的身体运动，包括步行、园艺、清洁等日常活动 ^[1]^。 Exercise（锻炼）是身体活动的"
+    ],
+    [
+      "炎症",
+      "inflammation",
+      "inflammation 中文常用说法：炎症 理由： - “炎症”与“inflammation”指同一医学概念，二者为直接对应关系。 - 然而，“hyperchemokinemia”并非炎症的同义词，而是指趋化因子水平异常升高，属于炎症过程"
+    ],
+    [
+      "抑郁",
+      "major depressive disorder",
+      "depression (as a mood state) 或 depressive mood 中文常用说法：抑郁（情绪状态） 理由： 根据提供的资料，“抑郁” 在中文语境中常指一种负性情绪，以情绪低落为主要表现，属于正常心理反应，持续时间短"
+    ],
+    [
+      "氧化应激",
+      "oxidative stress",
+      "oxidative stress 中文常用说法：氧化应激 理由： 材料明确指出，“氧化应激和氧化损伤常被不恰当地用作同义词” ^[1]^。实际上，氧化应激（oxidative stress）是指氧化剂与抗氧化防御之间的失衡，偏向于氧化状态；"
+    ]
+  ],
+  "unsure": [],
+  "error": 0,
+  "cached": 6,
+  "cost_estimate": 1.41
+}

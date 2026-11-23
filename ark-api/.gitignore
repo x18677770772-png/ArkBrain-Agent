@@ -1,0 +1,32 @@
+# ark-api 局部忽略：只忽略「运行态产物」，不忽略任何代码/数据/判据。
+# 原则：能重跑生成的中间态不入库；产出与凭证结构（JSON 定义、修正表）必须入库。
+
+# 断点与进度（重跑即可重建）
+.ingest_full_progress.json
+.ingest_*.json
+.harvest_progress.json
+.wf_index.journal.jsonl
+
+# 运行日志
+*.log
+nohup.out
+
+# 百川审核的逐次响应缓存（可重跑，且带金额消耗痕迹，不入库避免噪音）
+audit_baichuan/
+reparse_*.json
+audit_anchors_reparsed.json
+
+# 证据链每轮跑出的中间产物：只在 v8 定版进库（见 git add 白名单）
+plan_chain_out/v1_*.json
+plan_chain_out/v2_*.json
+plan_chain_out/v3_*.json
+plan_chain_out/v4_*.json
+plan_chain_out/v5_*.json
+plan_chain_out/v6_*.json
+plan_chain_out/v7_*.json
+plan_chain_out/probe_*.json
+plan_chain_out/plan_chain_2026*.json
+
+# 备份副本
+*.bak
+*.bak-*

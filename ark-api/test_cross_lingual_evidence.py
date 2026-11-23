@@ -239,3 +239,81 @@ class TestTitleFingerprint:
     def test_case_and_punctuation_insensitive(self):
         assert (cle.title_fingerprint("Aging: Mechanisms & Interventions")
                 == cle.title_fingerprint("aging mechanisms interventions"))
+
+
+class TestPreprintPairedWithPublished:
+    """实测 bug（2026-11-19）：同一篇文献的预印本与正式版 DOI 不同，
+    只按 DOI 配对 → 不配对 → 同一篇文章在证据链里占两个位置，
+    挤掉一条真证据。
+
+    实测样本：正式版 DOI=10.3390/geriatrics11020047，
+    预印本 DOI=10.20944/preprints202602.1703.v1，标题只差末尾句号。
+    """
+
+    def test_preprint_merges_with_published(self):
+        title = "Constipation in Older Adults: Pathophysiology and Management"
+        published = cle.EvidenceCandidate(
+            "pub", title + ".", "x" * 400, year=2026,
+            doi="10.3390/geriatrics11020047", abstract_lang="eng")
+        preprint = cle.EvidenceCandidate(
+            "ppr", title, "y" * 200, year=2026,
+            doi="10.20944/preprints202602.1703.v1", abstract_lang="eng")
+        ranked = cle.merge_and_rank([], [published, preprint], [], top_k=5)
+        assert len(ranked) == 1, "预印本与正式版未配对"
+        # 选优规则是「摘要更长者优先」，不是按分数 —— 分数含语种偏好
+        assert ranked[0]["doc_id"] == "pub"
+
+    def test_two_different_published_dois_stay_separate(self):
+        """非预印本的两个不同 DOI 就是两篇不同文献，不能凭指纹合并。"""
+        title = "Sarcopenia: mechanisms and intervention approaches"
+        a = cle.EvidenceCandidate("a", title, "x" * 300, year=2026,
+                                  doi="10.1000/journal.a1", abstract_lang="eng")
+        b = cle.EvidenceCandidate("b", title, "y" * 200, year=2026,
+                                  doi="10.1000/journal.b2", abstract_lang="eng")
+        ranked = cle.merge_and_rank([], [a, b], [], top_k=5)
+        assert len(ranked) == 2, "不同正式 DOI 被误合并 —— 丢证据"
+
+
+class TestRequiredConceptsGate:
+    """核心概念硬门槛 + 三级降级（2026-11-21 实测新增）。
+
+    事故来源：滕燕方案闭环跑时，
+      · T04「同型半胱氨酸×甲基化」Top1 是《DNA甲基化与激素性股骨头坏死》
+      · T11「抗阻训练×肌少」Top2 是《帕金森病神经元自噬》
+    两篇都只命中一个核心轴，靠 relevance/hallmarks/design 凑分上榜。
+    加 all(...) 门槛后过滤正确，但 T03「蛋白质×抗阻」直接归零 ——
+    库内两词同现仅 85 条、加分层过滤后为 0。
+    空结果会让医生误以为「没有证据」，故必须能区分
+    「严格全命中」与「降级才有结果」两种状态。
+    """
+
+    @staticmethod
+    def _cand(doc_id: str, title: str, abstract: str = "") -> cle.EvidenceCandidate:
+        return cle.EvidenceCandidate(
+            doc_id=doc_id, title=title, abstract=abstract,
+            relevance_level="high", abstract_lang="zh", source="wanfang")
+
+    def test_strict_gate_requires_all_axes(self):
+        hcy = cle.ConceptAnchor(concept_id="", label_zh="同型半胱氨酸", aliases_zh=["Hcy"])
+        meth = cle.ConceptAnchor(concept_id="", label_zh="甲基化", aliases_zh=["DNA甲基化"])
+        both = self._cand("d1", "同型半胱氨酸经甲基化修饰下调基因表达")
+        only_one = self._cand("d2", "DNA甲基化与激素性股骨头坏死")
+        res = cle.merge_and_rank([both, only_one], [], [hcy, meth],
+                                 top_k=5, required_concepts=("同型半胱氨酸", "甲基化"))
+        assert all(x["doc_id"] == "d1" for x in res), "只命中单轴的文献必须被挡掉"
+        assert res[0]["gate"] == "strict"
+
+    def test_gate_degrades_when_nothing_matches(self):
+        """严格门槛全落空 → 降级，且 gate 字段必须如实标出，不能假装是严格结果。"""
+        a1 = cle.ConceptAnchor(concept_id="", label_zh="蛋白质摄入", aliases_zh=["蛋白摄入"])
+        a2 = cle.ConceptAnchor(concept_id="", label_zh="抗阻训练", aliases_zh=["力量训练"])
+        c = self._cand("d1", "蛋白质摄入与肌少症的关系研究")
+        res = cle.merge_and_rank([c], [], [a1, a2], top_k=5,
+                                 required_concepts=("蛋白质摄入", "抗阻训练"))
+        assert res, "降级后必须有结果，不能返回空"
+        assert res[0]["gate"] == "relaxed", "实际生效的门槛级别必须可审计"
+
+    def test_gate_none_without_required(self):
+        a = cle.ConceptAnchor(concept_id="", label_zh="肌少症", label_en="sarcopenia")
+        res = cle.merge_and_rank([self._cand("d1", "肌少症研究进展")], [], [a], top_k=3)
+        assert res[0]["gate"] == "none"

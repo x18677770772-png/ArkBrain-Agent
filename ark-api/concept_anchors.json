@@ -1,0 +1,5195 @@
+{
+ "generated_by": "concept_wikidata.py",
+ "source": "wikidata",
+ "note": "别名全部收录；缩写不经检索；中文标签按 zh-hans>zh-cn>zh>zh-tw 取值",
+ "anchors": {
+  "衰老": {
+   "qid": "Q332154",
+   "label_zh": "老化",
+   "label_en": "ageing",
+   "aliases_zh": [
+    "衰老",
+    "衰退",
+    "人的年龄",
+    "人的年齡"
+   ],
+   "aliases_en": [
+    "aging"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000375",
+    "MeSH-tree:G07.345.124"
+   ],
+   "description_zh": "过程",
+   "description_en": "biological processes in a human body coupled to increasing age",
+   "built_from": [
+    "衰老",
+    "aging"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "长寿": {
+   "qid": "Q1066907",
+   "label_zh": "壽命",
+   "label_en": "longevity",
+   "aliases_zh": [
+    "长寿",
+    "壽",
+    "寿"
+   ],
+   "aliases_en": [
+    "long life"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008136",
+    "MeSH-tree:G07.345.124.519",
+    "MeSH-tree:G07.540"
+   ],
+   "description_zh": "计算生物生命时长的概念",
+   "description_en": "longer than typical lifespan, especially of humans",
+   "built_from": [
+    "长寿",
+    "longevity"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "细胞衰老": {
+   "qid": "Q9075999",
+   "label_zh": "细胞衰老",
+   "label_en": "cellular senescence",
+   "aliases_zh": [
+    "细胞衰老"
+   ],
+   "aliases_en": [
+    "cell senescence",
+    "GO:0090398"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D016922",
+    "MeSH-tree:G04.043",
+    "MeSH-tree:G07.345.124.130"
+   ],
+   "description_zh": "",
+   "description_en": "phenomenon characterized by the cessation of cell division",
+   "built_from": [
+    "细胞衰老",
+    "cellular senescence"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "老年": {
+   "qid": "Q191089",
+   "label_zh": "老年",
+   "label_en": "old age",
+   "aliases_zh": [
+    "老年",
+    "老年人",
+    "高齡者",
+    "耆老",
+    "長者",
+    "老人家",
+    "年長者",
+    "晚年",
+    "LKK",
+    "老",
+    "老人",
+    "高齡",
+    "老後"
+   ],
+   "aliases_en": [
+    "elderly",
+    "old people",
+    "old adulthood",
+    "antiquity"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "consists of ages nearing or surpassing the life expectancy of human beings",
+   "built_from": [
+    "老年",
+    "elderly"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "慢性病": {
+   "qid": "Q383126",
+   "label_zh": "慢性疾病",
+   "label_en": "chronic condition",
+   "aliases_zh": [
+    "慢性病"
+   ],
+   "aliases_en": [
+    "chronic disease",
+    "chronic illness",
+    "long-term condition",
+    "chronic"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D002908",
+    "MeSH-tree:C23.550.291.500"
+   ],
+   "description_zh": "持續或長期的健康狀況或疾病",
+   "description_en": "human health condition or disease that is persistent or otherwise long-lasting in its effects",
+   "built_from": [
+    "慢性病",
+    "chronic disease"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "营养": {
+   "qid": "Q2138622",
+   "label_zh": "营养作用",
+   "label_en": "nutrition",
+   "aliases_zh": [
+    "营养",
+    "營養"
+   ],
+   "aliases_en": [
+    "nourishment",
+    "aliment",
+    "nutritional physiological phenomena",
+    "nutritional physiological phenomenon",
+    "nutritional phenomena",
+    "nutritional physiology"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D009747",
+    "MeSH-tree:G07.203.650"
+   ],
+   "description_zh": "利用食物中所包含的热量等有利健康成分，供生物生长和维持生命的过程",
+   "description_en": "the provision to cells and organisms to support life and growth",
+   "built_from": [
+    "营养",
+    "nutrition"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "运动": {
+   "qid": "Q349",
+   "label_zh": "体育",
+   "label_en": "sport",
+   "aliases_zh": [
+    "體育",
+    "體育運動",
+    "運動",
+    "体育运动",
+    "运动"
+   ],
+   "aliases_en": [
+    "exercise",
+    "sports"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013177",
+    "MeSH-concept:M0020387",
+    "MeSH-tree:I03.450.642.845"
+   ],
+   "description_zh": "需要體力、智慧與技巧的比賽或競技",
+   "description_en": "form of event or activity involving competition; series of activities that provides challenges for an individual or team/s of participants",
+   "built_from": [
+    "运动",
+    "exercise"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "中医": {
+   "qid": "Q200253",
+   "label_zh": "中医学",
+   "label_en": "traditional Chinese medicine",
+   "aliases_zh": [
+    "中医诊法",
+    "中国传统医学",
+    "中國傳統醫學",
+    "中醫學",
+    "中医",
+    "中醫",
+    "中獸醫學"
+   ],
+   "aliases_en": [
+    "traditional chinese medicine",
+    "Chinese traditional medicine",
+    "Chinese medicine",
+    "CTM",
+    "TCM"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008516",
+    "MeSH-tree:E02.190.488.585.520",
+    "MeSH-tree:I01.076.201.450.654.558.520"
+   ],
+   "description_zh": "中國傳統醫學",
+   "description_en": "medical system developed in mainland China, based on traditional Chinese concepts such as yin-yang, the five elements, qi, and meridians",
+   "built_from": [
+    "中医",
+    "traditional chinese medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "基因组不稳定": {
+   "qid": "Q2892636",
+   "label_zh": "基因體不穩定",
+   "label_en": "genome instability",
+   "aliases_zh": [
+    "基因组不稳定",
+    "基因組不穩定"
+   ],
+   "aliases_en": [
+    "genetic instability",
+    "genomic instability"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D042822",
+    "MeSH-tree:C23.550.362",
+    "MeSH-tree:G05.365.590.335",
+    "MeSH-tree:G05.370"
+   ],
+   "description_zh": "",
+   "description_en": "high frequency of mutations within the genome of a cellular lineage",
+   "built_from": [
+    "基因组不稳定",
+    "genomic instability"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "端粒": {
+   "qid": "Q14872779",
+   "label_zh": "端粒",
+   "label_en": "telomere",
+   "aliases_zh": [
+    "端粒"
+   ],
+   "aliases_en": [
+    "GO:0000781",
+    "telomeres",
+    "protective end cap",
+    "chromosome, telomeric region"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D016615",
+    "MeSH-tree:A11.284.430.106.279.345.190.160.845",
+    "MeSH-tree:G05.360.160.845"
+   ],
+   "description_zh": "",
+   "description_en": "terminal region of a linear chromosome that including the telomeric DNA repeats and associated proteins",
+   "built_from": [
+    "端粒",
+    "telomere"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "表观遗传": {
+   "qid": "Q26939",
+   "label_zh": "表觀遺傳學",
+   "label_en": "epigenetics",
+   "aliases_zh": [
+    "表觀遺傳修飾",
+    "外遺傳",
+    "外遺傳學",
+    "表观遗传",
+    "表观遗传学"
+   ],
+   "aliases_en": [
+    "Epigenetic theory"
+   ],
+   "mesh_ids": [],
+   "description_zh": "不依赖于DNA序列变化的机体基因表达、性状遗传，以及相关的研究",
+   "description_en": "study of changes in gene expression or cellular phenotype",
+   "built_from": [
+    "表观遗传",
+    "epigenetics"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "蛋白稳态": {
+   "qid": "Q2892805",
+   "label_zh": "蛋白内稳态",
+   "label_en": "proteostasis",
+   "aliases_zh": [
+    "蛋白稳态"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D000074702",
+    "MeSH-tree:G02.111.730",
+    "MeSH-tree:G03.816"
+   ],
+   "description_zh": "",
+   "description_en": "biological pathways within cells that control the biogenesis, folding, trafficking and degradation of proteins present within and outside the cell",
+   "built_from": [
+    "蛋白稳态",
+    "proteostasis"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "自噬": {
+   "qid": "Q288322",
+   "label_zh": "自噬",
+   "label_en": "autophagy",
+   "aliases_zh": [
+    "自噬"
+   ],
+   "aliases_en": [
+    "GO:0006914",
+    "autophagocytosis"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001343",
+    "MeSH-tree:G04.011"
+   ],
+   "description_zh": "",
+   "description_en": "cellular catabolic process in which cells digest parts of their own cytoplasm",
+   "built_from": [
+    "自噬",
+    "autophagy"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "线粒体": {
+   "qid": "Q39572",
+   "label_zh": "線粒體",
+   "label_en": "mitochondrion",
+   "aliases_zh": [
+    "线粒体",
+    "粒線體",
+    "粒线体",
+    "線粒體"
+   ],
+   "aliases_en": [
+    "mitochondria",
+    "GO:0005739",
+    "maze bean",
+    "powerhouse of the cell"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008928",
+    "MeSH-tree:A11.284.430.214.190.875.564",
+    "MeSH-tree:A11.284.835.626"
+   ],
+   "description_zh": "大多數真核細胞中含有的胞器",
+   "description_en": "organelle in eukaryotic cells responsible for respiration",
+   "built_from": [
+    "线粒体",
+    "mitochondrion"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "炎症": {
+   "qid": "Q101991",
+   "label_zh": "炎症",
+   "label_en": "inflammation",
+   "aliases_zh": [
+    "炎症",
+    "發炎反應",
+    "发炎",
+    "發炎"
+   ],
+   "aliases_en": [
+    "hyperchemokinemia",
+    "inflammatory reaction"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D007249",
+    "MeSH-tree:C23.550.470"
+   ],
+   "description_zh": "具有血管系统的活体组织对各种损伤因子的刺激所发生的以防御为主的基本病理过程",
+   "description_en": "signs of activation of the immune system",
+   "built_from": [
+    "炎症",
+    "inflammation"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "干细胞": {
+   "qid": "Q48196",
+   "label_zh": "幹細胞",
+   "label_en": "stem cell",
+   "aliases_zh": [
+    "干细胞"
+   ],
+   "aliases_en": [
+    "stem cells"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013234",
+    "MeSH-tree:A11.872"
+   ],
+   "description_zh": "尚未分化，但具有分化产生不同组织细胞潜能和自我更新能力的细胞",
+   "description_en": "undifferentiated biological cells that can differentiate into specialized cells",
+   "built_from": [
+    "干细胞",
+    "stem cell"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肠道菌群": {
+   "qid": "Q739734",
+   "label_zh": "腸道菌群",
+   "label_en": "human gut flora",
+   "aliases_zh": [
+    "腸道菌叢",
+    "腸道菌種",
+    "肠内菌丛",
+    "肠道微生物",
+    "肠道菌",
+    "肠道菌丛",
+    "肠道菌群",
+    "人体肠道菌群",
+    "消化道菌群",
+    "肠胃道菌群",
+    "腸內菌叢",
+    "腸道菌",
+    "腸道微生物"
+   ],
+   "aliases_en": [
+    "gut microbiota",
+    "gastrointestinal microbiota",
+    "gut microbiome",
+    "gastrointestinal microbiome",
+    "Human gastrointestinal microbiota",
+    "gut flora",
+    "human gut microbiome",
+    "normal flora"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000069196",
+    "MeSH-tree:G06.591.375",
+    "MeSH-tree:G16.500.275.157.049.100.500.375",
+    "MeSH-tree:N06.230.124.049.100.500.250"
+   ],
+   "description_zh": "人类消化道内的微生物群落",
+   "description_en": "community of microorganisms in the digestive tracts of humans",
+   "built_from": [
+    "肠道菌群",
+    "gut microbiota"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌少症": {
+   "qid": "Q1787939",
+   "label_zh": "老年性肌少症",
+   "label_en": "sarcopenia",
+   "aliases_zh": [
+    "肌少症",
+    "肌肉衰减症"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D055948",
+    "MeSH-tree:C10.597.613.612.500",
+    "MeSH-tree:C23.300.070.500.500",
+    "MeSH-tree:C23.888.592.608.612.500"
+   ],
+   "description_zh": "中老年人高发病征",
+   "description_en": "progressive decline in muscle mass due to aging",
+   "built_from": [
+    "肌少症",
+    "sarcopenia"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "二甲双胍": {
+   "qid": "Q19484",
+   "label_zh": "二甲双胍",
+   "label_en": "metformin",
+   "aliases_zh": [
+    "二甲双胍",
+    "二甲雙胍",
+    "每福敏"
+   ],
+   "aliases_en": [
+    "LA-6023",
+    "1-carbamimidamido-N,N-dimethylmethanimidamide",
+    "DMBG",
+    "XLA399",
+    "1,1-dimethylbiguanide",
+    "1,1-dimethyl biguanide",
+    "dimethylbiguanide",
+    "N,N-dimethylbiguanide",
+    "N1,N1-dimethylbiguanide"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008687",
+    "MeSH-tree:D02.078.370.141.450"
+   ],
+   "description_zh": "治疗2型糖尿病的首选药物和药物联合中的基本用药",
+   "description_en": "chemical compound",
+   "built_from": [
+    "二甲双胍",
+    "metformin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "雷帕霉素": {
+   "qid": "Q32089",
+   "label_zh": "雷帕霉素",
+   "label_en": "sirolimus",
+   "aliases_zh": [
+    "雷帕霉素",
+    "西罗莫司",
+    "前雷帕霉素",
+    "斥消靈"
+   ],
+   "aliases_en": [
+    "rapamycin",
+    "WY-090217",
+    "AY-22989",
+    "(-)-rapamycin"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D020123",
+    "MeSH-tree:D02.540.505.760"
+   ],
+   "description_zh": "用于器官移植患者的抗排斥药物",
+   "description_en": "Immunosuppressive medicine used to prevent rejection of transplanted organs",
+   "built_from": [
+    "雷帕霉素",
+    "rapamycin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "热量限制": {
+   "qid": "Q1332886",
+   "label_zh": "卡路里限制",
+   "label_en": "calorie restriction",
+   "aliases_zh": [
+    "热量限制",
+    "控制卡路里摄入量"
+   ],
+   "aliases_en": [
+    "caloric restriction"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D031204",
+    "MeSH-tree:E02.642.249.200",
+    "MeSH-tree:G07.203.650.240.340.150"
+   ],
+   "description_zh": "",
+   "description_en": "dietary regime",
+   "built_from": [
+    "热量限制",
+    "caloric restriction"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "间歇性禁食": {
+   "qid": "Q1666254",
+   "label_zh": "間歇性斷食",
+   "label_en": "intermittent fasting",
+   "aliases_zh": [
+    "间歇性禁食"
+   ],
+   "aliases_en": [
+    "IF"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000093763",
+    "MeSH-tree:F01.145.407.400.500",
+    "MeSH-tree:G07.203.650.240.587.500",
+    "MeSH-tree:G07.203.650.353.400.500"
+   ],
+   "description_zh": "進食方式",
+   "description_en": "a diet that cycles between a period of fasting and non-fasting",
+   "built_from": [
+    "间歇性禁食",
+    "intermittent fasting"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "维生素D": {
+   "qid": "Q175621",
+   "label_zh": "维生素D",
+   "label_en": "vitamin D",
+   "aliases_zh": [
+    "维生素D",
+    "維他命D",
+    "維生素D",
+    "维他命D"
+   ],
+   "aliases_en": [
+    "Calciferol"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D014807",
+    "MeSH-tree:D04.210.500.812.768"
+   ],
+   "description_zh": "",
+   "description_en": "group of molecules derived from delta-5,7 steroids used as vitamin; also, active metabolites of said vitamin",
+   "built_from": [
+    "维生素D",
+    "vitamin D"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "Omega-3": {
+   "qid": "Q191756",
+   "label_zh": "Ω-3脂肪酸",
+   "label_en": "omega-3 fatty acid",
+   "aliases_zh": [
+    "Ω−3脂肪酸",
+    "奧米加3",
+    "奥米加三",
+    "Omega-3",
+    "奧米加三",
+    "Ω-3 脂肪酸",
+    "Omega-3脂肪酸"
+   ],
+   "aliases_en": [
+    "ω-3 fatty acid",
+    "n-3 fatty acid",
+    "omega-3 fatty acids",
+    "Fatty Acids, Omega-3",
+    "n3-PUFA"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015525",
+    "MeSH-tree:D10.212.302.380.410",
+    "MeSH-tree:D10.251.355.337",
+    "MeSH-tree:D10.627.430.450"
+   ],
+   "description_zh": "",
+   "description_en": "fatty acids with a double bond (C=C) at the third carbon atom from the end of the carbon chain",
+   "built_from": [
+    "Omega-3",
+    "omega-3 fatty acid"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "益生菌": {
+   "qid": "Q1816730",
+   "label_zh": "益生菌",
+   "label_en": "probiotics",
+   "aliases_zh": [
+    "益生菌"
+   ],
+   "aliases_en": [
+    "PBX",
+    "probiotic"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D019936",
+    "MeSH-tree:G07.203.300.456.500",
+    "MeSH-tree:J02.500.456.500"
+   ],
+   "description_zh": "通过改善胃肠道微生态环境平衡，对机体生长和健康有益的活性微生物",
+   "description_en": "live microorganisms intended to provide health benefits when consumed, generally by improving or restoring the gut flora",
+   "built_from": [
+    "益生菌",
+    "probiotic"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "辅酶Q10": {
+   "qid": "Q321285",
+   "label_zh": "辅酶Q10",
+   "label_en": "ubidecarenone",
+   "aliases_zh": [
+    "辅酶Q10",
+    "泛醌",
+    "辅酶Q",
+    "CoQ"
+   ],
+   "aliases_en": [
+    "coenzyme Q10",
+    "Ubiquinone",
+    "Coenzyme Q-10",
+    "all-trans-ubiquinone",
+    "CoQ10",
+    "Q",
+    "Q10",
+    "CoQ",
+    "Coenzyme Q10",
+    "Kudesan",
+    "Ubiquinone Q10",
+    "Li-Q-Sorb",
+    "Kaneka Q10",
+    "2-(3,7,11,15,19,23,27,31,35,39-Decamethyl-2,6,10,14,18,22,26,30,34,38-tetracontadecaenyl)-5,6-dimethoxy-3-methyl-p-Benzoquinone",
+    "(all-E)-2,3-dimethoxy-5-methyl-6-(3,7,11,15,19,23,27,31-octamethyl-2,6,10,14,18,22,26,30-dotriacontaoctaenyl)-2,5-Cyclohexadiene-1,4-dione",
+    "Neuquinone",
+    "Q-Gel",
+    "Q-Gel 100",
+    "Ensorb",
+    "Aqua Q10",
+    "PureSorb Q 40",
+    "Unbiquinone",
+    "Neuquinon",
+    "Aqua Q 10L10",
+    "4-Ethyl-5-fluoropyrimidine",
+    "Liquid-Q",
+    "(all-E)-2-(3,7,11,15,19,23,27,31,35,39-decamethyl-2,6,10,14,18,22,26,30,34,38-tetracontadecaenyl)-5,6-dimethoxy-3-methyl-2,5-Cyclohexadiene-1,4-dione",
+    "Unispheres Q 10",
+    "2-[(2E,6E,10E,14E,18E,22E,26E,30E,34E)-3,7,11,15,19,23,27,31,35,39-Decamethyl-2,6,10,14,18,22,26,30,34,38-tetracontadecaenyl]-5,6-dimethoxy-3-methyl- 2,5-Cyclohexadiene-1,4-dione",
+    "Q 10AA",
+    "Bio-Quinon",
+    "Ubiquinone-10",
+    "Bio-Quinone Q10",
+    "Ubidecarenone",
+    "ubiquinone"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D014451",
+    "MeSH-tree:D02.806.250.900",
+    "MeSH-tree:D08.211.935"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound",
+   "built_from": [
+    "辅酶Q10",
+    "coenzyme Q10"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "白藜芦醇": {
+   "qid": "Q407329",
+   "label_zh": "白藜芦醇",
+   "label_en": "resveratrol",
+   "aliases_zh": [
+    "白藜芦醇",
+    "逆转醇",
+    "紅酒素"
+   ],
+   "aliases_en": [
+    "3,4',5-stilbenetriol",
+    "3,5,4'-trihydroxystilbene",
+    "trans-resveratrol",
+    "3,4',5-trihydroxy-trans-stilbene",
+    "5-[(E)-2-(4-hydroxyphenyl)vinyl]benzene-1,3-diol",
+    "3,4',5-trihydroxystilbene",
+    "(E)-resveratrol"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000077185",
+    "MeSH-tree:D02.455.426.559.389.150.700.375",
+    "MeSH-tree:D02.455.426.559.389.657.715.500",
+    "MeSH-tree:D03.633.100.150.266.450.260.777.500"
+   ],
+   "description_zh": "化合物",
+   "description_en": "polyphenol with a stilbene skeleton",
+   "built_from": [
+    "白藜芦醇",
+    "resveratrol"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "姜黄素": {
+   "qid": "Q312266",
+   "label_zh": "姜黄素",
+   "label_en": "curcumin",
+   "aliases_zh": [
+    "姜黄素"
+   ],
+   "aliases_en": [
+    "Terra merita",
+    "Yo-kin",
+    "Gelbwurz",
+    "C.I. 75300",
+    "Yellow puccoon",
+    "Safran D'inde",
+    "CI Natural Yellow 3",
+    "Halud",
+    "Zlut prirodni 3 [Czech]",
+    "Cucurmin",
+    "Curcumin I",
+    "Souchet",
+    "Tumeric yellow",
+    "Turmeric yellow",
+    "Kacha haldi",
+    "Yellow root",
+    "Diferuloylmethane",
+    "Hydrastis",
+    "Natural yellow 3",
+    "Haldar",
+    "1,9-Bis(4-hydroxy-3-methoxyphenyl)-2,7-nonadiene-4,6-dione",
+    "1,7-Bis(4-hydroxy-3-methoxyphenyl)-1,6-heptadiene-3,5-dione",
+    "Curcumin",
+    "E 100",
+    "Halad",
+    "Kurkumin [czech]",
+    "Turmeric oleoresin (79%-85% curcumin)",
+    "C.I. Natural Yellow 3",
+    "Diferaloylmethane",
+    "Merita earth",
+    "1,7-Bis(4-hydroxy-3-methoxyphenyl)hepta-1,6-diene-3,5-dione",
+    "Haidr"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003474",
+    "MeSH-tree:D02.455.326.146.485.222.222",
+    "MeSH-tree:D02.455.426.559.389.657.166.200",
+    "MeSH-tree:D02.455.426.559.694.222"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound, main yellow-orange-colored pigment and active principle of turmeric or curcuma",
+   "built_from": [
+    "姜黄素",
+    "curcumin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "槲皮素": {
+   "qid": "Q409478",
+   "label_zh": "槲皮素",
+   "label_en": "quercetin",
+   "aliases_zh": [
+    "槲皮素"
+   ],
+   "aliases_en": [
+    "xanthaurine",
+    "3,3',4',5,7-pentahydroxyflavone",
+    "2-(3,4-dihydroxyphenyl)-3,5,7-trihydroxy-4H-1-benzopyran-4-one",
+    "3',4',5,7-Tetrahydroxyflavon-3-ol",
+    "quercetol",
+    "3',4',5,7-tetrahydroxyflavan-3-ol",
+    "2-(3,4-dihydroxyphenyl)-3,5,7-trihydroxy-chromen-4-one",
+    "3,5,7-trihydroxy-2-(3,4-dihydroxyphenyl)-4H-chromen-4-on",
+    "3,4',5,5',7-pentahydroxyflavone"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D011794",
+    "MeSH-tree:D03.383.663.283.266.450.284.777",
+    "MeSH-tree:D03.633.100.150.266.450.284.777"
+   ],
+   "description_zh": "一种黄酮类化合物",
+   "description_en": "polyphenol of the family of flavonoids",
+   "built_from": [
+    "槲皮素",
+    "quercetin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "胶原蛋白": {
+   "qid": "Q26868",
+   "label_zh": "膠原蛋白",
+   "label_en": "collagen",
+   "aliases_zh": [
+    "骨膠原蛋白",
+    "膠原",
+    "骨膠原",
+    "胶原",
+    "胶原蛋白"
+   ],
+   "aliases_en": [
+    "GO:0005581",
+    "collogen"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003094",
+    "MeSH-tree:D05.750.078.280",
+    "MeSH-tree:D12.776.860.300.250"
+   ],
+   "description_zh": "动物体内含量最丰富的结构蛋白",
+   "description_en": "group of fibrous proteins that occur in vertebrates as the chief constituent of connective tissue fibrils and in bones and yield gelatin and glue upon boiling with water",
+   "built_from": [
+    "胶原蛋白",
+    "collagen"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "褪黑素": {
+   "qid": "Q180912",
+   "label_zh": "褪黑素",
+   "label_en": "melatonin",
+   "aliases_zh": [
+    "褪黑素",
+    "褪黑激素",
+    "降黑素",
+    "美拉酮寧",
+    "松果腺素",
+    "退黑激素",
+    "退黑素",
+    "松果体素",
+    "抑黑素",
+    "N-乙酰基-5-甲氧基色胺"
+   ],
+   "aliases_en": [
+    "MLT",
+    "N-[2-(5-methoxyindol-3-yl)ethyl]acetamide",
+    "5-methoxy-N-acetyltryptamine",
+    "Melovine",
+    "{N-[2-(5-methoxy-1H-indol-3-yl)ethyl]-} Acetamide",
+    "N-(2-(5-Methoxyindol-3-yl)ethyl)-Acetamide",
+    "N-Acetyl-5-methoxy-tryptamine",
+    "N-[2-(5-Methoxyindol-3-yl)ethyl]-Acetamide",
+    "Melatonin (synth.) ultra-pure",
+    "N-Acetyl-5-methoxy-tryptamine Melatonine",
+    "{N-[2-(5-methoxyindol-3-yl)ethyl]-} Acetamide",
+    "N-[2-(5-Methoxy-1H-indol-3-yl)ethyl]acetamide",
+    "N-[2-(5-Methoxy-1H-indol-3-yl)ethyl]-Acetamide",
+    "Melatonin (synth.) standard-grade",
+    "N-(2-(5-Methoxyindol-3-yl)ethyl)acetamide",
+    "Regulin",
+    "MT6",
+    "Melatol",
+    "N-[2-(5-Methoxy-1H-indol-3-yl)ethyl)acetamide",
+    "N-(2-(5-Methoxy-1H-indol-3-yl)ethyl)acetamide"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008550",
+    "MeSH-tree:D03.633.100.473.914.481",
+    "MeSH-tree:D06.472.506"
+   ],
+   "description_zh": "化学物质",
+   "description_en": "hormone primarily released by the pineal gland",
+   "built_from": [
+    "褪黑素",
+    "melatonin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "抗阻训练": {
+   "qid": "Q12834857",
+   "label_zh": "肌力訓練",
+   "label_en": "strength training",
+   "aliases_zh": [
+    "抗阻训练",
+    "回复训练",
+    "回覆訓練"
+   ],
+   "aliases_en": [
+    "resistance training",
+    "weight training"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D055070",
+    "MeSH-tree:E02.760.169.063.500.387.875",
+    "MeSH-tree:E02.779.483.875",
+    "MeSH-tree:E02.831.535.483.875",
+    "MeSH-tree:G11.427.410.698.277.311.750",
+    "MeSH-tree:I03.350.311.750"
+   ],
+   "description_zh": "",
+   "description_en": "performance of physical exercises designed to improve strength",
+   "built_from": [
+    "抗阻训练",
+    "resistance training"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "有氧运动": {
+   "qid": "Q1152037",
+   "label_zh": "有氧运动",
+   "label_en": "aerobic exercise",
+   "aliases_zh": [
+    "有氧运动",
+    "帶氧運動",
+    "有氧训练",
+    "需氧运动",
+    "带氧运动",
+    "有氧運動",
+    "有氧訓練",
+    "需氧運動"
+   ],
+   "aliases_en": [
+    "cardio",
+    "aerobic physical activity",
+    "aerobic activity"
+   ],
+   "mesh_ids": [
+    "MeSH-concept:M0023801"
+   ],
+   "description_zh": "",
+   "description_en": "physical exercise of low to high intensity that depends primarily on the aerobic energy-generating process",
+   "built_from": [
+    "有氧运动",
+    "aerobic exercise"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "抑郁": {
+   "qid": "Q42844",
+   "label_zh": "重性抑郁障碍",
+   "label_en": "major depressive disorder",
+   "aliases_zh": [
+    "抑郁",
+    "重性憂鬱障礙",
+    "临床忧郁症",
+    "重度抑郁",
+    "忧郁症",
+    "抑鬱症",
+    "憂鬱症",
+    "重度憂鬱",
+    "抑郁症",
+    "抑郁障碍",
+    "重郁症",
+    "重度憂鬱症"
+   ],
+   "aliases_en": [
+    "recurrent depressive disorder",
+    "major depression",
+    "unipolar depression",
+    "MDD",
+    "recurrent major depression",
+    "single major depressive episode",
+    "recurrent major depression in complete remission",
+    "recurrent major depressive episodes",
+    "major depression disorder",
+    "clinical depression",
+    "depression"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003865",
+    "MeSH-tree:F03.600.300.375"
+   ],
+   "description_zh": "一种精神疾病",
+   "description_en": "mood disorder characterized by persistent low mood, motivation, and self-esteem, accompanied by loss of interest or pleasure and impairment of functioning",
+   "built_from": [
+    "抑郁",
+    "depression"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "认知": {
+   "qid": "Q2200417",
+   "label_zh": "認知",
+   "label_en": "cognition",
+   "aliases_zh": [
+    "认知",
+    "心智功能",
+    "心靈功能",
+    "思維過程",
+    "思维过程",
+    "认知过程"
+   ],
+   "aliases_en": [
+    "cognitive abilities",
+    "cognitive ability",
+    "human cognition"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003071",
+    "MeSH-tree:F02.463.188"
+   ],
+   "description_zh": "通过思维、经验和感官获得知识和理解的心理行为、表征或过程",
+   "description_en": "mental action or process of acquiring knowledge and understanding through thought, experience, and the senses",
+   "built_from": [
+    "认知",
+    "cognition"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "睡眠": {
+   "qid": "Q35831",
+   "label_zh": "睡眠",
+   "label_en": "sleep",
+   "aliases_zh": [
+    "睡眠",
+    "寝",
+    "眠",
+    "睡觉",
+    "睡",
+    "睡覺"
+   ],
+   "aliases_en": [
+    "sleeping",
+    "rest"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012890",
+    "MeSH-tree:F02.830.855",
+    "MeSH-tree:G11.561.803"
+   ],
+   "description_zh": "一种较低意识和代谢水平的状态",
+   "description_en": "naturally recurring resting state of mind and body",
+   "built_from": [
+    "睡眠",
+    "sleep"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "骨质疏松": {
+   "qid": "Q165328",
+   "label_zh": "骨質疏鬆症",
+   "label_en": "osteoporosis",
+   "aliases_zh": [
+    "骨质疏松",
+    "骨質疏鬆"
+   ],
+   "aliases_en": [
+    "bone loss"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D010024",
+    "MeSH-tree:C05.116.198.579",
+    "MeSH-tree:C18.452.104.579"
+   ],
+   "description_zh": "由于骨量减少、强度降低、脆性增加从而导致易于发生骨折的全身代谢性骨骼疾病",
+   "description_en": "bone resorption disease characterized by the thinning of bone tissue and decreased mechanical strength",
+   "built_from": [
+    "骨质疏松",
+    "osteoporosis"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "糖尿病": {
+   "qid": "Q12206",
+   "label_zh": "糖尿病",
+   "label_en": "diabetes",
+   "aliases_zh": [
+    "糖尿病"
+   ],
+   "aliases_en": [
+    "diabetes mellitus",
+    "DM",
+    "sugar diabetes"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003920",
+    "MeSH-tree:C18.452.394.750",
+    "MeSH-tree:C19.246"
+   ],
+   "description_zh": "胰岛素相对或绝对缺乏致使糖代谢发生紊乱的一种内分泌疾病",
+   "description_en": "group of metabolic disorders characterized by high blood sugar levels over a prolonged period",
+   "built_from": [
+    "糖尿病",
+    "diabetes mellitus"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "高血压": {
+   "qid": "Q41861",
+   "label_zh": "高血壓",
+   "label_en": "arterial hypertension",
+   "aliases_zh": [
+    "血壓高",
+    "高血压",
+    "血压高",
+    "动脉高血压",
+    "動脈高血壓"
+   ],
+   "aliases_en": [
+    "high blood pressure",
+    "\"the silent killer\"",
+    "hypertension",
+    "increased blood pressure"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006973",
+    "MeSH-tree:C14.907.489"
+   ],
+   "description_zh": "血壓高的慢性病",
+   "description_en": "long term medical condition with elevated arterial blood pressure",
+   "built_from": [
+    "高血压",
+    "hypertension"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肥胖": {
+   "qid": "Q12174",
+   "label_zh": "肥胖症",
+   "label_en": "obesity",
+   "aliases_zh": [
+    "肥胖"
+   ],
+   "aliases_en": [
+    "corpulence",
+    "overfatness",
+    "fatness",
+    "obese",
+    "human obesity"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D009765",
+    "MeSH-tree:C18.654.726.750.500",
+    "MeSH-tree:C23.888.144.699.500"
+   ],
+   "description_zh": "体内脂肪积聚过多达到危害健康程度的一种多因素引起的慢性代谢疾病",
+   "description_en": "medical condition in which individuals have an excess of body fat",
+   "built_from": [
+    "肥胖",
+    "obesity"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "胰岛素抵抗": {
+   "qid": "Q1053470",
+   "label_zh": "胰岛素抵抗",
+   "label_en": "insulin resistance",
+   "aliases_zh": [
+    "胰岛素抵抗",
+    "胰岛素抗拒",
+    "胰島素抗拒"
+   ],
+   "aliases_en": [
+    "IR"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D007333",
+    "MeSH-tree:C18.452.394.968.500",
+    "MeSH-tree:G07.690.773.984.617"
+   ],
+   "description_zh": "肝、肌组织、脂肪组织等胰岛素作用的靶器官对一定量胰岛素的生物学反应低于正常预计水平的现象",
+   "description_en": "human disease",
+   "built_from": [
+    "胰岛素抵抗",
+    "insulin resistance"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "氧化应激": {
+   "qid": "Q898814",
+   "label_zh": "氧化应激",
+   "label_en": "oxidative stress",
+   "aliases_zh": [
+    "氧化应激",
+    "氧化應力",
+    "氧化壓力"
+   ],
+   "aliases_en": [
+    "oxydative stress",
+    "oxidative damage"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D018384",
+    "MeSH-tree:G03.673",
+    "MeSH-tree:G07.775.750"
+   ],
+   "description_zh": "氧化壓力",
+   "description_en": "free radical toxicity",
+   "built_from": [
+    "氧化应激",
+    "oxidative stress"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "端粒酶": {
+   "qid": "Q331839",
+   "label_zh": "端粒酶",
+   "label_en": "telomerase",
+   "aliases_zh": [
+    "端粒酶"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D019098",
+    "MeSH-tree:D08.811.913.696.445.308.300.750.750",
+    "MeSH-tree:D12.776.157.687.613",
+    "MeSH-tree:D12.776.157.725.500.921",
+    "MeSH-tree:D12.776.660.720.613",
+    "MeSH-tree:D12.776.664.962.500.921"
+   ],
+   "description_zh": "",
+   "description_en": "class of enzymes",
+   "built_from": [
+    "端粒酶",
+    "telomerase"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "NAD": {
+   "qid": "Q12499775",
+   "label_zh": "烟酰胺腺嘌呤二核苷酸",
+   "label_en": "nicotinamide adenine dinucleotide",
+   "aliases_zh": [
+    "NAD+",
+    "辅酶Ⅰ",
+    "菸鹼胺腺呤雙核苷酸",
+    "NADH",
+    "烟酰腺嘌呤二核苷酸",
+    "煙醯胺腺嘌呤二核苷酸",
+    "烟酰胺腺嘌呤双核苷酸"
+   ],
+   "aliases_en": [
+    "Diphosphopyridine nucleotide",
+    "Codehydrogenase I",
+    "Cozymase I",
+    "Codehydrase I",
+    "Nicotinamide-adenine dinucleotide",
+    "Nadida",
+    "beta-Nicotinamide adenine dinucleotide",
+    "Nadide",
+    "beta-Diphosphopyridine nucleotide",
+    "Coenzyme I",
+    "Nicotinamide dinucleotide",
+    "DPN",
+    "Nadidum",
+    "Pyridine, nucleotide diphosphate",
+    "Nicotineamide adenine dinucleotide",
+    "NAD"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D009243",
+    "MeSH-tree:D03.633.100.759.646.138.694",
+    "MeSH-tree:D08.211.589",
+    "MeSH-tree:D13.695.667.138.694",
+    "MeSH-tree:D13.695.827.068.694"
+   ],
+   "description_zh": "化合物",
+   "description_en": "coenzyme NAD in any of its oxidation states",
+   "built_from": [
+    "NAD",
+    "nicotinamide adenine dinucleotide"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "NMN": {
+   "qid": "Q27094156",
+   "label_zh": "",
+   "label_en": "nicotinamide mononucleotide",
+   "aliases_zh": [],
+   "aliases_en": [
+    "NMN",
+    "β-NMN",
+    "NMN+"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D009537",
+    "MeSH-tree:D13.695.827.648"
+   ],
+   "description_zh": "化合物",
+   "description_en": "chemical compound, nucleotide in which the nitrogenous base, nicotinamide, is in beta-N-glycosidic linkage with the C-1 position of D-ribose and is precursor to NAD⁺",
+   "built_from": [
+    "NMN",
+    "nicotinamide mononucleotide"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "NR": {
+   "qid": "Q3334152",
+   "label_zh": "煙酰胺核糖",
+   "label_en": "N-ribosylnicotinamide",
+   "aliases_zh": [],
+   "aliases_en": [
+    "nicotinamide riboside",
+    "nicotinamide ribose",
+    "nicotinamide ribonucleoside",
+    "nicotinamide-beta-riboside",
+    "1-(beta-D-Ribofuranosyl)nicotinamide",
+    "Ribosylnicotinamide",
+    "3-(Aminocarbonyl)-1-beta-delta-ribofuranosyl-Pyridinium",
+    "3-carbamoyl-1-[(2R,3R,4S,5R)-3,4-dihydroxy-5-(hydroxymethyl)oxolan-2-yl]-1$l^{5}-pyridin-1-ylium",
+    "1-beta-D-Ribosyl-3-Pyridinecarboxamide",
+    "1-b-D-Ribosyl-3-Pyridinecarboxamide",
+    "N-Ribosylnicotinamide",
+    "1-beta-delta-Ribosyl-3-Pyridinecarboxamide",
+    "3-(Aminocarbonyl)-1-beta-D-ribofuranosyl-Pyridinium",
+    "NR",
+    "Nicotinamide riboside"
+   ],
+   "mesh_ids": [],
+   "description_zh": "化合物",
+   "description_en": "chemical compound",
+   "built_from": [
+    "NR",
+    "nicotinamide riboside"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "mTOR": {
+   "qid": "Q14876086",
+   "label_zh": "雷帕黴素的機理靶標",
+   "label_en": "MTOR",
+   "aliases_zh": [],
+   "aliases_en": [
+    "mTOR",
+    "FRAP",
+    "FRAP1",
+    "FRAP2",
+    "RAFT1",
+    "RAPT1",
+    "SKS",
+    "mechanistic target of rapamycin",
+    "mechanistic target of rapamycin kinase"
+   ],
+   "mesh_ids": [],
+   "description_zh": "位於1號人類染色體的基因",
+   "description_en": "protein-coding gene in the species Homo sapiens",
+   "built_from": [
+    "mTOR",
+    "mechanistic target of rapamycin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "AMPK": {
+   "qid": "Q295240",
+   "label_zh": "AMP活化蛋白激酶",
+   "label_en": "AMP-activated protein kinases",
+   "aliases_zh": [
+    "AMP-活化蛋白激酶",
+    "單磷酸腺苷活化蛋白質激酶",
+    "单磷酸腺苷活化的蛋白激酶"
+   ],
+   "aliases_en": [
+    "AMPK",
+    "(hydroxymethylglutaryl-CoA reductase (NADPH)) kinase",
+    "Adenosine monophosphate-activated protein kinase",
+    "Adenosine monophosphate activated protein kinase",
+    "AMP activated protein kinase",
+    "5' adenosine monophosphate-activated protein kinase",
+    "5'-AMP-activated protein kinase",
+    "AMP-activated protein kinase"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D055372",
+    "MeSH-tree:D08.811.913.696.620.682.700.085",
+    "MeSH-tree:D12.776.476.563.085"
+   ],
+   "description_zh": "化合物",
+   "description_en": "class of enzymes",
+   "built_from": [
+    "AMPK",
+    "AMP-activated protein kinase"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "SIRT1": {
+   "qid": "Q21113719",
+   "label_zh": "SIRT1",
+   "label_en": "sirtuin 1",
+   "aliases_zh": [],
+   "aliases_en": [
+    "NAD-dependent protein deacylase sirtuin-1",
+    "regulatory protein SIR2 homolog 1",
+    "hSIR2",
+    "SIRT1",
+    "sirtuin type 1",
+    "SIR2-like protein 1",
+    "NAD-dependent protein deacetylase sirtuin-1"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D056564",
+    "MeSH-tree:D08.811.277.087.520.200.650.100",
+    "MeSH-tree:D12.776.476.900.100"
+   ],
+   "description_zh": "",
+   "description_en": "mammalian protein found in Homo sapiens",
+   "built_from": [
+    "SIRT1",
+    "sirtuin 1"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "IGF-1": {
+   "qid": "Q6804390",
+   "label_zh": "美卡舍明",
+   "label_en": "mecasermin",
+   "aliases_zh": [],
+   "aliases_en": [
+    "insulin-like growth factor 1",
+    "CEP-151",
+    "Insulin-like growth factor 1",
+    "Somatomedin-C",
+    "Mecasermin rinfabate",
+    "IGF1",
+    "Mechano growth factor",
+    "IGF-1",
+    "Myotrophin"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:C000604197"
+   ],
+   "description_zh": "",
+   "description_en": "pharmaceutical drug",
+   "built_from": [
+    "IGF-1",
+    "insulin-like growth factor 1"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "CRISPR": {
+   "qid": "Q412563",
+   "label_zh": "CRISPR/Cas 系統",
+   "label_en": "CRISPR",
+   "aliases_zh": [
+    "常間回文重複序列叢集/常間回文重複序列叢集關聯蛋白系統"
+   ],
+   "aliases_en": [
+    "CRISPR",
+    "clustered regularly interspaced short palindromic repeats"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D064112",
+    "MeSH-tree:G02.111.570.080.708.800.325.500",
+    "MeSH-tree:G05.360.080.708.800.325.500",
+    "MeSH-tree:G05.360.340.024.850.069"
+   ],
+   "description_zh": "",
+   "description_en": "family of DNA sequence found in prokaryotic organisms",
+   "built_from": [
+    "CRISPR",
+    "CRISPR"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "TCM": {
+   "qid": "Q200253",
+   "label_zh": "中医学",
+   "label_en": "traditional Chinese medicine",
+   "aliases_zh": [
+    "中医诊法",
+    "中国传统医学",
+    "中國傳統醫學",
+    "中醫學",
+    "中医",
+    "中醫",
+    "中獸醫學"
+   ],
+   "aliases_en": [
+    "traditional chinese medicine",
+    "Chinese traditional medicine",
+    "Chinese medicine",
+    "CTM",
+    "TCM"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008516",
+    "MeSH-tree:E02.190.488.585.520",
+    "MeSH-tree:I01.076.201.450.654.558.520"
+   ],
+   "description_zh": "中國傳統醫學",
+   "description_en": "medical system developed in mainland China, based on traditional Chinese concepts such as yin-yang, the five elements, qi, and meridians",
+   "built_from": [
+    "TCM",
+    "traditional chinese medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "HIF": {
+   "qid": "Q415096",
+   "label_zh": "缺氧誘導因子",
+   "label_en": "hypoxia-inducible factor",
+   "aliases_zh": [],
+   "aliases_en": [
+    "HIF",
+    "hypoxia-inducible factors"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "family of protein complexes",
+   "built_from": [
+    "HIF",
+    "hypoxia-inducible factor"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "运动处方": {
+   "qid": "Q5420061",
+   "label_zh": "運動處方",
+   "label_en": "exercise prescription",
+   "aliases_zh": [
+    "运动处方"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "specific plan of fitness-related activities that are designed for a specified purpose",
+   "built_from": [
+    "运动处方",
+    "exercise prescription"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "体力活动": {
+   "qid": "Q747883",
+   "label_zh": "身體活動",
+   "label_en": "physical activity",
+   "aliases_zh": [
+    "体力活动",
+    "體能活動",
+    "體力活動",
+    "健身活動"
+   ],
+   "aliases_en": [
+    "persion"
+   ],
+   "mesh_ids": [
+    "MeSH-concept:M000767327"
+   ],
+   "description_zh": "",
+   "description_en": "human physical activity consisting of voluntary bodily movement by skeletal muscles",
+   "built_from": [
+    "体力活动",
+    "physical activity"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "最大摄氧量": {
+   "qid": "Q60354",
+   "label_zh": "最大摄氧量",
+   "label_en": "VO2 max",
+   "aliases_zh": [
+    "最大摄氧量"
+   ],
+   "aliases_en": [
+    "Maximal oxygen uptake",
+    "VO2max"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "maximum rate of oxygen consumption as measured during incremental exercise, most typically on a motorized treadmill",
+   "built_from": [
+    "最大摄氧量",
+    "VO2 max"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "握力": {
+   "qid": "Q5609571",
+   "label_zh": "握力",
+   "label_en": "grip strength",
+   "aliases_zh": [
+    "握力"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "force applied by the hand",
+   "built_from": [
+    "握力",
+    "grip strength"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "柔韧性": {
+   "qid": "Q295130",
+   "label_zh": "表型可塑性",
+   "label_en": "phenotypic plasticity",
+   "aliases_zh": [
+    "柔韧性"
+   ],
+   "aliases_en": [
+    "flexibility",
+    "condition sensitivity",
+    "phenotypic responsiveness",
+    "phenoplasticity",
+    "physiological adaptation"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000222",
+    "MeSH-tree:G07.025",
+    "MeSH-tree:G16.012.500"
+   ],
+   "description_zh": "",
+   "description_en": "the ability of an organism to change its phenotype in response to the environment",
+   "built_from": [
+    "柔韧性",
+    "flexibility"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "久坐": {
+   "qid": "Q1349358",
+   "label_zh": "坐式生活型態",
+   "label_en": "sedentary lifestyle",
+   "aliases_zh": [
+    "久坐",
+    "久坐生活型態",
+    "靜態生活方式",
+    "缺乏身體運動",
+    "缺乏運動",
+    "静栖状态",
+    "靜棲狀態"
+   ],
+   "aliases_en": [
+    "lack of movement",
+    "lack of exercise",
+    "physical inactivity",
+    "sedentary behavior",
+    "lack of physical exercise"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D057185",
+    "MeSH-tree:F01.145.749",
+    "MeSH-tree:F01.829.458.705"
+   ],
+   "description_zh": "",
+   "description_en": "inactive lifestyle with health risks",
+   "built_from": [
+    "久坐",
+    "sedentary behavior"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "步数": {
+   "qid": "Q1365530",
+   "label_zh": "平均步数",
+   "label_en": "ply",
+   "aliases_zh": [
+    "步数"
+   ],
+   "aliases_en": [
+    "step count",
+    "turn",
+    "game action",
+    "half-move"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "a half-move (i.e. one player's move) in a two-person game",
+   "built_from": [
+    "步数",
+    "step count"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "运动损伤": {
+   "qid": "Q2093360",
+   "label_zh": "運動傷害",
+   "label_en": "sports injury",
+   "aliases_zh": [
+    "运动损伤",
+    "運動創傷",
+    "運動受傷"
+   ],
+   "aliases_en": [
+    "sports injuries",
+    "athletic injuries",
+    "athletic injury"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001265",
+    "MeSH-tree:C26.115"
+   ],
+   "description_zh": "",
+   "description_en": "injury occurring during sports",
+   "built_from": [
+    "运动损伤",
+    "sports injury"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "生活方式": {
+   "qid": "Q32090",
+   "label_zh": "生活型態",
+   "label_en": "lifestyle",
+   "aliases_zh": [
+    "生活風格",
+    "生活方式"
+   ],
+   "aliases_en": [
+    "lifestyle (social sciences)"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008019",
+    "MeSH-tree:F01.829.458"
+   ],
+   "description_zh": "",
+   "description_en": "interests, opinions, behaviours, and behavioural orientations of an individual, group, or culture",
+   "built_from": [
+    "生活方式",
+    "lifestyle"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "饮食模式": {
+   "qid": "Q131908101",
+   "label_zh": "饮食模式",
+   "label_en": "dietary style",
+   "aliases_zh": [
+    "饮食模式"
+   ],
+   "aliases_en": [
+    "dietary pattern",
+    "type of diet"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "metaclass for dietary style, pattern, method or approach",
+   "built_from": [
+    "饮食模式",
+    "dietary pattern"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "地中海饮食": {
+   "qid": "Q47564",
+   "label_zh": "地中海飲食",
+   "label_en": "Mediterranean diet",
+   "aliases_zh": [
+    "地中海饮食",
+    "地中海菜",
+    "地中海料理"
+   ],
+   "aliases_en": [
+    "UNESCO intangible cultural heritage status",
+    "diet, Mediterranean"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D038441",
+    "MeSH-tree:E02.642.249.278.250",
+    "MeSH-tree:G07.203.650.240.278.250"
+   ],
+   "description_zh": "饮食模式",
+   "description_en": "diet typical of the Mediterranean region, or cultural heritage. UNESCO intangible cultural heritage status",
+   "built_from": [
+    "地中海饮食",
+    "Mediterranean diet"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "吸烟": {
+   "qid": "Q662860",
+   "label_zh": "吸煙",
+   "label_en": "smoking",
+   "aliases_zh": [
+    "吸烟"
+   ],
+   "aliases_en": [
+    "smoke"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012907",
+    "MeSH-tree:F01.145.805"
+   ],
+   "description_zh": "",
+   "description_en": "breathing in smoke after burning a substance and inhaling, done in order to be tasted and absorbed into the bloodstream",
+   "built_from": [
+    "吸烟",
+    "smoking"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "饮酒": {
+   "qid": "Q2647488",
+   "label_zh": "飲酒",
+   "label_en": "alcohol consumption",
+   "aliases_zh": [
+    "饮酒",
+    "喝酒"
+   ],
+   "aliases_en": [
+    "alcohol drinking",
+    "drinking",
+    "drink",
+    "alcohol use",
+    "drink alcoholic beverage"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000428",
+    "MeSH-tree:F01.145.317.269"
+   ],
+   "description_zh": "饮用酒精类饮品",
+   "description_en": "drinking of drinks that contain ethanol",
+   "built_from": [
+    "饮酒",
+    "alcohol consumption"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "心理压力": {
+   "qid": "Q3500368",
+   "label_zh": "心理壓力",
+   "label_en": "psychological stress",
+   "aliases_zh": [
+    "壓力 (心理學)",
+    "心因型壓力",
+    "情緒負荷",
+    "精神壓力",
+    "心理压力"
+   ],
+   "aliases_en": [
+    "stress",
+    "mental stress",
+    "stress, psychological"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013315",
+    "MeSH-tree:F01.145.126.990",
+    "MeSH-tree:F02.830.900"
+   ],
+   "description_zh": "一种感情",
+   "description_en": "psychological feeling of strain and pressure, that could increase the risk of strokes, heart attacks, ulcers, and mental illnesses such as depression and aggravation of a pre-existing condition",
+   "built_from": [
+    "心理压力",
+    "psychological stress"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "社会孤立": {
+   "qid": "Q1778765",
+   "label_zh": "社會隔離",
+   "label_en": "social isolation",
+   "aliases_zh": [
+    "社会孤立",
+    "社交孤立",
+    "社會孤立",
+    "社会原子化"
+   ],
+   "aliases_en": [
+    "social withdrawal",
+    "social atomization",
+    "social exclusion"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012934",
+    "MeSH-tree:F01.145.813.781",
+    "MeSH-tree:I01.880.853.748"
+   ],
+   "description_zh": "",
+   "description_en": "lack of contact between an individual and society, which is a risk factor for one of any age",
+   "built_from": [
+    "社会孤立",
+    "social isolation"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "昼夜节律": {
+   "qid": "Q208353",
+   "label_zh": "昼夜节律",
+   "label_en": "circadian rhythm",
+   "aliases_zh": [
+    "昼夜节律"
+   ],
+   "aliases_en": [
+    "circadian process",
+    "GO:0007623",
+    "circadian cycle",
+    "circadian rhythms",
+    "circadian regulation"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D002940",
+    "MeSH-tree:G07.180.562.190"
+   ],
+   "description_zh": "",
+   "description_en": "natural internal process that regulates the sleep-wake cycle",
+   "built_from": [
+    "昼夜节律",
+    "circadian rhythm"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "膳食补充剂": {
+   "qid": "Q645858",
+   "label_zh": "膳食补充剂",
+   "label_en": "dietary supplement",
+   "aliases_zh": [
+    "膳食补充剂",
+    "饮食补充剂",
+    "保健食品",
+    "保健品",
+    "營養增補劑",
+    "营养补充品",
+    "营养剂",
+    "营养补充剂",
+    "膳食補充劑",
+    "营养素补充剂"
+   ],
+   "aliases_en": [
+    "dietary supplements",
+    "nutritional supplement",
+    "supplement",
+    "vitamin",
+    "diet supplements"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D019587",
+    "MeSH-tree:G07.203.300.456",
+    "MeSH-tree:J02.500.456"
+   ],
+   "description_zh": "由一种或多种必需微量营养素制造的产品",
+   "description_en": "Product intended to supplement the diet with vitamins, minerals, herbs, amino acids, or enzymes",
+   "built_from": [
+    "膳食补充剂",
+    "dietary supplement"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "生物利用度": {
+   "qid": "Q461809",
+   "label_zh": "生物利用度",
+   "label_en": "bioavailability",
+   "aliases_zh": [
+    "生物利用度",
+    "生体利用率",
+    "生體利用率",
+    "生物利用率"
+   ],
+   "aliases_en": [
+    "biological availability"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001682",
+    "MeSH-tree:G03.787.151",
+    "MeSH-tree:G07.690.725.129"
+   ],
+   "description_zh": "术语",
+   "description_en": "type of absorption",
+   "built_from": [
+    "生物利用度",
+    "bioavailability"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "随机对照试验": {
+   "qid": "Q1436668",
+   "label_zh": "随机对照试验",
+   "label_en": "randomized controlled trial",
+   "aliases_zh": [
+    "随机对照试验",
+    "隨機雙盲臨床試驗"
+   ],
+   "aliases_en": [
+    "RCT",
+    "randomized control trial",
+    "randomized controlled trials",
+    "randomized clinical trial",
+    "randomised controlled trials",
+    "randomized Controlled Trials as Topic"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D016032",
+    "MeSH-tree:E05.318.372.250.250.365.500",
+    "MeSH-tree:N05.715.360.330.250.250.365.500",
+    "MeSH-tree:N06.850.520.450.250.250.365.500"
+   ],
+   "description_zh": "",
+   "description_en": "experimental method designed to reduce bias, typically accomplished by randomly allocating subjects to two or more groups, with one being a control group",
+   "built_from": [
+    "随机对照试验",
+    "randomized controlled trial"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "安慰剂": {
+   "qid": "Q269829",
+   "label_zh": "安慰劑",
+   "label_en": "placebo",
+   "aliases_zh": [
+    "安慰剂"
+   ],
+   "aliases_en": [
+    "placebos"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D010919",
+    "MeSH-tree:D26.660",
+    "MeSH-tree:E02.785"
+   ],
+   "description_zh": "一种无活性或特异生理作用但可能改善症状的物质或治疗",
+   "description_en": "substance or treatment of no therapeutic value",
+   "built_from": [
+    "安慰剂",
+    "placebo"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "不良反应": {
+   "qid": "Q45959",
+   "label_zh": "药物不良反应",
+   "label_en": "adverse drug reaction",
+   "aliases_zh": [
+    "不良反应",
+    "药品不良反应",
+    "不良反應"
+   ],
+   "aliases_en": [
+    "adverse effect",
+    "ADR",
+    "Drug-Related Side Effects and Adverse Reactions",
+    "adverse reaction to drug",
+    "drug adverse reaction",
+    "drug side effect",
+    "side effects of drugs",
+    "adverse reaction to drugs",
+    "drug adverse reactions",
+    "drug side effects",
+    "side effect of drug",
+    "drug side reaction",
+    "drug side reactions",
+    "side reaction to drug",
+    "side reaction to drugs",
+    "side reactions to drug",
+    "side reactions to drugs",
+    "poisoning with drugs",
+    "drug poisoning"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D064420",
+    "MeSH-tree:C25.100"
+   ],
+   "description_zh": "药物导致的非疗效、非预期反应",
+   "description_en": "unintended effect due to administration of one or more drugs",
+   "built_from": [
+    "不良反应",
+    "adverse effect"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "药物相互作用": {
+   "qid": "Q718753",
+   "label_zh": "藥物互相作用",
+   "label_en": "drug interaction",
+   "aliases_zh": [
+    "药物相互作用"
+   ],
+   "aliases_en": [
+    "medication interaction",
+    "drug interactions",
+    "drug–drug interaction",
+    "pharmacological interaction",
+    "drug–drug interactions",
+    "DDI",
+    "DDIs"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D004347",
+    "MeSH-tree:G07.690.773.968"
+   ],
+   "description_zh": "",
+   "description_en": "change in the action or side effects of a drug caused by another drug",
+   "built_from": [
+    "药物相互作用",
+    "drug interaction"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌酸": {
+   "qid": "Q223600",
+   "label_zh": "肌酸",
+   "label_en": "creatine",
+   "aliases_zh": [
+    "肌酸",
+    "肌肉素"
+   ],
+   "aliases_en": [
+    "Kreatin",
+    "(α-methylguanido)acetic acid",
+    "N-(aminoiminomethyl)-N-methylglycine",
+    "Methylglycocyamine",
+    "N-Amidinosarcosine",
+    "N-Carbamimidoyl-N-methylglycine",
+    "(N-methylcarbamimidamido)acetic acid",
+    "alpha-Methylguanidino acetic acid",
+    "((amino(Imino)methyl)(methyl)amino)acetic acid",
+    "Creatin",
+    "N-[(e)-AMINO(imino)methyl]-N-methylglycine",
+    "N-Methyl-N-guanylglycine",
+    "(alpha-Methylguanido)acetic acid",
+    "Creatine",
+    "N-amidinosarcosine",
+    "N-carbamimidoyl-N-methylglycine",
+    "N-methyl-N-guanylglycine"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003401",
+    "MeSH-concept:M0005292",
+    "MeSH-tree:D02.078.370.280",
+    "MeSH-tree:D12.125.373"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound",
+   "built_from": [
+    "肌酸",
+    "creatine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "谷氨酰胺": {
+   "qid": "Q181619",
+   "label_zh": "穀氨醯胺",
+   "label_en": "L-glutamine",
+   "aliases_zh": [
+    "穀氨酰胺",
+    "麩醯胺酸",
+    "榖氨醯胺",
+    "谷氨酰胺"
+   ],
+   "aliases_en": [
+    "Gln",
+    "Q",
+    "L-2-aminoglutaramic acid",
+    "(S)-2,5-diamino-5-oxopentanoic acid",
+    "Glutamic acid 5-amide",
+    "L-(+)-glutamine",
+    "Levoglutamide",
+    "(2S)-2,5-Diamino-5-oxopentanoic acid",
+    "Glutamic acid amide",
+    "(2S)-2-amino-4-carbamoylbutanoic acid",
+    "L-glutamic acid γ-amide",
+    "L-Glutamin",
+    "L-Glutaminsaeure-5-amid",
+    "L-Glutamic acid gamma-amide",
+    "Nutrestore",
+    "L-Glutaminsäure-5-amid",
+    "(2S)-2,5-diamino-5-oxopentanoic acid",
+    "Glutamine",
+    "L-Gln",
+    "glutamine"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D005973",
+    "MeSH-concept:M0009383",
+    "MeSH-tree:D12.125.068.330",
+    "MeSH-tree:D12.125.095.461",
+    "MeSH-tree:D12.125.154.424"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound",
+   "built_from": [
+    "谷氨酰胺",
+    "glutamine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "维生素B12": {
+   "qid": "Q252251",
+   "label_zh": "氰鈷胺",
+   "label_en": "cyanocobalamin",
+   "aliases_zh": [
+    "氰钴胺",
+    "维生素B12"
+   ],
+   "aliases_en": [
+    "vitamin B12",
+    "Cyanocobalamin",
+    "Vitamin B 12",
+    "Rubivite",
+    "Rubramin",
+    "Nascobal",
+    "Calomist",
+    "Ruvite",
+    "Berubigen",
+    "Cobavite",
+    "Rubramin Pc",
+    "Betalin 12",
+    "Vi-Twel",
+    "Vibisone",
+    "Redisol",
+    "Vibalt",
+    "Vitamin B12",
+    "Cyanocob(III)alamin",
+    "Vitamin B12 complex"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D014805",
+    "MeSH-tree:D03.383.129.578.840.437.777",
+    "MeSH-tree:D03.633.400.909.437.777",
+    "MeSH-tree:D04.345.783.437.777"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound",
+   "built_from": [
+    "维生素B12",
+    "vitamin B12"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "叶酸": {
+   "qid": "Q92079055",
+   "label_zh": "维生素B9",
+   "label_en": "vitamin B9",
+   "aliases_zh": [
+    "叶酸",
+    "維生素B9",
+    "維生素M",
+    "維生素Bc",
+    "葉酸"
+   ],
+   "aliases_en": [
+    "vitamin M",
+    "vitamin Be",
+    "folic acid",
+    "folate",
+    "vitamin Bc",
+    "B9 vitamin",
+    "Vitamin B11"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D005492",
+    "MeSH-tree:D03.633.100.733.631.400"
+   ],
+   "description_zh": "营养素，其中一种形式叫叶酸",
+   "description_en": "nutrient essential for DNA synthesis; has many vitamers",
+   "built_from": [
+    "叶酸",
+    "folic acid"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "锌": {
+   "qid": "Q758",
+   "label_zh": "鋅",
+   "label_en": "zinc",
+   "aliases_zh": [
+    "锌",
+    "Zn"
+   ],
+   "aliases_en": [
+    "Zn",
+    "Zn(ii)",
+    "Zn2+",
+    "30Zn",
+    "element 30"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015032",
+    "MeSH-tree:D01.268.556.940",
+    "MeSH-tree:D01.268.956.906",
+    "MeSH-tree:D01.552.544.940"
+   ],
+   "description_zh": "原子序數為30的化學元素",
+   "description_en": "chemical element with symbol Zn and atomic number 30",
+   "built_from": [
+    "锌",
+    "zinc"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "硒": {
+   "qid": "Q876",
+   "label_zh": "硒",
+   "label_en": "selenium",
+   "aliases_zh": [
+    "硒",
+    "Se"
+   ],
+   "aliases_en": [
+    "Se",
+    "element 34",
+    "34Se"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012643",
+    "MeSH-tree:D01.268.185.850",
+    "MeSH-tree:D01.578.700"
+   ],
+   "description_zh": "原子序數為34的化學元素",
+   "description_en": "chemical element with symbol Se and atomic number 34",
+   "built_from": [
+    "硒",
+    "selenium"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "钙": {
+   "qid": "Q706",
+   "label_zh": "鈣",
+   "label_en": "calcium",
+   "aliases_zh": [
+    "钙",
+    "Ca"
+   ],
+   "aliases_en": [
+    "element 20",
+    "Ca",
+    "20Ca"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D002118",
+    "MeSH-tree:D01.268.552.100",
+    "MeSH-tree:D01.552.539.288",
+    "MeSH-tree:D23.119.100"
+   ],
+   "description_zh": "原子序數為20的化學元素",
+   "description_en": "chemical element with symbol Ca and atomic number 20",
+   "built_from": [
+    "钙",
+    "calcium"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "镁": {
+   "qid": "Q660",
+   "label_zh": "鎂",
+   "label_en": "magnesium",
+   "aliases_zh": [
+    "镁"
+   ],
+   "aliases_en": [
+    "element 12",
+    "12Mg"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008274",
+    "MeSH-tree:D01.268.552.437",
+    "MeSH-tree:D01.268.557.500",
+    "MeSH-tree:D01.552.547.500"
+   ],
+   "description_zh": "原子序為12的化學元素",
+   "description_en": "chemical element, symbol Mg and atomic number 12",
+   "built_from": [
+    "镁",
+    "magnesium"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "支链氨基酸": {
+   "qid": "Q420726",
+   "label_zh": "支链氨基酸",
+   "label_en": "branched-chain amino acid",
+   "aliases_zh": [
+    "支链氨基酸"
+   ],
+   "aliases_en": [
+    "BCAA",
+    "branched chain amino acid",
+    "Amino Acids, Branched-Chain",
+    "branched-chain amino acids"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000597",
+    "MeSH-tree:D12.125.070"
+   ],
+   "description_zh": "",
+   "description_en": "amino acid with a branched carbon chain",
+   "built_from": [
+    "支链氨基酸",
+    "branched-chain amino acid"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "多酚": {
+   "qid": "Q290439",
+   "label_zh": "多酚",
+   "label_en": "polyphenol",
+   "aliases_zh": [
+    "多酚",
+    "聚酚"
+   ],
+   "aliases_en": [
+    "polyphenols",
+    "polyhydroxyphenol",
+    "polyphenolic compound"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D059808",
+    "MeSH-tree:D02.455.426.559.389.657.715",
+    "MeSH-tree:D03.633.100.150.266.450.260.777"
+   ],
+   "description_zh": "",
+   "description_en": "class of non-polymeric chemical compounds containing numerous phenol groups",
+   "built_from": [
+    "多酚",
+    "polyphenol"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "花青素": {
+   "qid": "Q262547",
+   "label_zh": "花色素苷",
+   "label_en": "anthocyanins",
+   "aliases_zh": [
+    "花青素"
+   ],
+   "aliases_en": [
+    "anthocyanin"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000872",
+    "MeSH-tree:D03.383.663.283.266.450.087",
+    "MeSH-tree:D03.633.100.150.266.450.087",
+    "MeSH-tree:D09.408.084",
+    "MeSH-tree:D23.767.124"
+   ],
+   "description_zh": "",
+   "description_en": "class of chemical compounds",
+   "built_from": [
+    "花青素",
+    "anthocyanin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "番茄红素": {
+   "qid": "Q208130",
+   "label_zh": "番茄紅素",
+   "label_en": "lycopene",
+   "aliases_zh": [
+    "番茄红素",
+    "茄紅素",
+    "茄红素"
+   ],
+   "aliases_en": [
+    "(6E,8E,10E,12E,14E,16E,18E,20E,22E,24E,26E)-2,6,10,14,19,23,27,31-octamethyldotriaconta-2,6,8,10,12,14,16,18,20,22,24,26,30-tridecaene",
+    "all-trans-lycopene",
+    "Lyco Vit",
+    "(all-E)-2,6,10,14,19,23,27,31-Octamethyl-2,6,8,10,12,14,16,18,20,22,24,26,30-dotriacontatridecaene",
+    "trans-Lycopene",
+    "Lycopene 7",
+    "(6E,8E,10E,12E,14E,16E,18E,20E,22E,24E,26E)-2,6,10,14,19,23,27,31-Octamethyl-2,6,8,10,12,14,16,18,20,22,24,26,30-dotriacontatridecaene"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000077276",
+    "MeSH-tree:D02.455.326.271.665.202.216",
+    "MeSH-tree:D02.455.426.392.368.367.379.249.213",
+    "MeSH-tree:D02.455.849.131.216",
+    "MeSH-tree:D23.767.261.375"
+   ],
+   "description_zh": "化合物",
+   "description_en": "carotenoid pigment responsible of tomatoes red color",
+   "built_from": [
+    "番茄红素",
+    "lycopene"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "虾青素": {
+   "qid": "Q413740",
+   "label_zh": "蝦青素",
+   "label_en": "astaxanthin",
+   "aliases_zh": [
+    "虾青素",
+    "蝦紅素"
+   ],
+   "aliases_en": [
+    "E 161j",
+    "AstaREAL",
+    "trans-Astaxanthin",
+    "(6S)-6-hydroxy-3-[(1E,3E,5E,7E,9E,11E,13E,15E,17E)-18-[(4S)-4-hydroxy-2,6,6-trimethyl-3-oxocyclohex-1-en-1-yl]-3,7,12,16-tetramethyloctadeca-1,3,5,7,9,11,13,15,17-nonaen-1-yl]-2,4,4-trimethylcyclohex-2-en-1-one",
+    "Astaxanthin (6CI)",
+    "BioAstin",
+    "All-trans-Astaxanthin",
+    "Natupink",
+    "All-trans-3,3'-dihydroxy-beta-Carotene-4,4'-dione (8CI)",
+    "(3S,3'S)-all-trans-Astaxanthin",
+    "Carophyll Pink",
+    "Lucantin Pink",
+    "BioAstin oleoresin",
+    "All-trans-3,3'-dihydroxy-b-Carotene-4,4'-dione (8CI)",
+    "Astaxanthin",
+    "astaxanthine"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:C005948"
+   ],
+   "description_zh": "化合物",
+   "description_en": "chemical compound often used to color trout to look like salmon",
+   "built_from": [
+    "虾青素",
+    "astaxanthin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "叶黄素": {
+   "qid": "Q422067",
+   "label_zh": "葉黃素",
+   "label_en": "lutein",
+   "aliases_zh": [
+    "叶黄素"
+   ],
+   "aliases_en": [
+    "SID548587",
+    "xanthophyll",
+    "180580-60-3"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D014975",
+    "MeSH-tree:D02.455.326.271.665.202.868.500",
+    "MeSH-tree:D02.455.426.392.368.367.379.249.887.500",
+    "MeSH-tree:D02.455.849.131.868.500",
+    "MeSH-tree:D23.767.261.887.500"
+   ],
+   "description_zh": "",
+   "description_en": "chemical compound",
+   "built_from": [
+    "叶黄素",
+    "lutein"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "硫辛酸": {
+   "qid": "Q312229",
+   "label_zh": "硫辛酸",
+   "label_en": "(RS)-thioctic acid",
+   "aliases_zh": [
+    "硫辛酸",
+    "Alpha Lipoic Acid",
+    "Lipoic acid"
+   ],
+   "aliases_en": [
+    "1,2-dithiolane-3-pentanoic acid",
+    "1,2-dithiolane-3-valeric acid",
+    "5-(1,2-dithiolan-3-yl)valeric acid",
+    "5-(dithiolan-3-yl)valeric acid",
+    "5-[3-(1,2-dithiolanyl)]pentanoic acid",
+    "6-thioctic acid",
+    "6-thiotic acid",
+    "6,8-thioctic acid",
+    "6,8-thiotic acid",
+    "alpha-Lipoic acid",
+    "liponic acid",
+    "α-lipoic acid",
+    "5-(3-dithiolanyl)pentanoic acid",
+    "5-(dithiolan-3-yl)pentanoic acid",
+    "acetate-replacing factor",
+    "thioctic acid",
+    "lipoic acid"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008063",
+    "MeSH-tree:D02.241.803",
+    "MeSH-tree:D02.886.778.827",
+    "MeSH-tree:D08.211.906",
+    "MeSH-tree:D10.251.941"
+   ],
+   "description_zh": "",
+   "description_en": "pair of enantiomers",
+   "built_from": [
+    "硫辛酸",
+    "lipoic acid"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "PQQ": {
+   "qid": "Q414583",
+   "label_zh": "吡咯并喹啉醌",
+   "label_en": "pyrroloquinolinedione tricarboxylic acid",
+   "aliases_zh": [
+    "吡咯喹啉醌"
+   ],
+   "aliases_en": [
+    "pyrroloquinoline quinone",
+    "PQQ",
+    "coenzyme PQQ",
+    "4,5-dihydro-4,5-dioxo-1H-pyrrolo[2,3-5,6]quinoline-2,7,9-tricarboxylic acid",
+    "2,4,6-tricarboxylic-pyrrolo[2,3-5,6]quinoline 8,9-quinone",
+    "2,7,9-tricarboxy-1H-pyrrolo(2,3-f)quinoline-4,5-dione",
+    "methoxatin",
+    "4,5-Dioxo-4,5-dihydro-1H-pyrrolo[2,3-f]quinoline-2,7,9-tricarboxylate",
+    "Pyrroloquinoline Quinone"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D045542",
+    "MeSH-tree:D03.633.100.810.835.661",
+    "MeSH-tree:D08.211.682"
+   ],
+   "description_zh": "化合物",
+   "description_en": "chemical compound",
+   "built_from": [
+    "PQQ",
+    "pyrroloquinoline quinone"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "AKG": {
+   "qid": "Q27102088",
+   "label_zh": "",
+   "label_en": "2-oxoglutarate(2-)",
+   "aliases_zh": [],
+   "aliases_en": [
+    "AKG",
+    "alpha-ketoglutarate",
+    "2-oxopentanedioic acid, ion(2-)"
+   ],
+   "mesh_ids": [],
+   "description_zh": "化合物",
+   "description_en": "chemical compound",
+   "built_from": [
+    "AKG",
+    "alpha-ketoglutarate"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "牛磺酸": {
+   "qid": "Q207051",
+   "label_zh": "牛磺酸",
+   "label_en": "taurine",
+   "aliases_zh": [
+    "牛磺酸",
+    "牛胆碱",
+    "牛胆素"
+   ],
+   "aliases_en": [
+    "aminoethylsulfonic acid",
+    "2-aminoethane-1-sulfonic acid",
+    "2-aminoethanesulfonic acid",
+    "tauric acid",
+    "C₂H₇NO₃S"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013654",
+    "MeSH-tree:D02.455.326.146.100.850",
+    "MeSH-tree:D02.886.645.600.055.850"
+   ],
+   "description_zh": "化合物",
+   "description_en": "biologically significant aminosulfonic acid",
+   "built_from": [
+    "牛磺酸",
+    "taurine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "麦角硫因": {
+   "qid": "Q614788",
+   "label_zh": "麦角硫因",
+   "label_en": "ergothioneine",
+   "aliases_zh": [
+    "麦角硫因"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D004880",
+    "MeSH-tree:D02.886.489.225",
+    "MeSH-tree:D12.125.072.329.269"
+   ],
+   "description_zh": "化合物",
+   "description_en": "amino acid",
+   "built_from": [
+    "麦角硫因",
+    "ergothioneine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "亚精胺": {
+   "qid": "Q418834",
+   "label_zh": "亞精胺",
+   "label_en": "spermidine",
+   "aliases_zh": [
+    "亚精胺"
+   ],
+   "aliases_en": [
+    "4-azaoctamethylenediamine",
+    "1,5,10-triazadecane",
+    "4-azaoctane-1,8-diamine",
+    "N-(3-aminopropyl)butane-1,4-diamine",
+    "N-(3-Aminopropyl)-1,4-diamino-butane",
+    "SPD",
+    "1,8-Diamino-4-azaoctane",
+    "N-(gamma-Aminopropyl)tetramethylenediamine",
+    "Aminopropylbutandiamine",
+    "N-(3-Aminopropyl)-1,4-diaminobutane",
+    "(4-aminobutyl)(3-aminopropyl)amine",
+    "N-(3-Aminopropyl)-1,4-butanediamine",
+    "N-(4-Aminobutyl)-1,3-diaminopropane",
+    "N-(3-Aminopropyl)-4-aminobutylamine",
+    "4-Azaoctane-1,8-diamine",
+    "N-(3-Aminopropyl)-1,4-butane-diamine",
+    "Spermidine",
+    "Spermidin",
+    "1,5,10-Triazadecane"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013095",
+    "MeSH-tree:D02.092.211.415.701.801",
+    "MeSH-tree:D02.092.782.677"
+   ],
+   "description_zh": "化合物",
+   "description_en": "chemical compound",
+   "built_from": [
+    "亚精胺",
+    "spermidine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "心理健康": {
+   "qid": "Q317309",
+   "label_zh": "精神健康",
+   "label_en": "mental health",
+   "aliases_zh": [
+    "心理健康",
+    "行為健康"
+   ],
+   "aliases_en": [
+    "mental wellbeing",
+    "psychological health",
+    "psychological well-being"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008603",
+    "MeSH-tree:F02.418",
+    "MeSH-tree:N01.400.500"
+   ],
+   "description_zh": "",
+   "description_en": "level of psychological well-being",
+   "built_from": [
+    "心理健康",
+    "mental health"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "焦虑": {
+   "qid": "Q154430",
+   "label_zh": "焦慮",
+   "label_en": "anxiety",
+   "aliases_zh": [
+    "焦虑"
+   ],
+   "aliases_en": [
+    "uneasiness and stomach spinning",
+    "anxiety, uneasiness and worry"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001007",
+    "MeSH-tree:F01.470.132"
+   ],
+   "description_zh": "一种复杂、综合的不愉快情绪体验，常伴有自主神经系统的激活",
+   "description_en": "unpleasant complex combination of emotions that includes fear, apprehension and worry, and is often accompanied by physical sensations such as palpitations, nausea, chest pain and/or shortness of breath",
+   "built_from": [
+    "焦虑",
+    "anxiety"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "幸福感": {
+   "qid": "Q7981051",
+   "label_zh": "健康幸福",
+   "label_en": "well-being",
+   "aliases_zh": [
+    "幸福感",
+    "福祉"
+   ],
+   "aliases_en": [
+    "wellbeing",
+    "human well-being",
+    "human wellbeing"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000092862",
+    "MeSH-tree:F01.145.677.500",
+    "MeSH-tree:I01.800.500",
+    "MeSH-tree:K01.752.400.750.500",
+    "MeSH-tree:N06.850.505.400.425.837.500"
+   ],
+   "description_zh": "",
+   "description_en": "measure of how well life is to someone or a group with factors such as health, happiness and satisfaction",
+   "built_from": [
+    "幸福感",
+    "well-being"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "正念": {
+   "qid": "Q341045",
+   "label_zh": "正念",
+   "label_en": "mindfulness",
+   "aliases_zh": [
+    "正念",
+    "正念冥想",
+    "内观"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D064866",
+    "MeSH-tree:F02.463.551",
+    "MeSH-tree:F04.754.137.350.500"
+   ],
+   "description_zh": "注意當下經驗之冥想練習",
+   "description_en": "attention to experiences occurring in the present moment",
+   "built_from": [
+    "正念",
+    "mindfulness"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "认知训练": {
+   "qid": "Q1498506",
+   "label_zh": "腦力運動",
+   "label_en": "brain training",
+   "aliases_zh": [
+    "认知训练",
+    "大脑健康"
+   ],
+   "aliases_en": [
+    "cognitive training",
+    "mental training"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "program of regular activities purported to maintain or improve one's cognitive abilities",
+   "built_from": [
+    "认知训练",
+    "cognitive training"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "孤独感": {
+   "qid": "Q223270",
+   "label_zh": "孤獨感",
+   "label_en": "loneliness",
+   "aliases_zh": [
+    "孤独感",
+    "孤寂",
+    "寂寞",
+    "孤独感觉"
+   ],
+   "aliases_en": [
+    "lonesomeness"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008132",
+    "MeSH-tree:F01.470.713",
+    "MeSH-tree:I01.880.853.748.435"
+   ],
+   "description_zh": "情绪反应",
+   "description_en": "unpleasant emotional response to isolation",
+   "built_from": [
+    "孤独感",
+    "loneliness"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "生活质量": {
+   "qid": "Q13100823",
+   "label_zh": "生活质量",
+   "label_en": "quality of life",
+   "aliases_zh": [
+    "生活质量",
+    "生活品質"
+   ],
+   "aliases_en": [
+    "life quality",
+    "QOL"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D011788",
+    "MeSH-tree:I01.800",
+    "MeSH-tree:K01.752.400.750",
+    "MeSH-tree:N06.850.505.400.425.837"
+   ],
+   "description_zh": "个体或群体对其生活状况的感受和评价",
+   "description_en": "term for the quality of the various domains in human life and general well-being of individuals and societies",
+   "built_from": [
+    "生活质量",
+    "quality of life"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "依从性": {
+   "qid": "Q67004728",
+   "label_zh": "藥物依從性",
+   "label_en": "adherence",
+   "aliases_zh": [
+    "依从性"
+   ],
+   "aliases_en": [
+    "medication adherence",
+    "adherence in medicine",
+    "medicine adherence",
+    "therapy compliance",
+    "medicine compliance",
+    "therapy adherence",
+    "adherence (medicine)",
+    "patient compliance",
+    "treatment compliance"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000074822",
+    "MeSH-tree:F01.100.150.750",
+    "MeSH-tree:F01.145.488.887",
+    "MeSH-tree:N05.300.150.800"
+   ],
+   "description_zh": "",
+   "description_en": "extent to which the patient follows prescribed treatment responsibly, in the broader sense including both medication and appointments",
+   "built_from": [
+    "依从性",
+    "medication adherence"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "健康素养": {
+   "qid": "Q3097973",
+   "label_zh": "健康素養",
+   "label_en": "health literacy",
+   "aliases_zh": [
+    "健康素养"
+   ],
+   "aliases_en": [
+    "health competence"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D057220",
+    "MeSH-tree:I02.233.332.186.500",
+    "MeSH-tree:L01.143.450.500",
+    "MeSH-tree:N02.421.726.407.229.500"
+   ],
+   "description_zh": "",
+   "description_en": "degree to which individuals have the capacity to obtain, process, and understand basic health information and services needed to make appropriate health decisions",
+   "built_from": [
+    "健康素养",
+    "health literacy"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "行为改变": {
+   "qid": "Q2883473",
+   "label_zh": "行为矫正",
+   "label_en": "behavior modification",
+   "aliases_zh": [
+    "行為修正",
+    "行為改正",
+    "行為修改",
+    "行為調整",
+    "行为改变",
+    "行為改變術",
+    "行為改變技術",
+    "行为矫正",
+    "行為改变",
+    "行為矫正"
+   ],
+   "aliases_en": [
+    "behavior change"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "treatment approach using behavioral conditioning",
+   "built_from": [
+    "行为改变",
+    "behavior change"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "生物标志物": {
+   "qid": "Q864574",
+   "label_zh": "生物标记",
+   "label_en": "biomarker",
+   "aliases_zh": [
+    "生物標記",
+    "生化指標",
+    "生物标志化合物",
+    "生物标志物"
+   ],
+   "aliases_en": [
+    "marker",
+    "biological marker",
+    "biomarkers"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015415",
+    "MeSH-tree:D23.101"
+   ],
+   "description_zh": "可以标记系统、器官、组织、细胞及亚细胞结构或功能改变或可能发生改变的生化指标",
+   "description_en": "indicator of a biological state or condition",
+   "built_from": [
+    "生物标志物",
+    "biomarker"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "衰老时钟": {
+   "qid": "Q16154683",
+   "label_zh": "生物钟",
+   "label_en": "epigenetic clock",
+   "aliases_zh": [
+    "衰老时钟"
+   ],
+   "aliases_en": [
+    "biological clock"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "biochemical test",
+   "built_from": [
+    "衰老时钟",
+    "epigenetic clock"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "炎症因子": {
+   "qid": "Q3491837",
+   "label_zh": "促炎性细胞因子",
+   "label_en": "proinflammatory cytokine",
+   "aliases_zh": [
+    "炎症因子",
+    "促炎细胞因子"
+   ],
+   "aliases_en": [
+    "pro-inflammatory cytokine",
+    "inflammatory cytokine",
+    "inflammatory cytokines",
+    "proinflammatory cytokines",
+    "pro-inflammatory cytokines"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "type of signaling molecule",
+   "built_from": [
+    "炎症因子",
+    "inflammatory cytokine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "C反应蛋白": {
+   "qid": "Q422766",
+   "label_zh": "C反應蛋白",
+   "label_en": "C-reactive protein",
+   "aliases_zh": [
+    "C反应蛋白",
+    "C-反應蛋白"
+   ],
+   "aliases_en": [
+    "C-reactive protein, pentraxin-related",
+    "uniprot:P02741",
+    "CRP",
+    "pentraxin 1"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D002097",
+    "MeSH-tree:D12.776.034.145",
+    "MeSH-tree:D12.776.124.050.120",
+    "MeSH-tree:D12.776.124.486.157"
+   ],
+   "description_zh": "",
+   "description_en": "annular pentameric protein found in blood plasma whose circulating concentrations rise in response to inflammation",
+   "built_from": [
+    "C反应蛋白",
+    "C-reactive protein"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "白细胞介素6": {
+   "qid": "Q14865236",
+   "label_zh": "白細胞介素6",
+   "label_en": "IL6",
+   "aliases_zh": [
+    "白血球介素6",
+    "介白素-6",
+    "白介素-6",
+    "白细胞介素6",
+    "白细胞介素6族",
+    "白細胞介素6族"
+   ],
+   "aliases_en": [
+    "interleukin-6",
+    "BSF2",
+    "HGF",
+    "HSF",
+    "IFNB2",
+    "IL-6",
+    "BSF-2",
+    "CDF",
+    "IFN-beta-2",
+    "interleukin 6"
+   ],
+   "mesh_ids": [],
+   "description_zh": "位於7號人類染色體的基因",
+   "description_en": "protein-coding gene in the species Homo sapiens",
+   "built_from": [
+    "白细胞介素6",
+    "interleukin-6"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "糖化血红蛋白": {
+   "qid": "Q311213",
+   "label_zh": "糖化血红蛋白",
+   "label_en": "glycated haemoglobin",
+   "aliases_zh": [
+    "糖化血红蛋白",
+    "糖化血色素"
+   ],
+   "aliases_en": [
+    "glycated hemoglobin",
+    "HGBA1C",
+    "HbA1c",
+    "A1C",
+    "Hb1c",
+    "A1c",
+    "haemoglobin A1c"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006442",
+    "MeSH-tree:D09.400.205.625.500.250",
+    "MeSH-tree:D09.400.430.825.500.250",
+    "MeSH-tree:D12.776.124.400.354",
+    "MeSH-tree:D12.776.395.351.500.250",
+    "MeSH-tree:D12.776.422.316.762.350",
+    "MeSH-tree:D23.946.381.625.500.250"
+   ],
+   "description_zh": "化合物",
+   "description_en": "form of haemoglobin chemically linked to a sugar",
+   "built_from": [
+    "糖化血红蛋白",
+    "glycated hemoglobin"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "血脂": {
+   "qid": "Q4927820",
+   "label_zh": "血脂",
+   "label_en": "Blood lipid",
+   "aliases_zh": [
+    "血脂"
+   ],
+   "aliases_en": [
+    "blood lipid",
+    "blood lipids"
+   ],
+   "mesh_ids": [],
+   "description_zh": "糖化血色素",
+   "description_en": "lipids in the blood, either free or bound to other molecules",
+   "built_from": [
+    "血脂",
+    "blood lipid"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "体质指数": {
+   "qid": "Q131191",
+   "label_zh": "身高體重指數",
+   "label_en": "body mass index",
+   "aliases_zh": [
+    "身高體重比",
+    "身體質量數",
+    "体重指数",
+    "身高体重比",
+    "身體質量指數",
+    "体质指数"
+   ],
+   "aliases_en": [
+    "BMI"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015992",
+    "MeSH-tree:E01.370.600.115.100.125",
+    "MeSH-tree:E05.041.124.125",
+    "MeSH-tree:G07.100.100.125",
+    "MeSH-tree:N06.850.505.200.100.175"
+   ],
+   "description_zh": "用体重公斤数除以身高米数的平方得出的数字",
+   "description_en": "measure of relative weight based on an individual's mass and height",
+   "built_from": [
+    "体质指数",
+    "body mass index"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "骨密度": {
+   "qid": "Q2304401",
+   "label_zh": "骨質密度",
+   "label_en": "bone density",
+   "aliases_zh": [
+    "骨密度",
+    "骨骼密度",
+    "骨质密度",
+    "骨矿物质密度"
+   ],
+   "aliases_en": [
+    "bone mineral density"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015519",
+    "MeSH-tree:G11.427.100"
+   ],
+   "description_zh": "骨骼疏密的程度，骨骼强度的重要指标",
+   "description_en": "amount of bone mineral in bone tissue",
+   "built_from": [
+    "骨密度",
+    "bone mineral density"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "日常生活能力": {
+   "qid": "Q423243",
+   "label_zh": "日常生活活動",
+   "label_en": "activities of daily living",
+   "aliases_zh": [
+    "日常生活能力"
+   ],
+   "aliases_en": [
+    "activity of daily life",
+    "ADL",
+    "daily living skills"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000203",
+    "MeSH-tree:E02.760.169.063.500.067",
+    "MeSH-tree:E02.831.067",
+    "MeSH-tree:I03.050",
+    "MeSH-tree:N02.421.784.110"
+   ],
+   "description_zh": "日常生活普遍會進行的活動",
+   "description_en": "term used in healthcare to refer to people's daily self care activities",
+   "built_from": [
+    "日常生活能力",
+    "activities of daily living"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "简易精神状态检查": {
+   "qid": "Q913257",
+   "label_zh": "簡短智能測驗",
+   "label_en": "mini–mental state examination",
+   "aliases_zh": [
+    "简易精神状态检查"
+   ],
+   "aliases_en": [
+    "MMSE",
+    "mini-mental state examination",
+    "mini mental state examination"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "Test to measure cognitive impairment",
+   "built_from": [
+    "简易精神状态检查",
+    "mini-mental state examination"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "多病共存": {
+   "qid": "Q1952420",
+   "label_zh": "多重慢性疾病",
+   "label_en": "multimorbidity",
+   "aliases_zh": [
+    "多病共存"
+   ],
+   "aliases_en": [
+    "multiple long-term conditions",
+    "multiple morbidities",
+    "MLTC",
+    "multiple chronic conditions",
+    "multimorbidita"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000076322",
+    "MeSH-desc:D000071069",
+    "MeSH-tree:N05.715.350.225.500",
+    "MeSH-tree:N06.850.490.687.500",
+    "MeSH-tree:C23.550.291.500.500"
+   ],
+   "description_zh": "",
+   "description_en": "two or more concurrent chronic physical, mental, or behavioral health problems in an individual",
+   "built_from": [
+    "多病共存",
+    "multimorbidity"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "多重用药": {
+   "qid": "Q1895998",
+   "label_zh": "多重給藥",
+   "label_en": "polypharmacy",
+   "aliases_zh": [
+    "多重用藥",
+    "多重用药"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D019338",
+    "MeSH-tree:E02.319.698",
+    "MeSH-tree:N02.421.380.450.188.500",
+    "MeSH-tree:N05.300.150.395.450.188.500"
+   ],
+   "description_zh": "",
+   "description_en": "concurrent use of multiple medications",
+   "built_from": [
+    "多重用药",
+    "polypharmacy"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "跌倒": {
+   "qid": "Q333495",
+   "label_zh": "跌倒",
+   "label_en": "falling",
+   "aliases_zh": [
+    "跌倒",
+    "墜落",
+    "意外跌倒",
+    "墜下"
+   ],
+   "aliases_en": [
+    "fall",
+    "accidental falling",
+    "accidental fall",
+    "accidental falls",
+    "falling accident",
+    "fall accident"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000058",
+    "MeSH-tree:N06.850.135.122"
+   ],
+   "description_zh": "",
+   "description_en": "accident",
+   "built_from": [
+    "跌倒",
+    "fall"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "住院": {
+   "qid": "Q1431847",
+   "label_zh": "住院治療",
+   "label_en": "inpatient care",
+   "aliases_zh": [
+    "住院治疗",
+    "住院護理",
+    "住院病患",
+    "住院",
+    "入院"
+   ],
+   "aliases_en": [
+    "hospital care",
+    "hospitalization",
+    "hospital admission"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006760",
+    "MeSH-tree:E02.760.400",
+    "MeSH-tree:N02.421.585.400"
+   ],
+   "description_zh": "住在医院接受治疗",
+   "description_en": "care of patients whose condition requires admission to a hospital",
+   "built_from": [
+    "住院",
+    "hospitalization"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "死亡率": {
+   "qid": "Q58702",
+   "label_zh": "死亡率",
+   "label_en": "mortality rate",
+   "aliases_zh": [
+    "死亡率",
+    "人口死亡率"
+   ],
+   "aliases_en": [
+    "death rate",
+    "mortality"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D009026",
+    "MeSH-tree:E05.318.308.985.550",
+    "MeSH-tree:N01.224.935.698",
+    "MeSH-tree:N06.850.505.400.975.550",
+    "MeSH-tree:N06.850.520.308.985.550"
+   ],
+   "description_zh": "人口指标",
+   "description_en": "measure of the number of deaths in a population from a given cause, scaled by population, in a set period of time",
+   "built_from": [
+    "死亡率",
+    "mortality"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "生活质量调整寿命年": {
+   "qid": "Q614165",
+   "label_zh": "质量调整寿命年",
+   "label_en": "quality-adjusted life year",
+   "aliases_zh": [
+    "生活质量调整寿命年",
+    "質量調整壽命年"
+   ],
+   "aliases_en": [
+    "QALY",
+    "QALYs",
+    "Quality-adjusted life years, QALYs",
+    "quality-adjusted life years"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D019057",
+    "MeSH-tree:E05.318.740.100.750",
+    "MeSH-tree:E05.318.308.985.450.875",
+    "MeSH-tree:N01.224.935.464.750",
+    "MeSH-tree:N06.850.505.400.975.450.750",
+    "MeSH-tree:N06.850.520.308.985.450.875"
+   ],
+   "description_zh": "",
+   "description_en": "health indicator combining quality and duration of life into a cumulative metric",
+   "built_from": [
+    "生活质量调整寿命年",
+    "quality-adjusted life year"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "慢性低度炎症": {
+   "qid": "Q1238867",
+   "label_zh": "炎性衰老",
+   "label_en": "inflammaging",
+   "aliases_zh": [
+    "慢性低度炎症"
+   ],
+   "aliases_en": [
+    "inflamm-aging",
+    "inflamm-ageing"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "chronic low grade inflammation develops advanced aging",
+   "built_from": [
+    "慢性低度炎症",
+    "inflammaging"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "细胞外基质": {
+   "qid": "Q193825",
+   "label_zh": "细胞外间质",
+   "label_en": "extracellular matrix",
+   "aliases_zh": [
+    "细胞外基质",
+    "胞外基质"
+   ],
+   "aliases_en": [
+    "GO:0031012",
+    "ECM",
+    "proteinaceous extracellular matrix",
+    "tissue matrix"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D005109",
+    "MeSH-tree:A11.284.295.310"
+   ],
+   "description_zh": "由细胞分泌的一系列位于细胞间隙的蛋白质、多糖等分子构成的三维网状结构",
+   "description_en": "structure external to cells, which provides structural support for cells or tissues",
+   "built_from": [
+    "细胞外基质",
+    "extracellular matrix"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肠道通透性": {
+   "qid": "Q17141320",
+   "label_zh": "腸通透性",
+   "label_en": "intestinal permeability",
+   "aliases_zh": [
+    "肠道通透性",
+    "肠道渗透性"
+   ],
+   "aliases_en": [
+    "Intestinal Barrier Function"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000095644",
+    "MeSH-tree:G03.143.464",
+    "MeSH-tree:G10.261.454"
+   ],
+   "description_zh": "",
+   "description_en": "medical term",
+   "built_from": [
+    "肠道通透性",
+    "intestinal permeability"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "脂肪组织": {
+   "qid": "Q193583",
+   "label_zh": "脂肪組織",
+   "label_en": "adipose tissue",
+   "aliases_zh": [
+    "脂肪组织"
+   ],
+   "aliases_en": [
+    "body fat",
+    "fat",
+    "adiposity"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000273",
+    "MeSH-tree:A10.165.114"
+   ],
+   "description_zh": "",
+   "description_en": "loose connective tissue composed mostly of adipocytes",
+   "built_from": [
+    "脂肪组织",
+    "adipose tissue"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肝脏脂肪变性": {
+   "qid": "Q6058862",
+   "label_zh": "脂肪肝",
+   "label_en": "fatty liver disease",
+   "aliases_zh": [
+    "肝脏脂肪变性"
+   ],
+   "aliases_en": [
+    "hepatic lipidosis",
+    "fatty degeneration of the liver",
+    "steatosis of the liver",
+    "Fatty liver disease",
+    "fatty change of liver",
+    "steatosis of liver (disorder)",
+    "steatosis of liver",
+    "liver steatosis",
+    "hepatic steatosis",
+    "fatty liver",
+    "FLD",
+    "SLD"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D005234",
+    "MeSH-concept:M0008275",
+    "MeSH-tree:C06.552.241"
+   ],
+   "description_zh": "",
+   "description_en": "lipid storage disease characterized by the accumulation of large vacuoles of triglyceride fat in liver cells via the process of steatosis",
+   "built_from": [
+    "肝脏脂肪变性",
+    "hepatic steatosis"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌肉减少性肥胖": {
+   "qid": "Q7423605",
+   "label_zh": "肌少症性肥胖",
+   "label_en": "sarcopenic obesity",
+   "aliases_zh": [
+    "肌肉减少性肥胖"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "medical condition which is defined as the presence of both sarcopenia and obesity",
+   "built_from": [
+    "肌肉减少性肥胖",
+    "sarcopenic obesity"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "蓝区": {
+   "qid": "Q3299670",
+   "label_zh": "蓝区",
+   "label_en": "Blue Zone",
+   "aliases_zh": [
+    "蓝区"
+   ],
+   "aliases_en": [
+    "blue zone",
+    "Blue Zones"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "Disputed scientific concept of regions of the world where people are claimed to live longer than average",
+   "built_from": [
+    "蓝区",
+    "blue zone"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "健康预期寿命": {
+   "qid": "Q112040061",
+   "label_zh": "健康预期寿命",
+   "label_en": "healthy life expectancy",
+   "aliases_zh": [
+    "健康预期寿命"
+   ],
+   "aliases_en": [
+    "HALE"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000087508",
+    "MeSH-tree:E05.318.308.985.450.500",
+    "MeSH-tree:N01.224.935.464.500",
+    "MeSH-tree:N06.850.505.400.975.450.500",
+    "MeSH-tree:N06.850.520.308.985.450.500"
+   ],
+   "description_zh": "",
+   "description_en": "expected number of remaining years of life spent in good health from a particular age, assuming current rates of mortality and morbidity",
+   "built_from": [
+    "健康预期寿命",
+    "healthy life expectancy"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "预防医学": {
+   "qid": "Q1773974",
+   "label_zh": "預防醫學",
+   "label_en": "preventive medicine",
+   "aliases_zh": [
+    "初級預防",
+    "疾病預防",
+    "预防医学"
+   ],
+   "aliases_en": [
+    "preventative healthcare",
+    "preventative medicine",
+    "health prevention",
+    "health care",
+    "clinical preventive medicine",
+    "preventive healthcare",
+    "preventative health care"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D011315",
+    "MeSH-tree:H02.403.720.750"
+   ],
+   "description_zh": "为防止疾病而采取的措施，可分为初级、一级、二级、三级和四级预防行动",
+   "description_en": "measures taken for disease prevention, with anticipatory actions that can be categorized as primal, primary, secondary, tertiary, and quaternary prevention",
+   "built_from": [
+    "预防医学",
+    "preventive medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "功能医学": {
+   "qid": "Q4357900",
+   "label_zh": "功能醫學",
+   "label_en": "functional medicine",
+   "aliases_zh": [
+    "功能医学"
+   ],
+   "aliases_en": [
+    "FM"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000099079",
+    "MeSH-tree:H02.403.335"
+   ],
+   "description_zh": "另類醫學的一種型式，是一種偽科學",
+   "description_en": "form of alternative medicine",
+   "built_from": [
+    "功能医学",
+    "functional medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "精准医学": {
+   "qid": "Q17075943",
+   "label_zh": "精準醫學",
+   "label_en": "precision medicine",
+   "aliases_zh": [
+    "精准医学"
+   ],
+   "aliases_en": [
+    "प्रेसिजन मेडिसिन"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D057285",
+    "MeSH-tree:E02.782",
+    "MeSH-tree:H02.403.200.700"
+   ],
+   "description_zh": "",
+   "description_en": "testing genomic, epigenetic and molecular biomarkers for efficacy in individualized treatment",
+   "built_from": [
+    "精准医学",
+    "precision medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "个体化治疗": {
+   "qid": "Q2072214",
+   "label_zh": "個體化醫學",
+   "label_en": "personalized medicine",
+   "aliases_zh": [
+    "個人化醫療",
+    "個人化醫學",
+    "个体化治疗",
+    "個人化藥物",
+    "个性化医学",
+    "个性化治疗",
+    "個性化醫學"
+   ],
+   "aliases_en": [
+    "precision medicine",
+    "precision health",
+    "precision treatment",
+    "specific health",
+    "specific treatment",
+    "specific medicine"
+   ],
+   "mesh_ids": [],
+   "description_zh": "",
+   "description_en": "medical procedure that separates patients into different groups",
+   "built_from": [
+    "个体化治疗",
+    "personalized medicine"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "健康管理": {
+   "qid": "Q5691117",
+   "label_zh": "健康管理系統",
+   "label_en": "health management system",
+   "aliases_zh": [
+    "健康管理",
+    "醫務管理",
+    "醫療管理"
+   ],
+   "aliases_en": [
+    "health management"
+   ],
+   "mesh_ids": [],
+   "description_zh": "系统",
+   "description_en": "evolutionary medicine regulative process",
+   "built_from": [
+    "健康管理",
+    "health management"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "康复": {
+   "qid": "Q2795791",
+   "label_zh": "康复",
+   "label_en": "rehabilitation",
+   "aliases_zh": [
+    "康复"
+   ],
+   "aliases_en": [
+    "rehab"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012046",
+    "MeSH-tree:E02.760.169.063.500",
+    "MeSH-tree:E02.831",
+    "MeSH-tree:H02.403.680.600",
+    "MeSH-tree:N02.421.784"
+   ],
+   "description_zh": "试图让一个人恢复到以前精神与健康状况的过程",
+   "description_en": "process to return a person to their formerly existing mental and health condition",
+   "built_from": [
+    "康复",
+    "rehabilitation"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "健康教育": {
+   "qid": "Q60894",
+   "label_zh": "健康教育",
+   "label_en": "health education",
+   "aliases_zh": [
+    "健康教育"
+   ],
+   "aliases_en": [
+    "culture of health"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006266",
+    "MeSH-tree:I02.233.332",
+    "MeSH-tree:N02.421.726.407",
+    "MeSH-tree:F01.100.150.750.500.600.500.001.001",
+    "MeSH-tree:F01.145.488.887.500.600.500.001.001",
+    "MeSH-tree:N05.300.150.800.500.600.500.001.001"
+   ],
+   "description_zh": "",
+   "description_en": "education for awareness of and influence on the attitude of health",
+   "built_from": [
+    "健康教育",
+    "health education"
+   ],
+   "hit_type": "search",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "幽门螺杆菌": {
+   "qid": "",
+   "label_zh": "幽门螺杆菌",
+   "label_en": "Helicobacter pylori",
+   "aliases_zh": [
+    "幽门螺旋菌",
+    "Hp感染",
+    "幽门螺杆菌感染"
+   ],
+   "aliases_en": [
+    "Campylobacter pyloridis",
+    "Campylobacter pylori",
+    "Helicobacter nemestrinae"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D016480"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "幽门螺杆菌",
+    "Helicobacter pylori"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肠道屏障": {
+   "qid": "",
+   "label_zh": "肠道屏障",
+   "label_en": "Intestinal Mucosa",
+   "aliases_zh": [
+    "肠黏膜屏障",
+    "肠屏障",
+    "黏膜屏障",
+    "肠道通透性"
+   ],
+   "aliases_en": [
+    "Intestinal Epithelium",
+    "Intestinal Glands",
+    "Intestinal Gland"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D007413"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "肠道屏障",
+    "Intestinal Mucosa"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "蛋白质摄入": {
+   "qid": "",
+   "label_zh": "蛋白质摄入",
+   "label_en": "Dietary Proteins",
+   "aliases_zh": [
+    "蛋白质供给",
+    "蛋白摄入量",
+    "蛋白质需要量"
+   ],
+   "aliases_en": [
+    "Dietary Protein"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D004044"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "蛋白质摄入",
+    "Dietary Proteins"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "甲基化": {
+   "qid": "",
+   "label_zh": "甲基化",
+   "label_en": "DNA Methylation",
+   "aliases_zh": [
+    "DNA甲基化",
+    "甲基化修饰"
+   ],
+   "aliases_en": [
+    "DNA Methylations"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D019175"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "甲基化",
+    "DNA Methylation"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "同型半胱氨酸": {
+   "qid": "",
+   "label_zh": "同型半胱氨酸",
+   "label_en": "Homocysteine",
+   "aliases_zh": [
+    "高同型半胱氨酸",
+    "血同型半胱氨酸"
+   ],
+   "aliases_en": [
+    "2-amino-4-mercaptobutyric acid",
+    "2 amino 4 mercaptobutyric acid",
+    "L-Isomer Homocysteine"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006710"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "同型半胱氨酸",
+    "Homocysteine"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "甲状腺": {
+   "qid": "",
+   "label_zh": "甲状腺",
+   "label_en": "Thyroid Gland",
+   "aliases_zh": [
+    "甲状腺功能",
+    "甲状腺疾病"
+   ],
+   "aliases_en": [
+    "Thyroid Glands",
+    "Thyroid",
+    "Thyroids"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013961"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "甲状腺",
+    "Thyroid Gland"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "亚临床甲减": {
+   "qid": "",
+   "label_zh": "亚临床甲减",
+   "label_en": "Asymptomatic Diseases",
+   "aliases_zh": [
+    "亚临床甲状腺功能减退",
+    "亚临床甲状腺减退"
+   ],
+   "aliases_en": [
+    "Asymptomatic Disease",
+    "Asymptomatic Conditions",
+    "Asymptomatic Condition",
+    "Asymptomatic States",
+    "Asymptomatic State",
+    "Pre-Symptomatic Diseases",
+    "Pre-Symptomatic Disease",
+    "Presymptomatic Diseases",
+    "Presymptomatic Disease"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D058070"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "亚临床甲减",
+    "Asymptomatic Diseases"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "免疫衰老": {
+   "qid": "",
+   "label_zh": "免疫衰老",
+   "label_en": "Immunosenescence",
+   "aliases_zh": [
+    "免疫老化",
+    "免疫衰老"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D000068884"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "免疫衰老",
+    "Immunosenescence"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "雌激素": {
+   "qid": "",
+   "label_zh": "雌激素",
+   "label_en": "Estrogens",
+   "aliases_zh": [
+    "雌激素水平",
+    "雌二醇"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D004967"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "雌激素",
+    "Estrogens"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "铁": {
+   "qid": "",
+   "label_zh": "铁",
+   "label_en": "Iron",
+   "aliases_zh": [
+    "铁元素",
+    "血清铁",
+    "铁蛋白"
+   ],
+   "aliases_en": [
+    "Iron-56",
+    "Iron 56"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D007501"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "铁",
+    "Iron"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "膳食纤维": {
+   "qid": "",
+   "label_zh": "膳食纤维",
+   "label_en": "Dietary Fiber",
+   "aliases_zh": [
+    "食物纤维",
+    "纤维摄入"
+   ],
+   "aliases_en": [
+    "Dietary Fibers",
+    "Wheat Bran",
+    "Wheat Brans",
+    "Roughage",
+    "Roughages"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D004043"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "膳食纤维",
+    "Dietary Fiber"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "益生元": {
+   "qid": "",
+   "label_zh": "益生元",
+   "label_en": "Prebiotics",
+   "aliases_zh": [
+    "益生元补充"
+   ],
+   "aliases_en": [
+    "Prebiotic"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D056692"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "益生元",
+    "Prebiotics"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌肉量": {
+   "qid": "",
+   "label_zh": "肌肉量",
+   "label_en": "Body Composition",
+   "aliases_zh": [
+    "骨骼肌量",
+    "体成分",
+    "肌肉质量"
+   ],
+   "aliases_en": [
+    "Body Compositions"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001823"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "肌肉量",
+    "Body Composition"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌力": {
+   "qid": "",
+   "label_zh": "肌力",
+   "label_en": "Muscle Strength",
+   "aliases_zh": [
+    "握力",
+    "肌力下降"
+   ],
+   "aliases_en": [
+    "Arthrogenic Muscle Inhibition",
+    "Arthrogenic Muscle Inhibitions"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D053580"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "肌力",
+    "Muscle Strength"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "甜菜碱": {
+   "qid": "",
+   "label_zh": "甜菜碱",
+   "label_en": "Betaine",
+   "aliases_zh": [
+    "三甲基甘氨酸"
+   ],
+   "aliases_en": [
+    "Glycine Betaine",
+    "Lycine",
+    "Oxyneurine",
+    "Betaine Hydrochloride",
+    "Cystadane",
+    "Scorbo-bétaïne",
+    "Scorbobétaïne",
+    "Scorbo bétaïne",
+    "Hepastyl",
+    "C.B.B.",
+    "Citrate de Bétaïne Beaufour",
+    "Citrate de Bétaïne UPSA",
+    "Stea-16",
+    "Stea16",
+    "Stea 16",
+    "Acidin-Pepsin",
+    "AcidinPepsin",
+    "Acidin Pepsin",
+    "Novobetaine"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001622"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "甜菜碱",
+    "Betaine"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "谷胱甘肽": {
+   "qid": "",
+   "label_zh": "谷胱甘肽",
+   "label_en": "Glutathione",
+   "aliases_zh": [
+    "还原型谷胱甘肽"
+   ],
+   "aliases_en": [
+    "gamma-L-Glu-L-Cys-Gly",
+    "gamma L Glu L Cys Gly",
+    "Reduced Glutathione"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D005978"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "谷胱甘肽",
+    "Glutathione"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "多不饱和脂肪酸": {
+   "qid": "",
+   "label_zh": "多不饱和脂肪酸",
+   "label_en": "Fatty Acids, Omega-3",
+   "aliases_zh": [
+    "PUFA",
+    "n-3脂肪酸"
+   ],
+   "aliases_en": [
+    "N-3 Fatty Acid",
+    "N 3 Fatty Acid",
+    "Omega-3 Fatty Acid",
+    "Omega 3 Fatty Acid",
+    "Omega-3 Fatty Acids",
+    "n-3 Oil",
+    "n 3 Oil",
+    "n3 Oil",
+    "n-3 Fatty Acids",
+    "n 3 Fatty Acids",
+    "n-3 Polyunsaturated Fatty Acid",
+    "n 3 Polyunsaturated Fatty Acid",
+    "n-3 PUFA",
+    "n 3 PUFA",
+    "n3 Fatty Acid",
+    "n3 PUFA",
+    "n3 Polyunsaturated Fatty Acid",
+    "n3 Oils",
+    "Omega 3 Fatty Acids",
+    "n-3 Oils",
+    "n 3 Oils"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D015525"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "多不饱和脂肪酸",
+    "Fatty Acids, Omega-3"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "饱和脂肪": {
+   "qid": "",
+   "label_zh": "饱和脂肪",
+   "label_en": "Dietary Fats",
+   "aliases_zh": [
+    "膳食脂肪",
+    "脂肪摄入"
+   ],
+   "aliases_en": [
+    "Dietary Fat"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D004041"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "饱和脂肪",
+    "Dietary Fats"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "睡眠质量": {
+   "qid": "",
+   "label_zh": "睡眠质量",
+   "label_en": "Sleep Quality",
+   "aliases_zh": [
+    "睡眠"
+   ],
+   "aliases_en": [
+    "Sleep Qualities"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000089943"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "睡眠质量",
+    "Sleep Quality"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "慢性压力": {
+   "qid": "",
+   "label_zh": "慢性压力",
+   "label_en": "Stress, Psychological",
+   "aliases_zh": [
+    "心理压力",
+    "精神压力"
+   ],
+   "aliases_en": [
+    "Psychological Stresses",
+    "Psychological Stressor",
+    "Psychological Stressors",
+    "Psychological Stress",
+    "Psychologic Stress",
+    "Life Stress",
+    "Life Stresses",
+    "Emotional Stress",
+    "Individual Stressors",
+    "Individual Stressor",
+    "Psychological Stress Overload",
+    "Psychological Stress Overloads",
+    "Psychological Stress Processe",
+    "Psychological Stress Processes"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D013315"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "慢性压力",
+    "Stress, Psychological"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "环境毒素": {
+   "qid": "",
+   "label_zh": "环境毒素",
+   "label_en": "Environmental Pollutants",
+   "aliases_zh": [
+    "环境污染物",
+    "环境荷尔蒙"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D004785"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "环境毒素",
+    "Environmental Pollutants"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "胰岛素": {
+   "qid": "",
+   "label_zh": "胰岛素",
+   "label_en": "Insulin",
+   "aliases_zh": [
+    "胰岛素水平",
+    "空腹胰岛素"
+   ],
+   "aliases_en": [
+    "Regular Insulin",
+    "Soluble Insulin",
+    "Iletin",
+    "Insulin A Chain",
+    "Novolin",
+    "Sodium Insulin",
+    "Insulin B Chain"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D007328"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "胰岛素",
+    "Insulin"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "血糖": {
+   "qid": "",
+   "label_zh": "血糖",
+   "label_en": "Blood Glucose",
+   "aliases_zh": [
+    "血糖水平",
+    "空腹血糖"
+   ],
+   "aliases_en": [
+    "Blood Sugar"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D001786"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "血糖",
+    "Blood Glucose"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "低密度脂蛋白": {
+   "qid": "",
+   "label_zh": "低密度脂蛋白",
+   "label_en": "Lipoproteins, LDL",
+   "aliases_zh": [
+    "LDL",
+    "LDL-C",
+    "低密度脂蛋白胆固醇"
+   ],
+   "aliases_en": [
+    "LDL Lipoproteins",
+    "beta-Lipoprotein",
+    "beta Lipoprotein",
+    "Low-Density Lipoprotein",
+    "Low Density Lipoprotein",
+    "beta-Lipoproteins",
+    "beta Lipoproteins",
+    "Low-Density Lipoproteins",
+    "Low Density Lipoproteins",
+    "LDL-1",
+    "LDL(1)",
+    "LDL1",
+    "Low-Density Lipoprotein 1",
+    "Low Density Lipoprotein 1",
+    "LDL-2",
+    "LDL(2)",
+    "LDL2",
+    "Low-Density Lipoprotein 2",
+    "Low Density Lipoprotein 2"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008077"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "低密度脂蛋白",
+    "Lipoproteins, LDL"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "颈动脉斑块": {
+   "qid": "",
+   "label_zh": "颈动脉斑块",
+   "label_en": "Carotid Artery Diseases",
+   "aliases_zh": [
+    "颈动脉粥样硬化",
+    "颈动脉内中膜厚度"
+   ],
+   "aliases_en": [
+    "Carotid Artery Disease",
+    "Carotid Arterial Disease",
+    "Carotid Arterial Diseases",
+    "Carotid Artery Disorders",
+    "Carotid Artery Disorder",
+    "Carotid Atherosclerosis",
+    "Carotid Atheroscleroses",
+    "Common Carotid Artery Disease",
+    "Common Carotid Artery Diseases"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D002340"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "颈动脉斑块",
+    "Carotid Artery Diseases"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肺结节": {
+   "qid": "",
+   "label_zh": "肺结节",
+   "label_en": "Solitary Pulmonary Nodule",
+   "aliases_zh": [
+    "肺部结节",
+    "磨玻璃结节"
+   ],
+   "aliases_en": [
+    "Solitary Pulmonary Nodules",
+    "Solitary Lung Nodule",
+    "Solitary Lung Nodules",
+    "Pulmonary Coin Lesion",
+    "Pulmonary Coin Lesions"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003074"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "肺结节",
+    "Solitary Pulmonary Nodule"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "血管瘤": {
+   "qid": "",
+   "label_zh": "血管瘤",
+   "label_en": "Hemangioma",
+   "aliases_zh": [
+    "血管肿瘤"
+   ],
+   "aliases_en": [
+    "Hemangiomas",
+    "Histiocytoid Hemangioma",
+    "Histiocytoid Hemangiomas",
+    "Intramuscular Hemangioma",
+    "Intramuscular Hemangiomas",
+    "Chorioangioma",
+    "Chorioangiomas",
+    "Chorangioma",
+    "Chorangiomas",
+    "Angioma"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D006391"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "血管瘤",
+    "Hemangioma"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "白蛋白": {
+   "qid": "",
+   "label_zh": "白蛋白",
+   "label_en": "Serum Albumin",
+   "aliases_zh": [
+    "血清白蛋白"
+   ],
+   "aliases_en": [
+    "Plasma Albumin"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D012709"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "白蛋白",
+    "Serum Albumin"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "前白蛋白": {
+   "qid": "",
+   "label_zh": "前白蛋白",
+   "label_en": "Prealbumin",
+   "aliases_zh": [
+    "运甲状腺素蛋白"
+   ],
+   "aliases_en": [
+    "Proalbumin",
+    "Transthyretin"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D011228"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "前白蛋白",
+    "Prealbumin"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "转氨酶": {
+   "qid": "",
+   "label_zh": "转氨酶",
+   "label_en": "Transaminases",
+   "aliases_zh": [
+    "ALT",
+    "AST",
+    "谷丙转氨酶"
+   ],
+   "aliases_en": [
+    "Transaminase",
+    "Aminotransferase",
+    "Aminotransferases"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D000637"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "转氨酶",
+    "Transaminases"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "肌酐": {
+   "qid": "",
+   "label_zh": "肌酐",
+   "label_en": "Creatinine",
+   "aliases_zh": [
+    "血清肌酐"
+   ],
+   "aliases_en": [
+    "Creatinine Sulfate Salt",
+    "Krebiozen"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D003404"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "肌酐",
+    "Creatinine"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "尿酸的": {
+   "qid": "",
+   "label_zh": "尿酸的",
+   "label_en": "Uric Acid",
+   "aliases_zh": [
+    "血尿酸",
+    "高尿酸血症"
+   ],
+   "aliases_en": [
+    "Trioxopurine",
+    "Ammonium Acid Urate",
+    "Potassium Urate",
+    "Sodium Urate Monohydrate",
+    "Monosodium Urate",
+    "Monosodium Urate Monohydrate",
+    "Sodium Acid Urate",
+    "Sodium Acid Urate Monohydrate",
+    "Sodium Urate",
+    "Urate"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D014527"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "尿酸的",
+    "Uric Acid"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "促炎因子": {
+   "qid": "",
+   "label_zh": "促炎因子",
+   "label_en": "Inflammation Mediators",
+   "aliases_zh": [
+    "炎症介质",
+    "炎症因子"
+   ],
+   "aliases_en": [
+    "Mediators of Inflammation"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D018836"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "促炎因子",
+    "Inflammation Mediators"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "线粒体功能": {
+   "qid": "",
+   "label_zh": "线粒体功能",
+   "label_en": "Mitochondria",
+   "aliases_zh": [
+    "线粒体"
+   ],
+   "aliases_en": [
+    "Mitochondrion",
+    "Mitochondrial Contraction",
+    "Mitochondrial Contractions"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D008928"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "线粒体功能",
+    "Mitochondria"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "食物不耐受": {
+   "qid": "",
+   "label_zh": "食物不耐受",
+   "label_en": "Food Intolerance",
+   "aliases_zh": [
+    "食物过敏",
+    "食物敏感"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D000073923"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "食物不耐受",
+    "Food Intolerance"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "质子泵抑制剂": {
+   "qid": "",
+   "label_zh": "质子泵抑制剂",
+   "label_en": "Proton Pump Inhibitors",
+   "aliases_zh": [
+    "PPI",
+    "抑酸药"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D054328"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "质子泵抑制剂",
+    "Proton Pump Inhibitors"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "铋剂": {
+   "qid": "",
+   "label_zh": "铋剂",
+   "label_en": "Bismuth",
+   "aliases_zh": [
+    "胶体铋",
+    "枸橼酸铋钾"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D001729"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "铋剂",
+    "Bismuth"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "抗生素": {
+   "qid": "",
+   "label_zh": "抗生素",
+   "label_en": "Anti-Bacterial Agents",
+   "aliases_zh": [
+    "抗菌药物",
+    "杀菌药"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D000900"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "抗生素",
+    "Anti-Bacterial Agents"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "激素替代治疗": {
+   "qid": "",
+   "label_zh": "激素替代治疗",
+   "label_en": "Hormone Replacement Therapy",
+   "aliases_zh": [
+    "HRT",
+    "激素补充治疗"
+   ],
+   "aliases_en": [
+    "Hormone Replacement Therapies"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:D020249"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "激素替代治疗",
+    "Hormone Replacement Therapy"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  },
+  "植物雌激素": {
+   "qid": "",
+   "label_zh": "植物雌激素",
+   "label_en": "Phytoestrogens",
+   "aliases_zh": [
+    "大豆异黄酮"
+   ],
+   "aliases_en": [],
+   "mesh_ids": [
+    "MeSH-desc:D048789"
+   ],
+   "description_zh": "",
+   "description_en": "",
+   "built_from": [
+    "植物雌激素",
+    "Phytoestrogens"
+   ],
+   "hit_type": "mesh",
+   "correction_reason": "",
+   "correction_by": ""
+  }
+ }
+}
