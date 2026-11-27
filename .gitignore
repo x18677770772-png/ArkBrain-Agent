@@ -151,3 +151,8 @@ yarn-error.log*
 *.bak-bai-*
 .env.bak-*
 *.bak-*
+
+# 抓取过程中产生的临时备份（非正式留痕，.v3_retire_backup*.json 才留痕）
+corpus/**/*.bak-*
+corpus/**/*.bak2-*
+corpus/**/*.bak.*
