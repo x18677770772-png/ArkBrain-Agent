@@ -163,13 +163,19 @@ async def _verify(c) -> int:
         print(f"  ❌ 缺 {total - filled:,} 行（{filled / total * 100:.1f}%）")
         ok = False
 
-    # superseded 层不应被改写（回填前基线 53,793）
-    sup = await c.fetchval(
-        "SELECT count(*) FROM evidence_documents "
-        "WHERE status='superseded' AND topic_tags IS NOT NULL "
-        "AND array_length(topic_tags,1)>0"
+    # superseded 层不应被本脚本改写（脚本只补 active）。
+    # 但它的总数会随「新版本入库后退役旧版本」正常增长（如 v4 入库退役 v3 重叠行），
+    # 所以这里不写死基线，改为打印按版本的构成，便于人工判断是哪次退役带来的增量。
+    sup_rows = await c.fetch(
+        "SELECT source_system, source_version, count(*) AS n "
+        "FROM evidence_documents WHERE status='superseded' AND topic_tags IS NOT NULL "
+        "AND array_length(topic_tags,1)>0 "
+        "GROUP BY 1,2 ORDER BY 3 DESC"
     )
-    print(f"  superseded 非空     : {sup:,}（基线 53,793，不应变化）")
+    sup = sum(r["n"] for r in sup_rows)
+    print(f"  superseded 非空     : {sup:,}（本脚本不写这一层；构成见下）")
+    for r in sup_rows:
+        print(f"      {r['source_system']:18} {str(r['source_version']):5} {r['n']:>8}")
 
     dist = await c.fetch(
         "SELECT unnest(topic_tags) AS t, count(*) AS n FROM evidence_documents "
