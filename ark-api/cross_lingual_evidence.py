@@ -39,7 +39,7 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence, Iterable, Sequence
 
 #: 概念资源：实测可用性（2026-11-16）
 #: · Wikidata：二甲双胍→metformin  eindeutig、甲氨蝶呤→methotrexate(+MTX别名)、
@@ -296,7 +296,7 @@ def _concept_salience(term: str, title: str, abstract: str) -> float:
 
 
 def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
-                    *, need_lang: str = "") -> dict[str, Any]:
+                    *, need_lang: str = "", intent_terms: Sequence[str] = ()) -> dict[str, Any]:
     """六维可计算打分 —— 每维都有依据，可审计。
 
     返回 {score, dims}，dims 逐项说明得分来源，供人工复核。
@@ -361,7 +361,22 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
     dims["hallmark"] = min(len(cand.hallmark_tags), 3) * 3.0
 
     # ④ 研究设计强度 —— EBM 金字塔
+    # ⚠️ 人类 vs 动物/体外必须**分档断崖**，不能靠同一维度里的分数差
+    #   （2026-11-23 实测）：design 是加性分，动物实验拿 (1-1)*5=0、
+    #   人类 RCT 拿 (4-1)*5=15，差 15 分。但实测 T04 里
+    #   《枸杞多糖对Hcy诱导的小鼠肝细胞损伤》总分 53.48 排第一，
+    #   压过了《不同剂量叶酸降低同型半胱氨酸疗效——随机双盲对照临床研究》——
+    #   因为前者靠 recency 和 relevance 把这 15 分差价吃回来了。
+    #   动物实验永远不能拿来给人类方案做决策，所以这里给人类研究单独记一档，
+    #   排序时按档先行（见 _coverage_tier 旁的 _human_tier）。
     dims["design"] = (design_strength(cand) - 1) * 5.0
+    #: 证据等级档位：0 = 人类研究（含人体标本/人群调查），1 = 动物/体外
+    #: 这是给排序用的分档键，不参与总分（参与总分仍是 design 那一维）
+    _is_animal = any(k in texts for k in (
+        "大鼠", "小鼠", "家兔", "裸鼠", "斑马鱼", "细胞系", "体外实验",
+        "动物实验", "模型组", "鸡胚", "线虫", "Caco-2", "HUVEC", "细胞"
+    ))
+    dims["human_tier"] = 0.0 if not _is_animal else 1.0
 
     # ⑤ 证据新鲜度 —— 近 5 年加权，衰减函数避免「越新越好」的极端
     # ⚠️ year 必须防御性转 int：不同语料源里它可能是 "2024" 字符串（万方）
@@ -383,7 +398,26 @@ def score_candidate(cand: EvidenceCandidate, anchors: list[ConceptAnchor],
     else:
         dims["lang_pref"] = 0.0
 
-    total = sum(dims.values())
+    # ⑧ 意图轴 —— 干预方式命中（2026-11-23 新增，解决「门槛撤了召回跑偏」）
+    #   为什么必须单独一维、不能塞回硬门槛：
+    #     把「生活方式」设成 core_concepts 会让库内 126 条真实的前期干预文献
+    #     全被挡在门外（标题写「有氧运动」「抗阻」，不写「生活方式」）。
+    #     但门槛一撤，Top3 又被《糖尿病前期中医证型与血清APN关联研究》这类
+    #     「同病名、不同干预」的文献占满，方向判据只能全判 irrelevant，
+    #     汇总落成 insufficient —— 又被误读为「证据不足」。
+    #   正解：病名管准入（硬门槛），干预方式管排序（加分轴），两件事分开。
+    #   加分上限 18 分（略低于 concept_recall 的 30 满分），保证它能把
+    #   「同病名不同干预」的文献压下去，但不能靠它盖过概念覆盖本身。
+    if intent_terms:
+        n_intent = sum(1 for t in intent_terms if t and t.lower() in texts)
+        dims["intent"] = min(n_intent * 6.0, 18.0)
+    else:
+        dims["intent"] = 0.0
+
+    # human_tier 是**排序键**，不进总分 —— 否则「是不是人类研究」变成了
+    # 一个可以靠其它维度补偿的软分数，动物实验仍可能靠 recency/impact 追上来。
+    # 得分总分只由真正的质量维度构成。
+    total = sum(v for k, v in dims.items() if k != "human_tier")
     # ⚠️ missing_concepts 不能放进 dims —— dims 全是数值，要参与 sum()。
     # 放进去会 TypeError: unsupported operand type(s) for +: 'float' and 'list'
     return {"score": round(total, 2),
@@ -518,11 +552,24 @@ def merge_and_rank(
     need_lang: str = "",
     min_lang_slots: int = 2,
     required_concepts: Sequence[str | Sequence[str]] = (),
+    intent_terms: Sequence[str] = (),
 ) -> list[dict[str, Any]]:
     """核心：中文库候选 + 英文库候选 → 合并 → 打分 → 排序 → top_k。
 
     这是「转换器」的输出。返回每项带 scored dims，便于证据链里说明
     **为什么选这条**（可审计，不是 AI 凭感觉）。
+
+    intent_terms —— **意图轴加分**（2026-11-23 实测新增，与上面的硬门槛互补）。
+
+    为什么不能把干预方式塞进 required_concepts：设成硬门槛会让库内 126 条
+    「糖尿病前期 × 干预」文献（标题写「有氧运动」「抗阻」「振腹」而不写
+    「生活方式」）全部被挡在门外，三轮都是「证据不足」。但撤掉门槛后，
+    Top3 又被「同病名、不同干预」的文献占满（《糖尿病前期中医证型与血清
+    APN、AMPK、CRP 的关联研究》），方向判据全判 irrelevant → 落成
+    insufficient → 再次被误读为「证据不足」。
+
+    正解：**病名管准入（required_concepts 硬门槛），干预方式管排序（本参数）**。
+    两件事职责不同，合并就会在「挡不住噪声」和「挡掉真证据」之间反复翻转。
 
     required_concepts —— **核心概念硬门槛**（2026-11-21 实测新增）。
 
@@ -594,10 +641,18 @@ def merge_and_rank(
     for c in all_cands:
         if c.doc_id in dup_of:
             continue                      # 被同组更好版本替代
-        s = score_candidate(c, anchors, need_lang=need_lang)
+        s = score_candidate(c, anchors, need_lang=need_lang, intent_terms=intent_terms)
         scored.append({
             "doc_id": c.doc_id,
             "title": c.title,
+            # ⚠️ abstract 必须带出来（2026-11-23 修复）：
+            #   本函数组装结果 dict 时曾漏掉 abstract，导致下游 rank_with_audit
+            #   的 item.get("abstract") 恒为空 —— 百川从头到尾拿不到摘要，
+            #   只能靠标题判方向；判不了就去联网找材料，于是出现
+            #   「该文献无摘要，但结合参考资料中的荟萃分析……」这种污染判定。
+            #   库里万方 500,373 条 content_text 空值为 0、平均 450 字，
+            #   摘要一直都在，是本层把数据丢了。
+            "abstract": c.abstract,
             "journal": c.journal,
             "year": c.year,
             "source": c.source,
@@ -667,7 +722,43 @@ def merge_and_rank(
                       if len(x["missing_concepts"]) < len(anchors)]
         scored = strict
 
-    scored.sort(key=lambda x: -x["score"])
+    # ⚠️ **概念覆盖分档排序**（2026-11-23 实测新增）
+    #   为什么加性罚分不够：concept_recall 里的 -15 罚分，被 relevance 白送的
+    #   25 分（库内所有 high 级文献都拿满）直接吃掉。实测 T03 里
+    #   《慢性肾脏病诱导骨骼肌萎缩的临床研究进展》concept_recall = -8.5
+    #   （缺 4 个概念里的 4 个），总分 59.89 仍排进 Top3 —— 它跟「蛋白质摄入
+    #   × 抗阻训练」这个具体问题毫无关系，只是恰好讲「肌肉萎缩」。
+    #   医生拿它做方案就是被误导，这正是 additive 罚分抓不住的失败形态。
+    #
+    #   处置：分三档排序，**概念覆盖先行，总分只决定档内次序**：
+    #     档 0 —— 概念全命中（missing == 0）
+    #     档 1 —— 命中部分概念（0 < missing < total）
+    #     档 2 —— 一个都不命中（missing == total，concept_recall 为负）
+    #   这样「什么题都答得上」的宽泛综述永远排不到真正的针对性文献前面。
+    n_anchors = len(anchors)
+
+    def _coverage_tier(x: dict[str, Any]) -> int:
+        miss = len(x.get("missing_concepts") or [])
+        if n_anchors == 0:
+            return 0                        # 纯关键词模式不分档
+        if miss == 0:
+            return 0
+        if miss >= n_anchors:
+            return 2
+        return 1
+
+    # 排序键三档，顺序是实测调出来的，不是拍的：
+    #   ① 证据等级（人类研究 > 动物/体外）—— **必须第一位**
+    #      初始把「概念覆盖」放第一位，实测 T04 仍是《枸杞多糖对Hcy诱导的小鼠
+    #      肝细胞损伤》排第一：它讲的就是 Hcy+甲基化，概念覆盖确实更好，
+    #      压过了《不同剂量叶酸…降低同型半胱氨酸疗效——随机双盲对照临床研究》。
+    #      但一个讲对概念的大鼠实验，仍然不能用于人类方案决策 ——
+    #      「这篇文献能不能作为人的证据」比「它讲得对不对题」更根本。
+    #   ② 概念覆盖（全命中 > 部分 > 全缺）
+    #   ③ 总分（档内比质量）
+    scored.sort(key=lambda x: (int((x.get("dims") or {}).get("human_tier", 0)),
+                               _coverage_tier(x),
+                               -x["score"]))
 
     # ⚠️ **语种配额** —— 纯按分数排序会让中文库被系统性压掉。
     # demo 实测：中文候选 10 条、英文 58 条，Top 5 **全是英文**。

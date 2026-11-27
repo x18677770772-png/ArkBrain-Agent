@@ -68,6 +68,33 @@ VERDICT_BOOST = {
     "error": 0.0,        # 调用失败不该影响排序，按原分留在原位
 }
 
+#: direction 模式的加/减分（结论方向判定，2026-11-23 新增）
+#:
+#: ⚠️ 与 VERDICT_BOOST 分开维护，不要合并：
+#:   VERDICT_BOOST 衡量「这条能不能用」（主题相关度），
+#:   DIRECTION_BOOST 衡量「这条说了什么」（支持还是反驳方案）。
+#: 合并会让「强反驳」的文献因为主题高度相关反而拿到最高分，
+#: 在排序里排到 Top1 —— 而这恰恰是最该被看见的那一条，但必须标成反驳而不是支持。
+#:
+#: 反驳给正分是有意的：核验的目的不是找支持自己的证据，
+#: 而是把反对证据排到能被看见的位置。分数只决定「看不看得到」，
+#: 方向标签决定「怎么解读」。两者必须分开。
+DIRECTION_BOOST = {
+    "support": 35.0,     # 文献结论支持方案判断
+    "refute": 15.0,      # 文献结论反驳方案判断 —— 仍给正分，让它进 Top，但标签是反驳
+    "irrelevant": -20.0, # 同话题但结论不相关（纯机制综述），不进前段
+    "unsure": 0.0,
+    "error": 0.0,
+}
+
+#: 哪些判定算「可用证据」（用于语种配额与 final 截断）
+#: direction 模式下 support/refute 都是可用证据，irrelevant 不是
+USABLE_VERDICTS = {
+    "topical": ("ok", "partial"),
+    "support": ("ok", "partial"),
+    "direction": ("support", "refute"),
+}
+
 
 def rank_with_audit(
     zh_cands: list[cle.EvidenceCandidate],
@@ -81,7 +108,9 @@ def rank_with_audit(
     min_lang_slots: int = 2,
     use_cache: bool = True,
     required_concepts: Sequence[str] = (),
+    intent_terms: Sequence[str] = (),
     audit_mode: str = "support",
+    plan_action: str = "",
 ) -> list[dict[str, Any]]:
     """两阶段证据链排序。
 
@@ -91,6 +120,11 @@ def rank_with_audit(
         oversample —— 粗排送检倍数（2.5 → Top6 送 15 条）
         budget     —— 百川调用上限（硬闸，防止成本失控）
         use_cache  —— 命中百川缓存则不重复计费
+        audit_mode —— topical（主题相关）/ support（结论支撑）/ direction（结论方向）
+        plan_action —— 方案的具体做法（含剂量/时点）。
+                      仅 direction 模式使用：判「反驳」需要知道方案到底说了做什么，
+                      只给判断句不够 —— 「菌群再定植延后」这个时点信息才让
+                      「益生菌同步联合」能构成反驳。
 
     返回：按「确定性分 + 百川判定」重排后的 Top K，
     每项带 audit 字段说明模型怎么判的（可审计）。
@@ -100,7 +134,8 @@ def rank_with_audit(
     # ---- 阶段① 确定性粗排：多取几倍，宁多不漏
     coarse = cle.merge_and_rank(zh_cands, en_cands, anchors,
                                top_k=n_send, min_lang_slots=min_lang_slots,
-                               required_concepts=required_concepts)
+                               required_concepts=required_concepts,
+                               intent_terms=intent_terms)
 
     if not coarse:
         return []
@@ -117,14 +152,32 @@ def rank_with_audit(
             year=item.get("year"),
             archive=use_cache,
             mode=audit_mode,
+            plan_action=plan_action,
         )
-        boost = VERDICT_BOOST.get(res.verdict, 0.0)
+        boost_table = DIRECTION_BOOST if audit_mode == "direction" else VERDICT_BOOST
+        boost = boost_table.get(res.verdict, 0.0)
+        # ⚠️ 联网污染检测（2026-23 实测发现，必做）：
+        #   百川是医疗模型，会主动联网。即使 prompt 明写「不要检索外部资料」，
+        #   它仍会拿网上荟萃分析去判这篇万方文献 —— 理由里带 ^[n]^ 引用标记就是证据。
+        #   实测 T01 第 2 条：标题无摘要，它却用「一项系统综述和荟萃分析显示益生菌预处理
+        #   14 天能显著提升根除率 RR=1.14」判成 refute —— 这个结论来自网络，不是这篇文献。
+        #   处置：citations>0 视为「判定受外部材料污染」，单独打标并排除出方向计票，
+        #   否则核验结论会被不属于本文献的东西决定。
+        # 2026-11-25 纠正：**有标记不等于联网**。百川爱在理由里写 ^[2]^ ^[摘要]^
+        # ^[性激素与心血管疾病]^，标记内容其实是它正在评审的那篇文献自己的标题/摘要。
+        # 按「citations>0 即污染」判，v6 报 13 条污染、逐条比对归档原始回复**全部是复述**，
+        # 真污染 0 条。误报的代价是把合法判定踢出计票，自己造出「证据不足」。
+        # 新判据：必须原始回复里出现外部来源列表（参考资料/网址/期刊卷期）才算污染。
+        contaminated = res.citations > 0 and ba._has_external_ref_list(res.raw)
         audited.append({
             **item,
             "coarse_score": item["score"],
             "audit_verdict": res.verdict,
             "audit_reasons": res.reasons,
             "audit_cached": res.cached,
+            "audit_citations": res.citations,
+            "audit_error_kind": getattr(res, "error_kind", ""),
+            "audit_contaminated": contaminated,
             "score": round(item["score"] + boost, 2),
         })
 
@@ -132,7 +185,10 @@ def rank_with_audit(
 
     # ---- 语种保障：模型可能把中文全判死，但医生需要中文证据
     # 这里再对最终 Top K 做一次配额，避免精排把语种平衡破坏掉
-    paid = [x for x in audited if x["audit_verdict"] in ("ok", "partial")]
+    # ⚠️ 「可用」的口径随 mode 变：direction 模式下 refute 也是可用证据，
+    # 只认 support 会把反对证据全部过滤掉 —— 那正是核验要找的东西。
+    paid = [x for x in audited
+            if x["audit_verdict"] in USABLE_VERDICTS.get(audit_mode, ("ok", "partial"))]
     final = paid[:top_k]
     if len(final) < top_k:
         seen = {x["doc_id"] for x in final}

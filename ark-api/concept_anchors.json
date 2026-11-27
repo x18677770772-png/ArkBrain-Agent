@@ -32,12 +32,14 @@
   },
   "长寿": {
    "qid": "Q1066907",
-   "label_zh": "壽命",
+   "label_zh": "寿命",
    "label_en": "longevity",
    "aliases_zh": [
     "长寿",
+    "寿",
     "壽",
-    "寿"
+    "寿命",
+    "壽命"
    ],
    "aliases_en": [
     "long life"
@@ -90,6 +92,7 @@
    "aliases_zh": [
     "老年",
     "老年人",
+    "高龄者",
     "高齡者",
     "耆老",
     "長者",
@@ -99,7 +102,9 @@
     "LKK",
     "老",
     "老人",
+    "高龄",
     "高齡",
+    "老后",
     "老後"
    ],
    "aliases_en": [
@@ -136,7 +141,7 @@
     "MeSH-desc:D002908",
     "MeSH-tree:C23.550.291.500"
    ],
-   "description_zh": "持續或長期的健康狀況或疾病",
+   "description_zh": "持续或長期的健康狀況或疾病",
    "description_en": "human health condition or disease that is persistent or otherwise long-lasting in its effects",
    "built_from": [
     "慢性病",
@@ -181,11 +186,12 @@
    "label_zh": "体育",
    "label_en": "sport",
    "aliases_zh": [
-    "體育",
-    "體育運動",
-    "運動",
     "体育运动",
-    "运动"
+    "體育",
+    "体育运动运动",
+    "體育運動",
+    "运动",
+    "運動"
    ],
    "aliases_en": [
     "exercise",
@@ -196,7 +202,7 @@
     "MeSH-concept:M0020387",
     "MeSH-tree:I03.450.642.845"
    ],
-   "description_zh": "需要體力、智慧與技巧的比賽或競技",
+   "description_zh": "需要体力、智慧与技巧的比賽或競技",
    "description_en": "form of event or activity involving competition; series of activities that provides challenges for an individual or team/s of participants",
    "built_from": [
     "运动",
@@ -214,9 +220,11 @@
     "中医诊法",
     "中国传统医学",
     "中國傳統醫學",
+    "中医学",
     "中醫學",
     "中医",
     "中醫",
+    "中兽医学",
     "中獸醫學"
    ],
    "aliases_en": [
@@ -231,7 +239,7 @@
     "MeSH-tree:E02.190.488.585.520",
     "MeSH-tree:I01.076.201.450.654.558.520"
    ],
-   "description_zh": "中國傳統醫學",
+   "description_zh": "中国传统医学",
    "description_en": "medical system developed in mainland China, based on traditional Chinese concepts such as yin-yang, the five elements, qi, and meridians",
    "built_from": [
     "中医",
@@ -243,11 +251,12 @@
   },
   "基因组不稳定": {
    "qid": "Q2892636",
-   "label_zh": "基因體不穩定",
+   "label_zh": "基因组不稳定",
    "label_en": "genome instability",
    "aliases_zh": [
     "基因组不稳定",
-    "基因組不穩定"
+    "基因組不穩定",
+    "基因體不穩定"
    ],
    "aliases_en": [
     "genetic instability",
@@ -299,14 +308,18 @@
   },
   "表观遗传": {
    "qid": "Q26939",
-   "label_zh": "表觀遺傳學",
+   "label_zh": "表观遗传学",
    "label_en": "epigenetics",
    "aliases_zh": [
+    "表观遗传修饰",
     "表觀遺傳修飾",
+    "外遗传",
     "外遺傳",
+    "外遗传学",
     "外遺傳學",
     "表观遗传",
-    "表观遗传学"
+    "表观遗传学",
+    "表觀遺傳學"
    ],
    "aliases_en": [
     "Epigenetic theory"
@@ -372,12 +385,12 @@
   },
   "线粒体": {
    "qid": "Q39572",
-   "label_zh": "線粒體",
+   "label_zh": "线粒体",
    "label_en": "mitochondrion",
    "aliases_zh": [
     "线粒体",
-    "粒線體",
     "粒线体",
+    "粒線體",
     "線粒體"
    ],
    "aliases_en": [
@@ -391,7 +404,7 @@
     "MeSH-tree:A11.284.430.214.190.875.564",
     "MeSH-tree:A11.284.835.626"
    ],
-   "description_zh": "大多數真核細胞中含有的胞器",
+   "description_zh": "大多数真核细胞中含有的胞器",
    "description_en": "organelle in eukaryotic cells responsible for respiration",
    "built_from": [
     "线粒体",
@@ -407,6 +420,7 @@
    "label_en": "inflammation",
    "aliases_zh": [
     "炎症",
+    "发炎反应",
     "發炎反應",
     "发炎",
     "發炎"
@@ -431,10 +445,11 @@
   },
   "干细胞": {
    "qid": "Q48196",
-   "label_zh": "幹細胞",
+   "label_zh": "干细胞",
    "label_en": "stem cell",
    "aliases_zh": [
-    "干细胞"
+    "干细胞",
+    "幹細胞"
    ],
    "aliases_en": [
     "stem cells"
@@ -455,10 +470,12 @@
   },
   "肠道菌群": {
    "qid": "Q739734",
-   "label_zh": "腸道菌群",
+   "label_zh": "肠道菌群",
    "label_en": "human gut flora",
    "aliases_zh": [
+    "肠道菌叢",
     "腸道菌叢",
+    "肠道菌種",
     "腸道菌種",
     "肠内菌丛",
     "肠道微生物",
@@ -468,9 +485,11 @@
     "人体肠道菌群",
     "消化道菌群",
     "肠胃道菌群",
+    "肠內菌叢",
     "腸內菌叢",
     "腸道菌",
-    "腸道微生物"
+    "腸道微生物",
+    "腸道菌群"
    ],
    "aliases_en": [
     "gut microbiota",
@@ -615,10 +634,11 @@
   },
   "间歇性禁食": {
    "qid": "Q1666254",
-   "label_zh": "間歇性斷食",
+   "label_zh": "间歇性禁食",
    "label_en": "intermittent fasting",
    "aliases_zh": [
-    "间歇性禁食"
+    "间歇性禁食",
+    "間歇性斷食"
    ],
    "aliases_en": [
     "IF"
@@ -629,7 +649,7 @@
     "MeSH-tree:G07.203.650.240.587.500",
     "MeSH-tree:G07.203.650.353.400.500"
    ],
-   "description_zh": "進食方式",
+   "description_zh": "进食方式",
    "description_en": "a diet that cycles between a period of fasting and non-fasting",
    "built_from": [
     "间歇性禁食",
@@ -645,9 +665,9 @@
    "label_en": "vitamin D",
    "aliases_zh": [
     "维生素D",
+    "维他命D",
     "維他命D",
-    "維生素D",
-    "维他命D"
+    "維生素D"
    ],
    "aliases_en": [
     "Calciferol"
@@ -999,12 +1019,17 @@
   },
   "抗阻训练": {
    "qid": "Q12834857",
-   "label_zh": "肌力訓練",
+   "label_zh": "抗阻训练",
    "label_en": "strength training",
    "aliases_zh": [
     "抗阻训练",
     "回复训练",
-    "回覆訓練"
+    "回覆训练",
+    "回覆訓練",
+    "肌力训练",
+    "肌力訓練",
+    "阻力训练",
+    "力量训练"
    ],
    "aliases_en": [
     "resistance training",
@@ -1025,8 +1050,8 @@
     "resistance training"
    ],
    "hit_type": "search",
-   "correction_reason": "",
-   "correction_by": ""
+   "correction_reason": "label_zh='肌力訓練' 指向的是「肌力训练」这个更宽的概念，而抗阻训练（resistance training）是具体训练方式；库里写「抗阻训练/抗阻运动/力量训练」，不写「肌力訓練」",
+   "correction_by": "fix_anchor_traditional"
   },
   "有氧运动": {
    "qid": "Q1152037",
@@ -1034,6 +1059,7 @@
    "label_en": "aerobic exercise",
    "aliases_zh": [
     "有氧运动",
+    "帶氧运动",
     "帶氧運動",
     "有氧训练",
     "需氧运动",
@@ -1107,15 +1133,16 @@
   },
   "认知": {
    "qid": "Q2200417",
-   "label_zh": "認知",
+   "label_zh": "认知",
    "label_en": "cognition",
    "aliases_zh": [
     "认知",
     "心智功能",
     "心靈功能",
-    "思維過程",
     "思维过程",
-    "认知过程"
+    "思維過程",
+    "认知过程",
+    "認知"
    ],
    "aliases_en": [
     "cognitive abilities",
@@ -1169,11 +1196,13 @@
   },
   "骨质疏松": {
    "qid": "Q165328",
-   "label_zh": "骨質疏鬆症",
+   "label_zh": "骨质疏松症",
    "label_en": "osteoporosis",
    "aliases_zh": [
     "骨质疏松",
-    "骨質疏鬆"
+    "骨質疏鬆",
+    "骨质疏松症",
+    "骨質疏鬆症"
    ],
    "aliases_en": [
     "bone loss"
@@ -1222,14 +1251,15 @@
   },
   "高血压": {
    "qid": "Q41861",
-   "label_zh": "高血壓",
+   "label_zh": "高血压",
    "label_en": "arterial hypertension",
    "aliases_zh": [
+    "血压高",
     "血壓高",
     "高血压",
-    "血压高",
     "动脉高血压",
-    "動脈高血壓"
+    "動脈高血壓",
+    "高血壓"
    ],
    "aliases_en": [
     "high blood pressure",
@@ -1241,7 +1271,7 @@
     "MeSH-desc:D006973",
     "MeSH-tree:C14.907.489"
    ],
-   "description_zh": "血壓高的慢性病",
+   "description_zh": "血压高的慢性病",
    "description_en": "long term medical condition with elevated arterial blood pressure",
    "built_from": [
     "高血压",
@@ -1313,7 +1343,9 @@
    "label_en": "oxidative stress",
    "aliases_zh": [
     "氧化应激",
+    "氧化应力",
     "氧化應力",
+    "氧化压力",
     "氧化壓力"
    ],
    "aliases_en": [
@@ -1325,7 +1357,7 @@
     "MeSH-tree:G03.673",
     "MeSH-tree:G07.775.750"
    ],
-   "description_zh": "氧化壓力",
+   "description_zh": "氧化压力",
    "description_en": "free radical toxicity",
    "built_from": [
     "氧化应激",
@@ -1368,9 +1400,11 @@
    "aliases_zh": [
     "NAD+",
     "辅酶Ⅰ",
+    "菸碱胺腺呤双核苷酸",
     "菸鹼胺腺呤雙核苷酸",
     "NADH",
     "烟酰腺嘌呤二核苷酸",
+    "烟醯胺腺嘌呤二核苷酸",
     "煙醯胺腺嘌呤二核苷酸",
     "烟酰胺腺嘌呤双核苷酸"
    ],
@@ -1435,9 +1469,12 @@
   },
   "NR": {
    "qid": "Q3334152",
-   "label_zh": "煙酰胺核糖",
+   "label_zh": "烟酰胺核糖",
    "label_en": "N-ribosylnicotinamide",
-   "aliases_zh": [],
+   "aliases_zh": [
+    "烟酰胺核糖",
+    "煙酰胺核糖"
+   ],
    "aliases_en": [
     "nicotinamide riboside",
     "nicotinamide ribose",
@@ -1468,9 +1505,12 @@
   },
   "mTOR": {
    "qid": "Q14876086",
-   "label_zh": "雷帕黴素的機理靶標",
+   "label_zh": "雷帕黴素的機理靶标",
    "label_en": "MTOR",
-   "aliases_zh": [],
+   "aliases_zh": [
+    "雷帕黴素的機理靶标",
+    "雷帕黴素的機理靶標"
+   ],
    "aliases_en": [
     "mTOR",
     "FRAP",
@@ -1483,7 +1523,7 @@
     "mechanistic target of rapamycin kinase"
    ],
    "mesh_ids": [],
-   "description_zh": "位於1號人類染色體的基因",
+   "description_zh": "位於1號人类染色体的基因",
    "description_en": "protein-coding gene in the species Homo sapiens",
    "built_from": [
     "mTOR",
@@ -1499,6 +1539,7 @@
    "label_en": "AMP-activated protein kinases",
    "aliases_zh": [
     "AMP-活化蛋白激酶",
+    "单磷酸腺苷活化蛋白质激酶",
     "單磷酸腺苷活化蛋白質激酶",
     "单磷酸腺苷活化的蛋白激酶"
    ],
@@ -1587,10 +1628,13 @@
   },
   "CRISPR": {
    "qid": "Q412563",
-   "label_zh": "CRISPR/Cas 系統",
+   "label_zh": "CRISPR/Cas 系统",
    "label_en": "CRISPR",
    "aliases_zh": [
-    "常間回文重複序列叢集/常間回文重複序列叢集關聯蛋白系統"
+    "常间回文重复序列叢集/常间回文重复序列叢集关聯蛋白系统",
+    "常間回文重複序列叢集/常間回文重複序列叢集關聯蛋白系統",
+    "CRISPR/Cas 系统",
+    "CRISPR/Cas 系統"
    ],
    "aliases_en": [
     "CRISPR",
@@ -1605,7 +1649,6 @@
    "description_zh": "",
    "description_en": "family of DNA sequence found in prokaryotic organisms",
    "built_from": [
-    "CRISPR",
     "CRISPR"
    ],
    "hit_type": "search",
@@ -1620,9 +1663,11 @@
     "中医诊法",
     "中国传统医学",
     "中國傳統醫學",
+    "中医学",
     "中醫學",
     "中医",
     "中醫",
+    "中兽医学",
     "中獸醫學"
    ],
    "aliases_en": [
@@ -1637,7 +1682,7 @@
     "MeSH-tree:E02.190.488.585.520",
     "MeSH-tree:I01.076.201.450.654.558.520"
    ],
-   "description_zh": "中國傳統醫學",
+   "description_zh": "中国传统医学",
    "description_en": "medical system developed in mainland China, based on traditional Chinese concepts such as yin-yang, the five elements, qi, and meridians",
    "built_from": [
     "TCM",
@@ -1649,9 +1694,12 @@
   },
   "HIF": {
    "qid": "Q415096",
-   "label_zh": "缺氧誘導因子",
+   "label_zh": "缺氧诱导因子",
    "label_en": "hypoxia-inducible factor",
-   "aliases_zh": [],
+   "aliases_zh": [
+    "缺氧诱导因子",
+    "缺氧誘導因子"
+   ],
    "aliases_en": [
     "HIF",
     "hypoxia-inducible factors"
@@ -1669,10 +1717,11 @@
   },
   "运动处方": {
    "qid": "Q5420061",
-   "label_zh": "運動處方",
+   "label_zh": "运动处方",
    "label_en": "exercise prescription",
    "aliases_zh": [
-    "运动处方"
+    "运动处方",
+    "運動處方"
    ],
    "aliases_en": [],
    "mesh_ids": [],
@@ -1688,13 +1737,16 @@
   },
   "体力活动": {
    "qid": "Q747883",
-   "label_zh": "身體活動",
+   "label_zh": "体力活动",
    "label_en": "physical activity",
    "aliases_zh": [
     "体力活动",
+    "体能活动",
     "體能活動",
     "體力活動",
-    "健身活動"
+    "健身活动",
+    "健身活動",
+    "身體活動"
    ],
    "aliases_en": [
     "persion"
@@ -1784,16 +1836,22 @@
   },
   "久坐": {
    "qid": "Q1349358",
-   "label_zh": "坐式生活型態",
+   "label_zh": "久坐生活方式",
    "label_en": "sedentary lifestyle",
    "aliases_zh": [
     "久坐",
+    "久坐生活方式",
     "久坐生活型態",
+    "靜态生活方式",
     "靜態生活方式",
+    "缺乏身体运动",
     "缺乏身體運動",
+    "缺乏运动",
     "缺乏運動",
     "静栖状态",
-    "靜棲狀態"
+    "靜棲狀态",
+    "靜棲狀態",
+    "坐式生活型態"
    ],
    "aliases_en": [
     "lack of movement",
@@ -1843,12 +1901,16 @@
   },
   "运动损伤": {
    "qid": "Q2093360",
-   "label_zh": "運動傷害",
+   "label_zh": "运动傷害",
    "label_en": "sports injury",
    "aliases_zh": [
     "运动损伤",
+    "运动创傷",
     "運動創傷",
-    "運動受傷"
+    "运动受傷",
+    "運動受傷",
+    "运动傷害",
+    "運動傷害"
    ],
    "aliases_en": [
     "sports injuries",
@@ -1871,11 +1933,13 @@
   },
   "生活方式": {
    "qid": "Q32090",
-   "label_zh": "生活型態",
+   "label_zh": "生活方式",
    "label_en": "lifestyle",
    "aliases_zh": [
+    "生活风格",
     "生活風格",
-    "生活方式"
+    "生活方式",
+    "生活型態"
    ],
    "aliases_en": [
     "lifestyle (social sciences)"
@@ -1918,12 +1982,13 @@
   },
   "地中海饮食": {
    "qid": "Q47564",
-   "label_zh": "地中海飲食",
+   "label_zh": "地中海饮食",
    "label_en": "Mediterranean diet",
    "aliases_zh": [
     "地中海饮食",
     "地中海菜",
-    "地中海料理"
+    "地中海料理",
+    "地中海飲食"
    ],
    "aliases_en": [
     "UNESCO intangible cultural heritage status",
@@ -1946,10 +2011,11 @@
   },
   "吸烟": {
    "qid": "Q662860",
-   "label_zh": "吸煙",
+   "label_zh": "吸烟",
    "label_en": "smoking",
    "aliases_zh": [
-    "吸烟"
+    "吸烟",
+    "吸煙"
    ],
    "aliases_en": [
     "smoke"
@@ -1970,11 +2036,12 @@
   },
   "饮酒": {
    "qid": "Q2647488",
-   "label_zh": "飲酒",
+   "label_zh": "饮酒",
    "label_en": "alcohol consumption",
    "aliases_zh": [
     "饮酒",
-    "喝酒"
+    "喝酒",
+    "飲酒"
    ],
    "aliases_en": [
     "alcohol drinking",
@@ -1999,14 +2066,19 @@
   },
   "心理压力": {
    "qid": "Q3500368",
-   "label_zh": "心理壓力",
+   "label_zh": "心理压力",
    "label_en": "psychological stress",
    "aliases_zh": [
+    "压力 (心理学)",
     "壓力 (心理學)",
+    "心因型压力",
     "心因型壓力",
+    "情绪負荷",
     "情緒負荷",
+    "精神压力",
     "精神壓力",
-    "心理压力"
+    "心理压力",
+    "心理壓力"
    ],
    "aliases_en": [
     "stress",
@@ -2030,13 +2102,15 @@
   },
   "社会孤立": {
    "qid": "Q1778765",
-   "label_zh": "社會隔離",
+   "label_zh": "社会隔離",
    "label_en": "social isolation",
    "aliases_zh": [
     "社会孤立",
     "社交孤立",
     "社會孤立",
-    "社会原子化"
+    "社会原子化",
+    "社会隔離",
+    "社會隔離"
    ],
    "aliases_en": [
     "social withdrawal",
@@ -2158,6 +2232,7 @@
    "label_en": "randomized controlled trial",
    "aliases_zh": [
     "随机对照试验",
+    "隨機双盲臨床試验",
     "隨機雙盲臨床試驗"
    ],
    "aliases_en": [
@@ -2186,10 +2261,11 @@
   },
   "安慰剂": {
    "qid": "Q269829",
-   "label_zh": "安慰劑",
+   "label_zh": "安慰剂",
    "label_en": "placebo",
    "aliases_zh": [
-    "安慰剂"
+    "安慰剂",
+    "安慰劑"
    ],
    "aliases_en": [
     "placebos"
@@ -2255,10 +2331,12 @@
   },
   "药物相互作用": {
    "qid": "Q718753",
-   "label_zh": "藥物互相作用",
+   "label_zh": "药物互相作用",
    "label_en": "drug interaction",
    "aliases_zh": [
-    "药物相互作用"
+    "药物相互作用",
+    "药物互相作用",
+    "藥物互相作用"
    ],
    "aliases_en": [
     "medication interaction",
@@ -2377,11 +2455,12 @@
   },
   "维生素B12": {
    "qid": "Q252251",
-   "label_zh": "氰鈷胺",
+   "label_zh": "氰钴胺",
    "label_en": "cyanocobalamin",
    "aliases_zh": [
     "氰钴胺",
-    "维生素B12"
+    "维生素B12",
+    "氰鈷胺"
    ],
    "aliases_en": [
     "vitamin B12",
@@ -2426,8 +2505,11 @@
    "label_en": "vitamin B9",
    "aliases_zh": [
     "叶酸",
+    "维生素B9",
     "維生素B9",
+    "维生素M",
     "維生素M",
+    "维生素Bc",
     "維生素Bc",
     "葉酸"
    ],
@@ -2456,11 +2538,12 @@
   },
   "锌": {
    "qid": "Q758",
-   "label_zh": "鋅",
+   "label_zh": "锌",
    "label_en": "zinc",
    "aliases_zh": [
     "锌",
-    "Zn"
+    "Zn",
+    "鋅"
    ],
    "aliases_en": [
     "Zn",
@@ -2475,7 +2558,7 @@
     "MeSH-tree:D01.268.956.906",
     "MeSH-tree:D01.552.544.940"
    ],
-   "description_zh": "原子序數為30的化學元素",
+   "description_zh": "原子序数为30的化学元素",
    "description_en": "chemical element with symbol Zn and atomic number 30",
    "built_from": [
     "锌",
@@ -2503,7 +2586,7 @@
     "MeSH-tree:D01.268.185.850",
     "MeSH-tree:D01.578.700"
    ],
-   "description_zh": "原子序數為34的化學元素",
+   "description_zh": "原子序数为34的化学元素",
    "description_en": "chemical element with symbol Se and atomic number 34",
    "built_from": [
     "硒",
@@ -2515,11 +2598,12 @@
   },
   "钙": {
    "qid": "Q706",
-   "label_zh": "鈣",
+   "label_zh": "钙",
    "label_en": "calcium",
    "aliases_zh": [
     "钙",
-    "Ca"
+    "Ca",
+    "鈣"
    ],
    "aliases_en": [
     "element 20",
@@ -2532,7 +2616,7 @@
     "MeSH-tree:D01.552.539.288",
     "MeSH-tree:D23.119.100"
    ],
-   "description_zh": "原子序數為20的化學元素",
+   "description_zh": "原子序数为20的化学元素",
    "description_en": "chemical element with symbol Ca and atomic number 20",
    "built_from": [
     "钙",
@@ -2544,10 +2628,11 @@
   },
   "镁": {
    "qid": "Q660",
-   "label_zh": "鎂",
+   "label_zh": "镁",
    "label_en": "magnesium",
    "aliases_zh": [
-    "镁"
+    "镁",
+    "鎂"
    ],
    "aliases_en": [
     "element 12",
@@ -2559,7 +2644,7 @@
     "MeSH-tree:D01.268.557.500",
     "MeSH-tree:D01.552.547.500"
    ],
-   "description_zh": "原子序為12的化學元素",
+   "description_zh": "原子序为12的化学元素",
    "description_en": "chemical element, symbol Mg and atomic number 12",
    "built_from": [
     "镁",
@@ -2727,10 +2812,12 @@
   },
   "叶黄素": {
    "qid": "Q422067",
-   "label_zh": "葉黃素",
+   "label_zh": "叶黃素",
    "label_en": "lutein",
    "aliases_zh": [
-    "叶黄素"
+    "叶黄素",
+    "叶黃素",
+    "葉黃素"
    ],
    "aliases_en": [
     "SID548587",
@@ -2956,6 +3043,7 @@
    "label_en": "mental health",
    "aliases_zh": [
     "心理健康",
+    "行为健康",
     "行為健康"
    ],
    "aliases_en": [
@@ -3048,7 +3136,7 @@
     "MeSH-tree:F02.463.551",
     "MeSH-tree:F04.754.137.350.500"
    ],
-   "description_zh": "注意當下經驗之冥想練習",
+   "description_zh": "注意當下经验之冥想练習",
    "description_en": "attention to experiences occurring in the present moment",
    "built_from": [
     "正念",
@@ -3060,11 +3148,13 @@
   },
   "认知训练": {
    "qid": "Q1498506",
-   "label_zh": "腦力運動",
+   "label_zh": "认知训练",
    "label_en": "brain training",
    "aliases_zh": [
     "认知训练",
-    "大脑健康"
+    "大脑健康",
+    "腦力運動",
+    "脑力运动"
    ],
    "aliases_en": [
     "cognitive training",
@@ -3078,8 +3168,8 @@
     "cognitive training"
    ],
    "hit_type": "search",
-   "correction_reason": "",
-   "correction_by": ""
+   "correction_reason": "label_zh='腦力運動' 是港台译法，库内写「认知训练」",
+   "correction_by": "fix_anchor_traditional"
   },
   "孤独感": {
    "qid": "Q223270",
@@ -3115,6 +3205,7 @@
    "label_en": "quality of life",
    "aliases_zh": [
     "生活质量",
+    "生活品质",
     "生活品質"
    ],
    "aliases_en": [
@@ -3139,10 +3230,12 @@
   },
   "依从性": {
    "qid": "Q67004728",
-   "label_zh": "藥物依從性",
+   "label_zh": "药物依从性",
    "label_en": "adherence",
    "aliases_zh": [
-    "依从性"
+    "依从性",
+    "药物依从性",
+    "藥物依從性"
    ],
    "aliases_en": [
     "medication adherence",
@@ -3173,10 +3266,11 @@
   },
   "健康素养": {
    "qid": "Q3097973",
-   "label_zh": "健康素養",
+   "label_zh": "健康素养",
    "label_en": "health literacy",
    "aliases_zh": [
-    "健康素养"
+    "健康素养",
+    "健康素養"
    ],
    "aliases_en": [
     "health competence"
@@ -3202,12 +3296,18 @@
    "label_zh": "行为矫正",
    "label_en": "behavior modification",
    "aliases_zh": [
+    "行为修正",
     "行為修正",
+    "行为改正",
     "行為改正",
+    "行为修改",
     "行為修改",
+    "行为调整",
     "行為調整",
     "行为改变",
+    "行为改变术",
     "行為改變術",
+    "行为改变技术",
     "行為改變技術",
     "行为矫正",
     "行為改变",
@@ -3232,7 +3332,9 @@
    "label_zh": "生物标记",
    "label_en": "biomarker",
    "aliases_zh": [
+    "生物标记",
     "生物標記",
+    "生化指标",
     "生化指標",
     "生物标志化合物",
     "生物标志物"
@@ -3305,11 +3407,13 @@
   },
   "C反应蛋白": {
    "qid": "Q422766",
-   "label_zh": "C反應蛋白",
+   "label_zh": "C反应蛋白",
    "label_en": "C-reactive protein",
    "aliases_zh": [
     "C反应蛋白",
-    "C-反應蛋白"
+    "C-反应蛋白",
+    "C-反應蛋白",
+    "C反應蛋白"
    ],
    "aliases_en": [
     "C-reactive protein, pentraxin-related",
@@ -3335,7 +3439,7 @@
   },
   "白细胞介素6": {
    "qid": "Q14865236",
-   "label_zh": "白細胞介素6",
+   "label_zh": "白细胞介素6",
    "label_en": "IL6",
    "aliases_zh": [
     "白血球介素6",
@@ -3343,7 +3447,8 @@
     "白介素-6",
     "白细胞介素6",
     "白细胞介素6族",
-    "白細胞介素6族"
+    "白細胞介素6族",
+    "白細胞介素6"
    ],
    "aliases_en": [
     "interleukin-6",
@@ -3358,7 +3463,7 @@
     "interleukin 6"
    ],
    "mesh_ids": [],
-   "description_zh": "位於7號人類染色體的基因",
+   "description_zh": "位於7號人类染色体的基因",
    "description_en": "protein-coding gene in the species Homo sapiens",
    "built_from": [
     "白细胞介素6",
@@ -3428,15 +3533,19 @@
   },
   "体质指数": {
    "qid": "Q131191",
-   "label_zh": "身高體重指數",
+   "label_zh": "身高体重指数",
    "label_en": "body mass index",
    "aliases_zh": [
+    "身高体重比",
     "身高體重比",
+    "身体质量数",
     "身體質量數",
     "体重指数",
-    "身高体重比",
+    "身体质量指数",
     "身體質量指數",
-    "体质指数"
+    "体质指数",
+    "身高体重指数",
+    "身高體重指數"
    ],
    "aliases_en": [
     "BMI"
@@ -3460,13 +3569,14 @@
   },
   "骨密度": {
    "qid": "Q2304401",
-   "label_zh": "骨質密度",
+   "label_zh": "骨质密度",
    "label_en": "bone density",
    "aliases_zh": [
     "骨密度",
     "骨骼密度",
     "骨质密度",
-    "骨矿物质密度"
+    "骨矿物质密度",
+    "骨質密度"
    ],
    "aliases_en": [
     "bone mineral density"
@@ -3487,10 +3597,12 @@
   },
   "日常生活能力": {
    "qid": "Q423243",
-   "label_zh": "日常生活活動",
+   "label_zh": "日常生活活动",
    "label_en": "activities of daily living",
    "aliases_zh": [
-    "日常生活能力"
+    "日常生活能力",
+    "日常生活活动",
+    "日常生活活動"
    ],
    "aliases_en": [
     "activity of daily life",
@@ -3504,7 +3616,7 @@
     "MeSH-tree:I03.050",
     "MeSH-tree:N02.421.784.110"
    ],
-   "description_zh": "日常生活普遍會進行的活動",
+   "description_zh": "日常生活普遍会进行的活动",
    "description_en": "term used in healthcare to refer to people's daily self care activities",
    "built_from": [
     "日常生活能力",
@@ -3516,10 +3628,12 @@
   },
   "简易精神状态检查": {
    "qid": "Q913257",
-   "label_zh": "簡短智能測驗",
+   "label_zh": "简短智能测验",
    "label_en": "mini–mental state examination",
    "aliases_zh": [
-    "简易精神状态检查"
+    "简易精神状态检查",
+    "简短智能测验",
+    "簡短智能測驗"
    ],
    "aliases_en": [
     "MMSE",
@@ -3570,11 +3684,13 @@
   },
   "多重用药": {
    "qid": "Q1895998",
-   "label_zh": "多重給藥",
+   "label_zh": "多重給药",
    "label_en": "polypharmacy",
    "aliases_zh": [
+    "多重用药",
     "多重用藥",
-    "多重用药"
+    "多重給药",
+    "多重給藥"
    ],
    "aliases_en": [],
    "mesh_ids": [
@@ -3627,14 +3743,15 @@
   },
   "住院": {
    "qid": "Q1431847",
-   "label_zh": "住院治療",
+   "label_zh": "住院治疗",
    "label_en": "inpatient care",
    "aliases_zh": [
     "住院治疗",
     "住院護理",
     "住院病患",
     "住院",
-    "入院"
+    "入院",
+    "住院治療"
    ],
    "aliases_en": [
     "hospital care",
@@ -3691,6 +3808,7 @@
    "label_en": "quality-adjusted life year",
    "aliases_zh": [
     "生活质量调整寿命年",
+    "质量调整寿命年",
     "質量調整壽命年"
    ],
    "aliases_en": [
@@ -3769,11 +3887,13 @@
   },
   "肠道通透性": {
    "qid": "Q17141320",
-   "label_zh": "腸通透性",
+   "label_zh": "肠通透性",
    "label_en": "intestinal permeability",
    "aliases_zh": [
     "肠道通透性",
-    "肠道渗透性"
+    "肠道渗透性",
+    "肠通透性",
+    "腸通透性"
    ],
    "aliases_en": [
     "Intestinal Barrier Function"
@@ -3795,10 +3915,11 @@
   },
   "脂肪组织": {
    "qid": "Q193583",
-   "label_zh": "脂肪組織",
+   "label_zh": "脂肪组织",
    "label_en": "adipose tissue",
    "aliases_zh": [
-    "脂肪组织"
+    "脂肪组织",
+    "脂肪組織"
    ],
    "aliases_en": [
     "body fat",
@@ -3925,12 +4046,15 @@
   },
   "预防医学": {
    "qid": "Q1773974",
-   "label_zh": "預防醫學",
+   "label_zh": "預防医学",
    "label_en": "preventive medicine",
    "aliases_zh": [
+    "初级預防",
     "初級預防",
     "疾病預防",
-    "预防医学"
+    "预防医学",
+    "預防医学",
+    "預防醫學"
    ],
    "aliases_en": [
     "preventative healthcare",
@@ -3957,10 +4081,11 @@
   },
   "功能医学": {
    "qid": "Q4357900",
-   "label_zh": "功能醫學",
+   "label_zh": "功能医学",
    "label_en": "functional medicine",
    "aliases_zh": [
-    "功能医学"
+    "功能医学",
+    "功能醫學"
    ],
    "aliases_en": [
     "FM"
@@ -3969,7 +4094,7 @@
     "MeSH-desc:D000099079",
     "MeSH-tree:H02.403.335"
    ],
-   "description_zh": "另類醫學的一種型式，是一種偽科學",
+   "description_zh": "另类医学的一種型式，是一種伪科学",
    "description_en": "form of alternative medicine",
    "built_from": [
     "功能医学",
@@ -3981,10 +4106,11 @@
   },
   "精准医学": {
    "qid": "Q17075943",
-   "label_zh": "精準醫學",
+   "label_zh": "精准医学",
    "label_en": "precision medicine",
    "aliases_zh": [
-    "精准医学"
+    "精准医学",
+    "精準醫學"
    ],
    "aliases_en": [
     "प्रेसिजन मेडिसिन"
@@ -4006,16 +4132,21 @@
   },
   "个体化治疗": {
    "qid": "Q2072214",
-   "label_zh": "個體化醫學",
+   "label_zh": "个体化医学",
    "label_en": "personalized medicine",
    "aliases_zh": [
+    "个人化医疗",
     "個人化醫療",
+    "个人化医学",
     "個人化醫學",
     "个体化治疗",
+    "个人化药物",
     "個人化藥物",
     "个性化医学",
     "个性化治疗",
-    "個性化醫學"
+    "個性化醫學",
+    "个体化医学",
+    "個體化醫學"
    ],
    "aliases_en": [
     "precision medicine",
@@ -4038,12 +4169,16 @@
   },
   "健康管理": {
    "qid": "Q5691117",
-   "label_zh": "健康管理系統",
+   "label_zh": "健康管理系统",
    "label_en": "health management system",
    "aliases_zh": [
     "健康管理",
+    "医务管理",
     "醫務管理",
-    "醫療管理"
+    "医疗管理",
+    "醫療管理",
+    "健康管理系统",
+    "健康管理系統"
    ],
    "aliases_en": [
     "health management"
@@ -5190,6 +5325,45 @@
    "hit_type": "mesh",
    "correction_reason": "",
    "correction_by": ""
+  },
+  "糖尿病前期": {
+   "qid": "",
+   "label_zh": "糖尿病前期",
+   "label_en": "prediabetes",
+   "aliases_zh": [
+    "糖尿病前期",
+    "糖尿病前期人群",
+    "空腹血糖受损",
+    "糖耐量减低",
+    "糖耐量受损",
+    "糖调节受损",
+    "前驱糖尿病",
+    "impaired glucose tolerance",
+    "impaired fasting glucose"
+   ],
+   "aliases_en": [
+    "prediabetes",
+    "pre-diabetes",
+    "impaired glucose tolerance",
+    "impaired fasting glucose",
+    "intermediate hyperglycaemia",
+    "Prediabetic State",
+    "Prediabetic States",
+    "State, Prediabetic",
+    "States, Prediabetic",
+    "Prediabetes"
+   ],
+   "mesh_ids": [
+    "MeSH-desc:Prediabetic State"
+   ],
+   "description_zh": "血糖高于正常但未达糖尿病诊断标准的中间状态",
+   "description_en": "blood glucose higher than normal but below diabetes thresholds",
+   "built_from": [
+    "糖尿病前期"
+   ],
+   "hit_type": "manual",
+   "correction_reason": "库内高频病名（340 条），Wikidata 中文名对不上，手工补",
+   "correction_by": "add_prediabetes_anchor"
   }
  }
 }
