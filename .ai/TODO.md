@@ -9,6 +9,8 @@
   - **APP_KEY 已到位**（2026-11-16 核实：`ark-api/.env` 已含 WFDATA_APP_KEY=5340_fe0…79aa，
     认证通过，401 已消失。当日 --test 因「万方文献检索」配额 4000/DAILY 用尽返回
     QUOTA_PERIOD_EXCEEDED，属配额非鉴权问题，次日自动重置）
+  - **2026-11-19 复核通过**：`--test` 实跑返回 3 条中文文献，摘要均为中文（家庭医学/中华老年医学杂志 等），
+    配额已重置、认证 Header=X-Ca-AppKey 正常。万方通道可用于中文语料采集。
   - **注意**：不做 APPCODE 申请了（旧方案不适用，认证走 Header X-App-Key）
 - [x] Phase 0：executor.js 命令注入修复 + 回归测试（Claude）— 2026-10-17 完成，见 .ai/FIX-claude-20261017.md
 - [x] Phase 0：marketplace 进程隔离方案（落地前禁装不可信工具）（Claude）— 2026-10-17 完成止血版（allowlist+来源登记+哈希），完整隔离边界见 D-008
