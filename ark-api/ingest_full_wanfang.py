@@ -201,12 +201,20 @@ async def main() -> int:
 
             for fi, f in enumerate(files, 1):
                 key = f"{run_key}:{tier}:{f.name}"
-                if progress.get(key, {}).get("done"):
-                    print(f"  [skip] {f.name} 已完成过")
+                done_n = progress.get(key, {}).get("done_rows", 0)
+                cur_rows = sum(1 for _ in f.open(encoding="utf-8", errors="replace"))
+                # 【不能只看 done 就整文件跳过】抓取会在两次入库之间往同一文件
+                # 追加数据（如 psychology 从 72,205 长到 77,845）。若只认 done，
+                # 增量会被静默漏掉，且报告显示「新增 0」让人以为已同步。
+                # 判据改为：done 且已导行数 >= 当前行数 才算真完成。
+                if progress.get(key, {}).get("done") and done_n >= cur_rows:
+                    print(f"  [skip] {f.name} 已完成过（{done_n:,}/{cur_rows:,} 行）")
                     continue
+                if done_n and done_n < cur_rows:
+                    print(f"  [补增量] {f.name} 上次导到 {done_n:,} 行，"
+                          f"现 {cur_rows:,} 行，补 {cur_rows - done_n:,} 条")
 
                 records = load_jsonl_records(f)
-                done_n = progress.get(key, {}).get("done_rows", 0)
                 if done_n:
                     records = records[done_n:]
                     print(f"  [续跑] {f.name} 从第 {done_n:,} 条继续")
