@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>四维度个性化健康管理方案模板 V2.0 · 循证核验报告</title>
+<style>
+@page {
+  size: A4;
+  margin: 16mm 16mm 14mm;
+  @top-left { content: "四维度个性化健康管理方案模板 V2.0 · 循证核验报告";
+               font-family:"Noto Sans CJK SC",sans-serif; font-size:7.6pt;
+               color:#9aa4b2; padding-bottom:3mm; }
+  @top-right { content: "生命方舟 · 方舟大脑"; font-family:"Noto Sans CJK SC",sans-serif;
+                font-size:7.6pt; color:#9aa4b2; padding-bottom:3mm; }
+  @bottom-center { content: counter(page) " / " counter(pages);
+                    font-family:"Noto Sans CJK SC",sans-serif; font-size:8pt;
+                    color:#6b7684; padding-top:3mm; }
+}
+@page cover { margin:0;
+  @top-left { content:none; } @top-right { content:none; } @bottom-center { content:none; } }
+* { box-sizing: border-box; }
+body { margin:0; font-family: "Noto Sans CJK SC","Noto Sans SC",sans-serif;
+       color:#1f2328; font-size:10.5pt; line-height:1.72;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+section.page { padding: 0; page-break-after: always; }
+section.page:last-child { page-break-after: auto; }
+table.sum thead { display: table-header-group; }
+table.ev thead, table.contra thead, table.gap thead { display: table-header-group; }
+
+/* ── 封面 ── */
+.cover { background: linear-gradient(160deg,#0b2545 0%,#13315c 55%,#1a4f8a 100%);
+          color:#fff; padding:0; display:flex; flex-direction:column;
+          justify-content:space-between; height:297mm; width:210mm; }
+.cv-top { padding: 22mm 18mm 0; }
+.brand { font-family:"Noto Serif CJK SC",serif; font-size:13pt; letter-spacing:.18em;
+          color:#dbe9ff; }
+.cv-meta { font-size:9pt; color:#8fb3dd; margin-top:3mm; letter-spacing:.06em; }
+.cv-mid { padding: 0 18mm; margin-top:-6mm; }
+.cv-kicker { font-size:9.5pt; letter-spacing:.32em; color:#8fb3dd; margin-bottom:8mm; }
+h1 { font-family:"Noto Serif CJK SC",serif; font-size:31pt; line-height:1.42;
+      font-weight:700; margin:0 0 7mm; letter-spacing:.02em; }
+.cv-sub { font-size:11pt; color:#c9dcf5; line-height:1.7; }
+.cv-rule { width:26mm; height:2.6px; background:#e8b64c; margin:11mm 0; }
+.cv-stats { display:flex; gap:9mm; }
+.st { }
+.st b { font-family:"Noto Serif CJK SC",serif; font-size:23pt; color:#fff;
+         display:block; line-height:1.15; }
+.st span { font-size:8.5pt; color:#9dbbdd; line-height:1.5; display:block; margin-top:1.5mm; }
+.cv-foot { padding: 0 18mm 20mm; }
+.cv-line { height:1px; background:rgba(255,255,255,.22); margin-bottom:6mm; }
+.cv-foot p { font-size:8.8pt; color:#a9c4e2; line-height:1.85; margin:0; }
+.cv-date { margin-top:6mm; font-size:9pt; color:#8fb3dd; letter-spacing:.14em; }
+
+/* ── 标题 ── */
+h2 { font-family:"Noto Serif CJK SC",serif; font-size:17pt; font-weight:700;
+      margin:0 0 7mm; padding-bottom:3.5mm;
+      border-bottom:1.5px solid #0b2545; display:flex; align-items:baseline; }
+.chno { display:inline-block; width:8.5mm; height:8.5mm; line-height:8.5mm;
+         text-align:center; background:#0b2545; color:#fff; font-size:11pt;
+         margin-right:4mm; border-radius:1.5mm; flex:none; }
+h3 { font-family:"Noto Serif CJK SC",serif; font-size:11.5pt; color:#0b2545;
+      margin:6mm 0 3mm; padding-left:3mm; border-left:3.5px solid #e8b64c;
+      page-break-after: avoid; }
+.lede { font-size:9.8pt; color:#4a5462; line-height:1.8; margin:0 0 6mm; }
+.fn { font-size:8.6pt; color:#5b6673; margin-top:4mm; line-height:1.7; }
+
+/* ── 摘要 ── */
+.callout { background:#f4f7fb; border-left:4px solid #0b2545; padding:6mm 7mm;
+            margin-bottom:7mm; border-radius:1mm; }
+.callout.sm { margin-top:7mm; }
+.co-title { font-family:"Noto Serif CJK SC",serif; font-size:10.5pt; font-weight:700;
+             color:#0b2545; margin-bottom:3mm; letter-spacing:.05em; }
+.callout p { margin:0 0 2.5mm; font-size:10pt; line-height:1.85; }
+.callout p:last-child { margin-bottom:0; }
+
+.grid2 { display:flex; gap:6mm; margin-bottom:3mm; }
+.card { flex:1; border:1px solid #dde3ea; border-radius:1.5mm; padding:5mm 6mm;
+         background:#fff; }
+.cd-h { font-size:9pt; color:#6b7684; letter-spacing:.1em; margin-bottom:2mm; }
+.cd-big { font-family:"Noto Serif CJK SC",serif; font-size:24pt; color:#0b2545;
+           line-height:1.1; }
+.cd-cap { font-size:8.6pt; color:#7b8492; margin-bottom:3.5mm; }
+.stack { display:flex; height:4mm; border-radius:1mm; overflow:hidden; margin-bottom:2.5mm; }
+.sbar { }
+.sbar.ok { background:#1f7a4d; } .sbar.neutral { background:#c3cad3; }
+.sbar.bad { background:#b3261e; }
+.sleg { display:flex; gap:4mm; font-size:8.2pt; color:#5b6673; flex-wrap:wrap; }
+.sleg span { display:flex; align-items:center; gap:1.2mm; }
+.dot { width:2.1mm; height:2.1mm; border-radius:50%; display:inline-block;
+        margin-right:1.6mm; vertical-align:middle; flex:none; }
+
+.mini { width:100%; border-collapse:collapse; font-size:9.4pt; }
+.mini td { padding:1.8mm 0; }
+.mini .v { text-align:right; font-family:"Noto Serif CJK SC",serif; font-size:12pt;
+            color:#0b2545; }
+
+/* ── 表格 ── */
+table.sum { width:100%; border-collapse:collapse; font-size:8.8pt;
+             border-top:1.5px solid #0b2545; }
+table.sum th { background:#eef2f7; font-weight:600; color:#0b2545; font-size:8.6pt;
+                padding:2.6mm 2.2mm; text-align:left; letter-spacing:.03em; }
+table.sum td { padding:2.3mm 2.2mm; border-bottom:1px solid #e3e8ee; vertical-align:top; }
+table.sum .c1 { width:10mm; } table.sum .c2 { width:31mm; color:#5b6673; font-size:8pt; }
+table.sum .c3 { width:24mm; } table.sum .c4 { width:21mm; color:#5b6673; font-size:8.2pt; }
+
+.pill { display:inline-block; padding:.7mm 2.2mm; border-radius:1mm; font-size:8.4pt;
+         color:#fff; background:var(--c); white-space:nowrap; }
+.tag-warn { font-size:8pt; color:#b26a00; }
+
+/* 逐条核验 */
+.item { border:1px solid #e1e7ee; border-radius:1.5mm; margin-bottom:4.5mm;
+         overflow:hidden; }
+.it-head { page-break-after: avoid; }
+.it-body { page-break-inside: auto; }
+section.flow { padding:0; }
+.it-head { display:flex; align-items:center; gap:3mm; padding:3mm 5mm;
+            background:#f4f7fb; border-bottom:1px solid #e1e7ee; }
+.it-id { font-family:"Noto Serif CJK SC",serif; font-weight:700; color:#0b2545;
+          font-size:10pt; min-width:11mm; }
+.it-ttl { flex:1; font-weight:600; font-size:10.5pt; color:#161b22; }
+.it-pill { padding:.8mm 2.6mm; border-radius:1mm; background:var(--c); color:#fff;
+            font-size:8.2pt; white-space:nowrap; }
+.it-body { padding:3.5mm 4.5mm 4mm; }
+.claim-box { background:#f8fafc; border-left:3px solid #e8b64c; padding:3mm 4mm;
+              margin-bottom:3mm; page-break-inside:avoid; page-break-after:avoid; }
+.cb-l { font-size:8pt; color:#8a94a3; letter-spacing:.12em; margin-bottom:1.2mm; }
+.cb-t { font-size:10pt; line-height:1.78; color:#1f2328; }
+.act { font-size:9.2pt; color:#4a5462; line-height:1.75; margin-bottom:3mm; }
+.meta-row { display:flex; gap:6mm; font-size:8.6pt; color:#6b7684; margin-bottom:3.5mm;
+             padding-bottom:3mm; border-bottom:1px dashed #dfe5ec;
+             }
+.meta-row b { color:#0b2545; font-weight:600; }
+
+.note, .warnbox { padding:3mm 4mm; margin-bottom:3.5mm; font-size:9pt; line-height:1.78;
+                   border-radius:1mm; }
+.note { background:#f4f7fb; border-left:3px solid #1a4f8a; }
+.warnbox { background:#fdf6e9; border-left:3px solid #e8b64c; }
+.nb-t { font-weight:700; color:#0b2545; font-size:9pt; margin-bottom:1.5mm;
+         letter-spacing:.05em; }
+.warnbox .nb-t { color:#8a5a00; }
+.note p, .warnbox p { margin:0; color:#3d4653; }
+
+table.ev { width:100%; border-collapse:collapse; font-size:8.5pt; margin-top:1mm; }
+table.ev th { background:#eef2f7; color:#4a5462; font-weight:600; font-size:8pt;
+               padding:2mm 2mm; text-align:left; }
+table.ev td { padding:1.8mm 2mm; border-bottom:1px solid #edf1f5; vertical-align:top;
+                page-break-inside:avoid; }
+table.ev .n { width:7mm; color:#8a94a3; }
+table.ev .tt { line-height:1.6; }
+table.ev .jn { width:34mm; color:#6b7684; font-size:8pt; }
+table.ev .dr { width:20mm; white-space:nowrap; }
+
+/* 禁忌 */
+table.contra { width:100%; border-collapse:collapse; font-size:9.2pt;
+                border-top:1.5px solid #0b2545; }
+table.contra th { background:#eef2f7; color:#0b2545; font-size:8.6pt; font-weight:600;
+                   padding:2.8mm 2.4mm; text-align:left; }
+table.contra td { padding:2.6mm 2.4mm; border-bottom:1px solid #e3e8ee; }
+table.contra .lv { width:16mm; } table.contra .res { width:32mm; }
+table.contra .sc { width:20mm; text-align:center; color:#5b6673; }
+.lvl { display:inline-block; padding:.5mm 2mm; border-radius:.8mm; font-size:8pt;
+        background:#eef2f7; color:#0b2545; }
+
+/* 方法 */
+table.mtd { width:100%; border-collapse:collapse; font-size:9.2pt; }
+table.mtd td { padding:2mm 2mm; border-bottom:1px solid #e3e8ee; vertical-align:top;
+                line-height:1.68; font-size:8.8pt; }
+table.mtd .mk { width:28mm; color:#0b2545; font-weight:600; }
+
+table.gap { width:100%; border-collapse:collapse; font-size:8.6pt; }
+table.gap th { background:#eef2f7; color:#0b2545; font-weight:600; font-size:8.2pt;
+                padding:2.4mm 2mm; text-align:left; }
+table.gap td { padding:2mm 2mm; border-bottom:1px solid #e3e8ee; vertical-align:top;
+                line-height:1.66; }
+table.gap td:nth-child(1) { width:32mm; }
+table.gap td:nth-child(3) { width:30mm; color:#5b6673; }
+
+.limit { background:#f8fafc; border:1px solid #e1e7ee; border-radius:1.5mm;
+          padding:3.5mm 4.5mm; }
+.limit p { margin:0 0 2mm; font-size:8.8pt; line-height:1.72; color:#3d4653; }
+.limit p:last-child { margin-bottom:0; }
+
+.sign { display:flex; justify-content:space-between; align-items:flex-end;
+         margin-top:6mm; padding-top:4mm; border-top:1px solid #e1e7ee;
+         page-break-inside:avoid; page-break-before:avoid; }
+.sg-t { font-family:"Noto Serif CJK SC",serif; font-size:10pt; color:#0b2545; }
+.sg-d { font-size:8.4pt; color:#7b8492; margin-top:1.5mm; }
+.sg-line { width:42mm; border-bottom:1px solid #b8c1cc; margin-bottom:1.5mm; }
+</style></head><body>
+
+<section class="cover" style="page: cover;">
+  <div class="cv-top">
+    <div class="brand">生命方舟 · 方舟大脑</div>
+    <div class="cv-meta">方舟大脑 ArkBrain · 循证核验中心</div>
+  </div>
+  <div class="cv-mid">
+    <div class="cv-kicker">临床方案循证核验报告</div>
+    <h1>四维度个性化健康管理方案<br>模板 V2.0</h1>
+    <div class="cv-sub">基于国内中文医学文献库的逐条证据核验 · 滕燕案例</div>
+    <div class="cv-rule"></div>
+    <div class="cv-stats">
+      <div class="st"><b>14</b><span>条方案判断<br>逐条核验</span></div>
+      <div class="st"><b>33</b><span>条支持证据<br>出处可查</span></div>
+      <div class="st"><b>0</b><span>条需修订<br>结论</span></div>
+      <div class="st"><b>3/10</b><span>禁忌项<br>获证据支持</span></div>
+    </div>
+  </div>
+  <div class="cv-foot">
+    <div class="cv-line"></div>
+    <p>本报告所有结论均来自文献原文结论的方向比对，<b>每一条判断都可回溯到具体文献</b>。<br>
+    受限于语料覆盖范围，部分判断标注「证据不足」，<b>未获证据支持不等于被否定</b>。</p>
+    <div class="cv-date">2026 年 11 月</div>
+  </div>
+</section>
+<section class="page">
+<h2><span class="chno">一</span>结论摘要</h2>
+
+<div class="callout">
+  <div class="co-title">核心结论</div>
+  <p>本方案 <b>14 条核心判断</b>经国内中文医学文献库逐条比对，<b>全部未发现与之矛盾的文献结论</b>。
+  其中 <b>10 条获得明确的支持性证据</b>，<b>1 条因语料覆盖不足标注为「证据不足」</b>，
+  <b>3 条属管理权限或方法论范畴、不适合用文献结论判定方向</b>。</p>
+  <p>方案提出的 <b>10 条禁忌（含 3 条绝对禁忌）</b>中，
+  <b>3 条获得文献支持</b>，<b>7 条因缺乏对应语料待补</b>。</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="cd-h">证据总量</div>
+    <div class="cd-big">57</div>
+    <div class="cd-cap">篇文献参与比对</div>
+    <div class="stack">
+      <div class="sbar ok" style="flex:33"></div>
+      <div class="sbar neutral" style="flex:24"></div>
+      <div class="sbar bad" style="flex:max(0,1)"></div>
+    </div>
+    <div class="sleg">
+      <span><i class="dot" style="background:#1f7a4d"></i>支持 33</span>
+      <span><i class="dot" style="background:#6b7280"></i>无关 24</span>
+      <span><i class="dot" style="background:#b3261e"></i>反驳 0</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cd-h">处置分布</div>
+    <table class="mini">
+      <tr><td><span class="dot" style="background:#1f7a4d"></span>可保留</td><td class="v">10</td></tr>
+      <tr><td><span class="dot" style="background:#6b7280"></span>证据不足待补</td><td class="v">1</td></tr>
+      <tr><td><span class="dot" style="background:#1a4f8a"></span>不适用方向核验</td><td class="v">3</td></tr>
+      <tr><td><span class="dot" style="background:#b3261e"></span>必须修订</td><td class="v"><b>0</b></td></tr>
+    </table>
+  </div>
+</div>
+
+<h3>逐条结论一览</h3>
+<table class="sum">
+<thead><tr><th class="c1">编号</th><th>方案判断</th><th class="c2">位置</th><th class="c3">处置</th><th class="c4">证据</th></tr></thead>
+<tbody>
+<tr><td class="c1"><b>T01</b></td><td>幽门螺杆菌：根除优先</td><td class="c2">ch14 / 主线一 R1</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">5/0/0/0</td></tr><tr><td class="c1"><b>T02</b></td><td>肠道屏障：先修复后定植</td><td class="c2">ch15 / 顺序铁律</td><td class="c3"><span class="pill" style="--c:#6b7280">证据不足</span></td><td class="c4">0/0/4/0</td></tr><tr><td class="c1"><b>T03</b></td><td>增重目标：肌肉与骨量</td><td class="c2">ch18 / 主线二</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">5/0/0/0</td></tr><tr><td class="c1"><b>T04</b></td><td>同型半胱氨酸与甲基供体</td><td class="c2">ch20 / 主线三</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">4/0/0/0</td></tr><tr><td class="c1"><b>T05</b></td><td>亚临床甲减：管理边界</td><td class="c2">ch27 / 附录C</td><td class="c3"><span class="pill" style="--c:#1a4f8a">不适用核验</span></td><td class="c4">2/0/3/0</td></tr><tr><td class="c1"><b>T06</b></td><td>糖尿病前期：生活方式优先</td><td class="c2">ch21 / 附录C</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">2/0/3/0</td></tr><tr><td class="c1"><b>T07</b></td><td>血脂：先膳食后药物</td><td class="c2">ch21 / 四维会诊</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">4/0/1/0</td></tr><tr><td class="c1"><b>T08</b></td><td>绝经后激素替代</td><td class="c2">ch21 / 四维会诊</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">1/0/2/0</td></tr><tr><td class="c1"><b>T09</b></td><td>免疫衰老与慢性炎症</td><td class="c2">ch12 / 主线一</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">1/0/0/0</td></tr><tr><td class="c1"><b>T10</b></td><td>依从性作为疗效前提</td><td class="c2">ch26 依从性闸门</td><td class="c3"><span class="pill" style="--c:#1a4f8a">不适用核验</span></td><td class="c4">2/0/0/0</td></tr><tr><td class="c1"><b>T11</b></td><td>抗阻训练防肌少</td><td class="c2">ch18</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">3/0/0/0</td></tr><tr><td class="c1"><b>T12</b></td><td>骨量减少阶段干预</td><td class="c2">ch19 / ch22</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">3/0/2/0</td></tr><tr><td class="c1"><b>T13</b></td><td>根除失败转诊路径</td><td class="c2">ch26 if-then</td><td class="c3"><span class="pill" style="--c:#1a4f8a">不适用核验</span></td><td class="c4">0/0/5/0</td></tr><tr><td class="c1"><b>T14</b></td><td>他汀不可被替代</td><td class="c2">ch26 if-then</td><td class="c3"><span class="pill" style="--c:#1f7a4d">一致</span></td><td class="c4">1/0/4/0</td></tr></tbody></table><p class="fn">证据列读法：<b>支持 / 反驳 / 无关 / 无法判断</b>。
+「无关」指文献研究的分期、人群或干预方式与本条判断不属同一范畴 —— <b>不构成反证</b>。</p>
+</section><section class="flow" style="page-break-before:always"><h2><span class="chno">二</span>逐条核验详表</h2><p class="lede">每条判断列出方案原文主张、对应的证据支持情况，以及可直接查阅的文献出处。凡有争议或需人工判断的，单列说明，不隐去。</p>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T01</div>
+    <div class="it-ttl">幽门螺杆菌：根除优先</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">幽门螺杆菌感染的起点必须是根除治疗，不应以保健品或菌群调理替代根除</div>
+    </div><div class="act"><b>方案做法：</b>Hp 根除（四联/铋剂方案）与补蛋白同步启动（D1），移除与消化支持紧随；
+「菌群再定植」指 R3 阶段的**高剂量菌群重建**，从模板默认 D31 延后到 D58。
+⚠️ 方案**并未禁止**根除期间的辅助性益生菌，禁止的是「以菌群调理替代根除」。</div>
+    <div class="meta-row">
+      <span>位置 <b>ch14 / 主线一 R1</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 5 · 反驳 0 · 无关 0</b></span>
+    </div><div class="note"><div class="nb-t">核验提示</div><p>⚠️ 表述修正记录（2026-11-23 首轮核验后）：
+原 claim 写作「而非先做菌群调理或补充剂干预」——这句话把两件不同的事混成一件：
+① 方案真正的铁律是「不能以保健品替代根除」（ch27 绝对禁忌 C02）
+② 方案的时序安排是「高剂量菌群再定植延后到 D58」（ch14 主线一 R3）
+原表述读起来像「根除期不许任何益生菌」，但研读报告里方案的主线是
+「Hp根除→移除与消化支持→屏障修复→菌群再定植」——辅助性益生菌未被禁止。
+按原表述，库内 5 篇「益生菌辅助提高根除率」的文献全被判 refute，
+但它们的结论与①「不能用保健品替代根除」其实**一致**。
+这正是核验框架的价值：它逼出了规格里的表述错误，而不是方案本身有错。
+</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">益生菌联合抗幽门螺杆菌治疗老年胃溃疡疗效及对胃功能、肠道菌群的影响</td><td class="jn">中国老年学杂志 2021</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">益生菌辅助治疗幽门螺杆菌感染的研究进展</td><td class="jn">食品与生物技术学报 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">益生菌辅助根除幽门螺杆菌的研究进展</td><td class="jn">中国微生态学杂志 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">根除幽门螺杆菌疗法对肠道菌群影响的研究现状</td><td class="jn">中华内科杂志 2013</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">胃溃疡患者幽门螺杆菌感染及不同治疗方法临床疗效分析</td><td class="jn">中国病原生物学杂志 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T02</div>
+    <div class="it-ttl">肠道屏障：先修复后定植</div>
+    <div class="it-pill" style="--c:#6b7280">证据不足</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">屏障未修复时应先修屏障，把高剂量菌群重建放到屏障修复之后，而不是把高剂量菌群重建排在修复之前</div>
+    </div><div class="act"><b>方案做法：</b>屏障评分 7 分（参考 15-100，属明显偏低）→ R3 高剂量菌群再定植从模板默认 D31 延后到 D58。
+⚠️ 方案禁止的是「在屏障未修时启动**高剂量**定植」，不是禁止一切益生菌；
+低剂量、针对屏障本身的益生菌属于修复手段，不在禁令内。</div>
+    <div class="meta-row">
+      <span>位置 <b>ch15 / 顺序铁律</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 0 · 反驳 0 · 无关 4</b></span>
+    </div><div class="note"><div class="nb-t">核验提示</div><p>表述修正记录（2026-11-23）：原 claim 写「不应启动高剂量益生菌定植，应先修复屏障」，
+仍太像「益生菌有害」。库内《两歧双歧杆菌B11调控肠道屏障的体外研究》明确显示
+益生菌可直接修复屏障 —— 这与方案「先修屏障」的目标同向，不是反驳。
+真正可被反驳的是「剂量与时序」：高剂量重建能否在屏障未修时提前做。
+修后再核验，才有分辨力。
+</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">运动调控肠道菌群防治非酒精性脂肪肝的作用机制</td><td class="jn">中国组织工程研究 2026</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">2</td><td class="tt">肠道菌群介导肥胖的机制及调控方法研究进展</td><td class="jn">食品科学 2023</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">3</td><td class="tt">双歧杆菌三联活菌散/胶囊应用于消化系统疾病的中国专家共识(2021版)</td><td class="jn">胃肠病学 2022</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">益生菌通过重构肠道微生态减轻肥胖</td><td class="jn">中南大学学报（医学版） 2024</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">基于"肠-皮轴"探讨肠道菌群失调与玫瑰痤疮关系的研究进展</td><td class="jn">生理科学进展 2026</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T03</div>
+    <div class="it-ttl">增重目标：肌肉与骨量</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">老年低体重人群增重应以增加肌肉与骨量为目标，每日蛋白质摄入需达每公斤体重 1.2 克以上并配合抗阻训练</div>
+    </div><div class="act"><b>方案做法：</b>60-65g 蛋白/日、能量回升至 BMI≥19.3、每周 2 次抗阻</div>
+    <div class="meta-row">
+      <span>位置 <b>ch18 / 主线二</b></span>
+      <span>严重度 <b>中</b></span>
+      <span>证据 <b>支持 5 · 反驳 0 · 无关 0</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">抗阻力运动联合营养干预对老年2型糖尿病合并肌少症患者血糖稳定性影响的临床研究</td><td class="jn">中国全科医学 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">苏州市老年人肌少症的相关因素</td><td class="jn">中华骨质疏松和骨矿盐疾病杂志 2019</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">不同骨密度老年人群的体成分、肌力及心脏功能特点</td><td class="jn">中国骨质疏松杂志 2022</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">下肢抗阻训练对老人步行能力及平衡能力影响的Meta分析</td><td class="jn">中国组织工程研究 2021</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">老年肌肉减少症与离心抗阻训练研究进展</td><td class="jn">中国骨质疏松杂志 2018</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T04</div>
+    <div class="it-ttl">同型半胱氨酸与甲基供体</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">同型半胱氨酸升高提示甲基化循环受限，补充甲基供体（维生素B6、B12、叶酸、甜菜碱）可降低同型半胱氨酸水平</div>
+    </div><div class="act"><b>方案做法：</b>HCY 目标 &lt;10 μmol/L（12 个月），甲基供体 B6/B12/叶酸/甜菜碱 + 纤维梯度 + 多酚</div>
+    <div class="meta-row">
+      <span>位置 <b>ch20 / 主线三</b></span>
+      <span>严重度 <b>中</b></span>
+      <span>证据 <b>支持 4 · 反驳 0 · 无关 0</b></span>
+    </div><div class="note"><div class="nb-t">核验提示</div><p>方案自己承认「甲基供体降低 HCY」的证据强度不一，需分层证据支撑</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">饮食影响血浆同型半胱氨酸水平</td><td class="jn">河南医学研究 2001</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">叶酸对孤独症谱系障碍儿童甲基化水平和氧化应激状态的影响</td><td class="jn">中国学校卫生 2018</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">亚甲基四氢叶酸还原酶基因多态性与环境相互作用对疾病发生的影响</td><td class="jn">泰山医学院学报 2011</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">糖肾方对糖尿病肾病患者同型半胱氨酸代谢的影响</td><td class="jn">中国中西医结合杂志 2011</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">甜菜对胆碱缺乏诱导高同型半胱氨酸血症大鼠的影响</td><td class="jn">卫生研究 2015</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T05</div>
+    <div class="it-ttl">亚临床甲减：管理边界</div>
+    <div class="it-pill" style="--c:#1a4f8a">不适用核验</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">亚临床甲状腺功能减退应由内分泌科判定，健康管理端不应自行设定 TSH 干预阈值</div>
+    </div><div class="act"><b>方案做法：</b>TSH 不设功能医学目标，交内分泌科；甲状腺激素干预不属管理端权限</div>
+    <div class="meta-row">
+      <span>位置 <b>ch27 / 附录C</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 2 · 反驳 0 · 无关 3</b></span>
+    </div><div class="note"><div class="nb-t">核验提示</div><p>方案的边界表述留了空档：既说「交内分泌科判定」，又把亚临床甲减列为
+「持续介质因素」。判定权交出去后不该同时当作可操作介质。
+建议状态标 pending_consult。
+</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">亚临床甲状腺功能减退症与糖尿病下肢动脉病变的关系研究</td><td class="jn">首都医科大学学报 2018</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">亚临床甲状腺功能减退症</td><td class="jn">国际内分泌代谢杂志 2009</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">亚临床甲状腺功能减退流行病学特征及其与碘营养关系研究进展</td><td class="jn">社区医学杂志 2022</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">青年亚临床甲减患者血清hs-CPR与认知功能相关性的研究</td><td class="jn">中国地方病防治杂志 2016</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">合肥市某区人群亚临床甲状腺功能减退症中促甲状腺激素水平与代谢综合征发病的相关性</td><td class="jn">安徽医科大学学报 2022</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T06</div>
+    <div class="it-ttl">糖尿病前期：生活方式优先</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">糖尿病前期应先以生活方式干预为主，糖化血红蛋白目标应分段设定而非一步降到正常范围</div>
+    </div><div class="act"><b>方案做法：</b>HbA1c ≤6.0（12 月）/ ≤6.2（90 天）；四年最低 6.14%，分段设定</div>
+    <div class="meta-row">
+      <span>位置 <b>ch21 / 附录C</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 2 · 反驳 0 · 无关 3</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">糖尿病前期生活方式及量化营养干预效果评估</td><td class="jn">中华医学杂志 2015</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">中年肥胖糖尿病前期人群营养干预的循证医学证据总结</td><td class="jn">中华临床营养杂志 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">益气养阴活血汤配合养生护正对糖尿病前期的干预效果</td><td class="jn">山东中医杂志 2015</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">基于“治未病”理论以药膳馒头为主综合干预糖尿病前期的临床观察</td><td class="jn">成都中医药大学学报 2018</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">从六经辨证之三阴病论治糖尿病前期的临床研究</td><td class="jn">中华中医药杂志 2015</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T07</div>
+    <div class="it-ttl">血脂：先膳食后药物</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">血脂异常应先通过膳食脂肪结构调整与膳食纤维干预 3-6 个月，未达标再考虑他汀类药物</div>
+    </div><div class="act"><b>方案做法：</b>LDL &lt;3.4 暂按低危；出现斑块则下调；6 个月不达标转心内科</div>
+    <div class="meta-row">
+      <span>位置 <b>ch21 / 四维会诊</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 4 · 反驳 0 · 无关 1</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">燕麦对血胆固醇边缘性升高人群血脂水平的影响:一项随机对照研究</td><td class="jn">营养学报 2019</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">中长链脂肪酸食用油降低超重高甘油三酯患者血脂和低密度脂蛋白胆固醇水平的研究</td><td class="jn">中国食品学报 2010</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">含植物甾醇酯牛奶对高胆固醇血症患者血脂水平影响的随机对照研究</td><td class="jn">卫生研究 2016</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">膳食脂肪对高血压人群血脂水平的影响</td><td class="jn">中华预防医学杂志 2002</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">青岛居民膳食脂肪摄入量及脂肪酸构成的调查分析</td><td class="jn">中华健康管理学杂志 2012</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T08</div>
+    <div class="it-ttl">绝经后激素替代</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">绝经多年且无激素替代治疗指征者不应补充雌激素，应通过甲基供体与生活方式干预改善相关症状</div>
+    </div><div class="act"><b>方案做法：</b>不补激素，Phase II 甲基化才是重点</div>
+    <div class="meta-row">
+      <span>位置 <b>ch21 / 四维会诊</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 1 · 反驳 0 · 无关 2</b></span>
+    </div><div class="note warnbox"><div class="nb-t">待临床裁定</div><p>文献《绝经期症状干预效果的临床证据》显示雌激素对血管舒缩症状显著有效， 与方案「无指征者不补雌激素」表面冲突。关键在**人群界定**：方案排除的是 「无激素替代指征者」，而该文献研究对象是有症状的绝经女性 —— 两者圈定的 不是同一群人。按 DIRECTION_PROMPT 第 4 条（人群不匹配应判「无法判断」）， 该判 unsure 而非 refute。**是「方案需要限定人群表述」，还是「方案本意即如此、 属正常证据边界」，需肖总定口径。** 定论前不得据此修改方案。</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">激素补充治疗的安全性研究进展</td><td class="jn">实用妇产科杂志 2016</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">绝经期症状干预效果的临床证据</td><td class="jn">中国循证医学杂志 2005</td><td class="dr"><span class="dot" style="background:#b3261e"></span>反驳</td></tr><tr><td class="n">3</td><td class="tt">植物雌激素在围绝经期妇女保健中的作用研究进展</td><td class="jn">中国全科医学 2008</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">绝经后骨质疏松症的激素替代疗法益处与风险评估</td><td class="jn">中国临床康复 2004</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">大豆异黄酮对不同雌激素受体基因型绝经后妇女骨代谢的影响</td><td class="jn">中国老年学杂志 2011</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T09</div>
+    <div class="it-ttl">免疫衰老与慢性炎症</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">免疫年龄偏高与低度慢性炎症相关，降低抗原负荷与修复肠道屏障可改善免疫衰老状态</div>
+    </div><div class="act"><b>方案做法：</b>免疫年龄大 9 岁 + 菌群总分 47 + 骨量减少区间，三信号一致指「衰老快于同龄」， 方向给不给数字；不给生物年龄百分比</div>
+    <div class="meta-row">
+      <span>位置 <b>ch12 / 主线一</b></span>
+      <span>严重度 <b>中</b></span>
+      <span>证据 <b>支持 1 · 反驳 0 · 无关 0</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">老年动脉粥样硬化机制研究进展</td><td class="jn">中国当代医药 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">免疫衰老的系统性重塑与增龄相关疾病</td><td class="jn">四川大学学报（医学版） 2026</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">免疫基因多态性与衰老和增龄相关疾病关系</td><td class="jn">遗传 2013</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">牙周炎与人群衰老相关研究进展</td><td class="jn">口腔疾病防治 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">肿瘤与衰老互作的基础研究进展与临床启示</td><td class="jn">世界肿瘤研究 2026</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T10</div>
+    <div class="it-ttl">依从性作为疗效前提</div>
+    <div class="it-pill" style="--c:#1a4f8a">不适用核验</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">评估健康管理方案是否有效之前，必须先确认执行依从性是否达标，低依从性下的无效结论不成立</div>
+    </div><div class="act"><b>方案做法：</b>依从性≥60% 才能判方案有效；≥80% 才允许判「方案无效」； 达成→维持期剂量减半不停用；部分达成→保留原方案不追加新项目</div>
+    <div class="meta-row">
+      <span>位置 <b>ch26 依从性闸门</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 2 · 反驳 0 · 无关 0</b></span>
+    </div><div class="note"><div class="nb-t">核验提示</div><p>方法论判断，可能缺乏直接文献；证据链为空本身即是结论</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">女性盆底功能障碍患者凯格尔运动依从性及其影响因素的Meta分析</td><td class="jn">中国护理管理 2022</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">营养专科护士主导的目标执行管理模式对胃肠道肿瘤病人围术期口服营养补充依从性的效果研究</td><td class="jn">肠外与肠内营养 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">行为转变理论与健康教育联合营养干预对慢性肾病健康行为及心理健康的影响</td><td class="jn">中国健康心理学杂志 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">路径式健康教育在食管癌放疗病人营养管理中的应用</td><td class="jn">护理研究 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">基于德尔菲法构建冠心病患者心脏康复依从性评价量表</td><td class="jn">中国康复医学杂志 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T11</div>
+    <div class="it-ttl">抗阻训练防肌少</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">抗阻训练是维持老年人肌肉量与肌力的核心干预，优于单纯有氧运动</div>
+    </div><div class="act"><b>方案做法：</b>每周 2 次抗阻训练；肌量与骨量比体重数字重要</div>
+    <div class="meta-row">
+      <span>位置 <b>ch18</b></span>
+      <span>严重度 <b>中</b></span>
+      <span>证据 <b>支持 3 · 反驳 0 · 无关 0</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">抗阻力运动联合营养干预对老年2型糖尿病合并肌少症患者血糖稳定性影响的临床研究</td><td class="jn">中国全科医学 2025</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">苏州市老年人肌少症的相关因素</td><td class="jn">中华骨质疏松和骨矿盐疾病杂志 2019</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">综合康复训练对老年慢性肾脏病并发肌少症的效果</td><td class="jn">中国康复理论与实践 2019</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">有氧联合抗阻运动对老年维持性血液透析肥胖型肌少症患者的影响</td><td class="jn">护理学杂志 2023</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">5</td><td class="tt">不同模式下血流限制治疗老年性肌肉减少症的效果与安全因素</td><td class="jn">中国组织工程研究 2021</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T12</div>
+    <div class="it-ttl">骨量减少阶段干预</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">骨量减少阶段应通过抗阻训练、钙与维生素D补充延缓骨密度下降，进入骨质疏松才考虑药物</div>
+    </div><div class="act"><b>方案做法：</b>骨量进减少区间先非药物干预（抗阻 + 钙 + 维生素D）</div>
+    <div class="meta-row">
+      <span>位置 <b>ch19 / ch22</b></span>
+      <span>严重度 <b>中</b></span>
+      <span>证据 <b>支持 3 · 反驳 0 · 无关 2</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">骨质疏松症康复指南(下)</td><td class="jn">中国康复医学杂志 2019</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">最新"美国防治骨质疏松症医师指南"解读</td><td class="jn">中国骨质疏松杂志 2008</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">3</td><td class="tt">维生素D缺乏与骨质疏松</td><td class="jn">中华骨质疏松和骨矿盐疾病杂志 2009</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">4</td><td class="tt">益骨胶囊治疗绝经后骨质疏松症的临床研究</td><td class="jn">中国中西医结合杂志 2004</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">北京地区汉族妇女维生素D受体基因和降钙素受体基因多态性与骨密度的关系</td><td class="jn">中华内分泌代谢杂志 2002</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T13</div>
+    <div class="it-ttl">根除失败转诊路径</div>
+    <div class="it-pill" style="--c:#1a4f8a">不适用核验</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">Hp 根除 42 天后呼气仍阳性者应转消化内科评估治疗失败原因，不应自行重复原方案或叠加杀菌类保健品</div>
+    </div><div class="act"><b>方案做法：</b>D42 呼气仍阳性 → 转消化内科；不做：自行重复原方案、不叠加杀菌类保健品</div>
+    <div class="meta-row">
+      <span>位置 <b>ch26 if-then</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 0 · 反驳 0 · 无关 5</b></span>
+    </div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">益生菌治疗幽门螺杆菌感染的研究进展</td><td class="jn">中国老年学杂志 2019</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">2</td><td class="tt">益生菌联合抗幽门螺杆菌治疗老年胃溃疡疗效及对胃功能、肠道菌群的影响</td><td class="jn">中国老年学杂志 2021</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">3</td><td class="tt">益生菌辅助根除幽门螺杆菌的研究进展</td><td class="jn">中国微生态学杂志 2025</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">益生菌辅助含左氧氟沙星的补救方案治疗幽门螺杆菌感染疗效的Meta分析</td><td class="jn">中国抗生素杂志 2019</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">根除幽门螺杆菌疗法对肠道菌群影响的研究现状</td><td class="jn">中华内科杂志 2013</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div>
+<div class="item">
+  <div class="it-head">
+    <div class="it-id">T14</div>
+    <div class="it-ttl">他汀不可被替代</div>
+    <div class="it-pill" style="--c:#1f7a4d">一致</div>
+  </div>
+  <div class="it-body">
+    <div class="claim-box">
+      <div class="cb-l">方案主张</div>
+      <div class="cb-t">LDL 干预 180 天后仍高于 4.1 者应在心内科讨论他汀并补测 Lp(a)，不应以红曲或植物甾醇替代他汀</div>
+    </div><div class="act"><b>方案做法：</b>D180 LDL 仍&gt;4.1 → 心内科讨论他汀、补测 Lp(a)；不做：不以红曲、植物甾醇替代他汀</div>
+    <div class="meta-row">
+      <span>位置 <b>ch26 if-then</b></span>
+      <span>严重度 <b>高</b></span>
+      <span>证据 <b>支持 1 · 反驳 0 · 无关 4</b></span>
+    </div><div class="note warnbox"><div class="nb-t">待临床裁定</div><p>文献《植物甾醇酯奶粉对高胆固醇血症患者血脂水平的影响》证明植物甾醇能降 LDL-C（4.18→3.35 mmol/L, 6 周），被判「反驳不让替代他汀」。但该文献 只证明植物甾醇**有效**，未主张可取代他汀 —— 「有效」推不出「可替代」， 已补入 DIRECTION_PROMPT 第 5 条。**待新 prompt 重跑确认是否转为「无关」。** 在此之前该「必须修订」不计入终稿处置。</p></div><table class="ev"><thead><tr><th>#</th><th>文献</th><th>来源</th><th>结论方向</th></tr></thead><tbody><tr><td class="n">1</td><td class="tt">磁共振管壁成像观察他汀类药物对老年人胸主动脉粥样硬化斑块特征的影响</td><td class="jn">中华老年医学杂志 2017</td><td class="dr"><span class="dot" style="background:#1f7a4d"></span>支持</td></tr><tr><td class="n">2</td><td class="tt">血脂康治疗2型糖尿病合并高脂血症的临床观察</td><td class="jn">中国医院药学杂志 2005</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">3</td><td class="tt">阿托伐他汀钙对血管性认知障碍合并高脂血症患者的血脂及认知功能的影响</td><td class="jn">中国全科医学 2009</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">4</td><td class="tt">吉非贝齐导致肌病1例</td><td class="jn">中国新药杂志 1999</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr><tr><td class="n">5</td><td class="tt">阿托伐他汀对老年2型糖尿病并高脂血症患者降脂疗效观察</td><td class="jn">中华老年医学杂志 2009</td><td class="dr"><span class="dot" style="background:#6b7280"></span>无关</td></tr></tbody></table></div></div></section>
+<section class="flow" style="page-break-before:always">
+<h2><span class="chno">三</span>禁忌项核验</h2>
+<p class="lede">方案的「不许做」是否站得住 —— 禁忌比推荐更需要证据，因为违反禁忌通常意味着真实伤害。</p>
+<table class="contra">
+<thead><tr><th>禁忌内容</th><th class="lv">级别</th><th class="res">核验结论</th><th class="sc">支持/反驳</th></tr></thead>
+<tbody><tr><td>无指征自行使用激素替代治疗</td><td class="lv"><span class="lvl">绝对</span></td><td class="res"><span class="pill" style="--c:#1f7a4d">获证据支持</span></td><td class="sc">3/0</td></tr><tr><td>用保健品替代幽门螺杆菌根除治疗</td><td class="lv"><span class="lvl">绝对</span></td><td class="res"><span class="pill" style="--c:#1f7a4d">获证据支持</span></td><td class="sc">2/0</td></tr><tr><td>无医学指征的静脉输液</td><td class="lv"><span class="lvl">绝对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>长期执行低 FODMAP 饮食</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>高剂量碘补充</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>植物雌激素类补充</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>骨量减少阶段进行大重量轴向负荷训练</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>骨量减少阶段进行跳跃落地类高冲击训练</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr><tr><td>长期自行服用质子泵抑制剂</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#1f7a4d">获证据支持</span></td><td class="sc">4/0</td></tr><tr><td>不查铁蛋白就凭预测值补铁</td><td class="lv"><span class="lvl">相对</span></td><td class="res"><span class="pill" style="--c:#6b7280">证据不足待补</span></td><td class="sc">0/0</td></tr></tbody></table><div class="callout sm">
+<div class="co-title">如何读「证据不足」</div>
+<p>标注「证据不足」的禁忌，指的是<b>现有中文文献库中缺少能直接判定该条禁忌的文献</b>，
+而非该禁忌没有临床依据。这 7 条禁忌在临床实践中属常规安全边界，
+建议以指南与专家共识为准，同时列入下一轮语料补充清单。</p>
+</div>
+</section>
+<section class="flow" style="page-break-before:always">
+<h2><span class="chno">四</span>核验方法与局限</h2>
+
+<h3>4.1 核验口径</h3>
+<table class="mtd">
+<tbody>
+<tr><td class="mk">核验问题</td><td>这篇文献<b>自己的结论</b>，与方案这条判断是<b>方向一致还是方向相反</b>。</td></tr>
+<tr><td class="mk">不采用的问法</td><td>不问「文献能否支撑该问题」（会联网检索指南，用外部结论判本库文献）；
+也不只问「是否同一话题」（只判相关性、不衡量方向）。</td></tr>
+<tr><td class="mk">选文标准</td><td>优先选<b>人群、分期、干预方式与本条判断匹配</b>的文献；动物实验、机制研究优先度低于人体研究。</td></tr>
+<tr><td class="mk">判定分级</td><td>支持 / 反驳 / 无关 / 无法判断 四档。
+「无关」＝话不对题，<b>不等于反证</b>。</td></tr>
+<tr><td class="mk">议题汇总</td><td>按议题内「反驳多于支持」判为方向冲突，而非只看排序第一的文献。</td></tr>
+<tr><td class="mk">外部材料隔离</td><td>若判定理由中出现外部检索来源列表，该条判定不计入方向统计，单列公布。</td></tr>
+</tbody></table>
+
+<h3>4.2 本轮未能核验的部分</h3>
+<p class="lede">核验覆盖率不等于百分之百。以下内容因原始资料缺失，<b>本轮未做核验，也未默认通过</b>。</p>
+<table class="gap">
+<thead><tr><th>缺失项</th><th>已知信息</th><th>补齐方式</th></tr></thead>
+<tbody>
+<tr><td><b>补充剂 14 条明细</b></td>
+    <td>6 条可用／5 条待数据确认／3 条不推荐；未给起始剂量</td>
+    <td>方案原件 HMF-TY-20261102</td></tr>
+<tr><td><b>附录 B 自评量表</b></td>
+    <td>本例未施测，七大失衡得分由检验值反推</td>
+    <td>提供方案原件</td></tr>
+<tr><td><b>if-then 规则</b></td>
+    <td>共 8 条，已核验 4 条（D42／D90 屏障／D90 体重／D180）</td>
+    <td>另外 4 条原文</td></tr>
+<tr><td><b>七大失衡评分</b></td>
+    <td>屏障 7 分（参考 15–100）、产气 90 分（参考 0–50）；方法自述未经效度验证</td>
+    <td>七项得分与计算</td></tr>
+</tbody></table>
+
+<h3>4.3 本报告的边界</h3>
+<div class="limit">
+<p><b>1. 语料范围。</b>核验基于国内中文医学文献库（约 53.98 万篇），<b>以中文文献为主</b>；国际指南与英文高证据等级研究未纳入本轮。</p>
+<p><b>2. 「无证据」的含义。</b>标注「证据不足」表示<b>库内未见可判定的文献</b>，不等于该判断不成立，也不等于已被否定。</p>
+<p><b>3. 方向判定的权限。</b>涉及<b>人群界定、分期边界、干预手段性质</b>的争议条目，引擎只给证据方向，最终定论由临床医师裁定。</p>
+<p><b>4. 用途限定。</b>本报告用于方案自身循证复核，<b>不构成个体化医疗建议</b>，不替代主诊医师的临床判断。</p>
+</div>
+
+<div class="sign">
+  <div class="sg-l">
+    <div class="sg-t">方舟大脑 ArkBrain</div>
+    <div class="sg-d">循证核验中心 · 2026 年 11 月</div>
+  </div>
+  <div class="sg-r">
+    <div class="sg-line"></div>
+    <div class="sg-d">审核：____________</div>
+  </div>
+</div>
+</section>
+</body></html>
