@@ -156,3 +156,17 @@ yarn-error.log*
 corpus/**/*.bak-*
 corpus/**/*.bak2-*
 corpus/**/*.bak.*
+
+# ── 仓库安全闸门（COO 2026-12-06）：密钥与语料一律不进仓 ──
+# 语料只在本地/团队服务器；万方数据属付费许可，公开仓绝不能有
+corpus/
+# 任何环境变量备份（.env.bak / gateway.env.bak 等逐个触发过泄露风险）
+.backup/
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+id_rsa*
+id_ed25519*

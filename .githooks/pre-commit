@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# 预提交闸门：调用 scripts/guard/repo-guard.sh --staged
+set -uo pipefail
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+GUARD="$ROOT/scripts/guard/repo-guard.sh"
+[ -x "$GUARD" ] || exit 0
+exec "$GUARD" --staged
