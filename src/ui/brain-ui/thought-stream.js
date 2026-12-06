@@ -84,84 +84,146 @@ const TOOL_ZH = {
   music: "播放音乐",
 };
 
-const TOOL_ICON = {
-  send_message: "💬",
-  express: "🗣️",
-  read_file: "📄",
-  write_file: "✏️",
-  edit_file: "📝",
-  delete_file: "🗑️",
-  make_dir: "📁",
-  list_dir: "📂",
-  run_command: "⚡",
-  exec_command: "⚡",
-  kill_process: "🛑",
-  list_processes: "📋",
-  web_search: "🔎",
-  web_read: "🌐",
-  fetch_url: "🌐",
-  browser_read: "🧭",
-  browser_navigate: "🌐",
-  browser_navigate_back: "↩️",
-  browser_navigate_forward: "↪️",
-  browser_reload: "🔄",
-  browser_snapshot: "👀",
-  browser_find: "🔎",
-  browser_click: "👆",
-  browser_type: "⌨️",
-  browser_fill_form: "📝",
-  browser_select_option: "☑️",
-  browser_press_key: "⌨️",
-  browser_hover: "🖱️",
-  browser_drag: "↔️",
-  browser_wait_for: "⏳",
-  browser_handle_dialog: "💬",
-  browser_tabs: "🗂️",
-  browser_take_screenshot: "📸",
-  browser_console_messages: "🧪",
-  browser_resize: "↔️",
-  browser_close: "✕",
-  browser_clear_data: "⌫",
-  browser_set_display_mode: "↗️",
-  system_browser_open: "🧭",
-  search_memory: "🔍",
-  probe_memory: "🩺",
-  upsert_memory: "🧠",
-  merge_memories: "🧬",
-  downgrade_memory: "🌫️",
-  recall_memory: "💭",
-  skip_recognition: "⏭️",
-  skip_consolidation: "⏭️",
-  set_tick_interval: "⏱️",
-  speak: "🔊",
-  generate_lyrics: "🎵",
-  generate_music: "🎼",
-  generate_image: "🎨",
-  ui_set: "🎴",
-  focus_banner: "🎯",
-  set_task: "📋",
-  complete_task: "✅",
-  update_task_step: "↳",
-  schedule_reminder: "⏰",
-  manage_reminder: "⏰",
-  manage_prefetch_task: "📡",
-  set_location: "📍",
-  set_agent_name: "🪪",
-  set_security: "🔐",
-  delegate_to_agent: "🤝",
-  grant_agent_delegation: "🤝",
-  complete_startup_self_check: "🩺",
-  install_tool: "🔧",
-  install_software: "⬇️",
-  uninstall_tool: "🔧",
-  list_tools: "🧰",
-  connect_wechat: "🔗",
-  connect_feishu: "🪶",
-  media_mode: "🎬",
-  hotspot_mode: "🔥",
-  open_doc_panel: "📖",
-  person_card_mode: "🪪",
-  music: "🎶",
+const SVG_ATTRS = 'width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+const SVG_SMALL_ATTRS = 'width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+
+const SVG_GLYPHS = {
+  message: `<svg ${SVG_ATTRS}><path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H6l-3.5 2.5V4.5a1 1 0 0 1 1-1Z"/></svg>`,
+  speak: `<svg ${SVG_ATTRS}><path d="M3 6.5h2.5L9 3.5v9L5.5 9.5H3a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1Z"/><path d="M11.5 5.5a3.5 3.5 0 0 1 0 5"/><path d="M13.5 3.8a6 6 0 0 1 0 8.4"/></svg>`,
+  file: `<svg ${SVG_ATTRS}><path d="M4 2.5h5.5L12.5 5.5v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1Z"/><path d="M9.5 2.5v3h3"/><path d="M5.5 8.5h5M5.5 11h3.5"/></svg>`,
+  edit: `<svg ${SVG_ATTRS}><path d="M10.8 2.7a1.5 1.5 0 0 1 2.1 2.1l-6.7 6.7-2.7.6.6-2.7 6.7-6.7Z"/><path d="M9.5 4l2.5 2.5"/></svg>`,
+  trash: `<svg ${SVG_ATTRS}><path d="M3 4.5h10"/><path d="M6 2.5h4"/><path d="M4.5 4.5l.7 8.2a1 1 0 0 0 1 .8h3.6a1 1 0 0 0 1-.8l.7-8.2"/><path d="M6.8 7v4M9.2 7v4"/></svg>`,
+  folder: `<svg ${SVG_ATTRS}><path d="M2.5 4a1 1 0 0 1 1-1h3l1.5 1.5h4.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V4Z"/></svg>`,
+  terminal: `<svg ${SVG_ATTRS}><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M4.5 6.5 7 8.5 4.5 10.5"/><path d="M8.5 10.5h3"/></svg>`,
+  stop: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><rect x="6" y="6" width="4" height="4" rx="0.5"/></svg>`,
+  list: `<svg ${SVG_ATTRS}><path d="M5.5 4.5h8M5.5 8h8M5.5 11.5h8"/><circle cx="3" cy="4.5" r="0.6"/><circle cx="3" cy="8" r="0.6"/><circle cx="3" cy="11.5" r="0.6"/></svg>`,
+  search: `<svg ${SVG_ATTRS}><circle cx="7" cy="7" r="4.2"/><path d="M10.2 10.2 13.5 13.5"/></svg>`,
+  globe: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><path d="M2.8 8h10.4"/><path d="M8 2.5a8.5 8.5 0 0 1 0 11 8.5 8.5 0 0 1 0-11Z"/></svg>`,
+  compass: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><polygon points="10.2,5.8 8.8,8.8 5.8,10.2 7.2,7.2"/></svg>`,
+  arrowLeft: `<svg ${SVG_ATTRS}><path d="M12.5 8H4"/><path d="M7.5 4.5 4 8l3.5 3.5"/></svg>`,
+  arrowRight: `<svg ${SVG_ATTRS}><path d="M3.5 8H12"/><path d="M8.5 4.5 12 8l-3.5 3.5"/></svg>`,
+  refresh: `<svg ${SVG_ATTRS}><path d="M12.8 6A5 5 0 0 0 4 5.2"/><path d="M13 3v3h-3"/><path d="M3.2 10A5 5 0 0 0 12 10.8"/><path d="M3 13v-3h3"/></svg>`,
+  eye: `<svg ${SVG_ATTRS}><path d="M2 8s2.4-4 6-4 6 4 6 4-2.4 4-6 4-6-4-6-4Z"/><circle cx="8" cy="8" r="1.6"/></svg>`,
+  pointer: `<svg ${SVG_ATTRS}><path d="M4 2.5v9.5l2.6-2.4 1.8 3.6 1.5-.8-1.8-3.5H12L4 2.5Z"/></svg>`,
+  keyboard: `<svg ${SVG_ATTRS}><rect x="2" y="4" width="12" height="8" rx="1.5"/><path d="M4.5 7h1M7.5 7h1M10.5 7h1M5 9.8h6"/></svg>`,
+  checkSquare: `<svg ${SVG_ATTRS}><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 8.2 7.2 10 10.7 6.2"/></svg>`,
+  move: `<svg ${SVG_ATTRS}><path d="M8 2.5v11M2.5 8h11"/><path d="M6 4.5 8 2.5l2 2M6 11.5 8 13.5l2-2"/></svg>`,
+  clock: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.2l2.2 1.3"/></svg>`,
+  layers: `<svg ${SVG_ATTRS}><polygon points="8,2.5 13.5,5.5 8,8.5 2.5,5.5"/><path d="M2.5 8.2 8 11.2l5.5-3"/><path d="M2.5 10.8 8 13.8l5.5-3"/></svg>`,
+  camera: `<svg ${SVG_ATTRS}><rect x="2.2" y="4.5" width="11.6" height="8.5" rx="1.5"/><path d="M5.5 4.5 6.5 3h3l1 1.5"/><circle cx="8" cy="8.8" r="2"/></svg>`,
+  flask: `<svg ${SVG_ATTRS}><path d="M6.2 2.5h3.6M7 2.5v3.3l-3.6 6a1.2 1.2 0 0 0 1 1.7h7.2a1.2 1.2 0 0 0 1-1.7L9 5.8V2.5"/><path d="M5 10h6"/></svg>`,
+  close: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><path d="m6 6 4 4M10 6l-4 4"/></svg>`,
+  maximize: `<svg ${SVG_ATTRS}><path d="M9.5 3H13v3.5M6.5 13H3V9.5"/><path d="m13 3-4 4M3 13l4-4"/></svg>`,
+  brain: `<svg ${SVG_ATTRS}><path d="M6 3.2a2.2 2.2 0 0 0-2.5 2.2 2.1 2.1 0 0 0-.8 3.6 2.2 2.2 0 0 0 1.8 3.5H7.5V3.5A2 2 0 0 0 6 3.2Z"/><path d="M10 3.2a2.2 2.2 0 0 1 2.5 2.2 2.1 2.1 0 0 1 .8 3.6 2.2 2.2 0 0 1-1.8 3.5H8.5V3.5a2 2 0 0 1 1.5-.3Z"/></svg>`,
+  spark: `<svg ${SVG_ATTRS}><path d="m8 2.2 1.3 4 4 1.3-4 1.3-1.3 4-1.3-4-4-1.3 4-1.3 1.3-4Z"/></svg>`,
+  skip: `<svg ${SVG_ATTRS}><polygon points="3.5,4.2 8.5,8 3.5,11.8"/><polygon points="8.5,4.2 12.5,8 8.5,11.8"/></svg>`,
+  music: `<svg ${SVG_ATTRS}><path d="M6.5 11.8V4.2l6-1.2v7.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="11" cy="10.8" r="1.6"/></svg>`,
+  image: `<svg ${SVG_ATTRS}><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="5.8" cy="6.2" r="1"/><path d="m3.5 11.5 3-3 2.3 2 2-2.2 2.7 3.2"/></svg>`,
+  layout: `<svg ${SVG_ATTRS}><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M6.5 6.5V13"/></svg>`,
+  target: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="2.8"/><circle cx="8" cy="8" r="0.8"/></svg>`,
+  bell: `<svg ${SVG_ATTRS}><path d="M4.2 9.5V6.8a3.8 3.8 0 0 1 7.6 0v2.7l1.2 1.5H3l1.2-1.5Z"/><path d="M6.7 13a1.4 1.4 0 0 0 2.6 0"/></svg>`,
+  radio: `<svg ${SVG_ATTRS}><circle cx="8" cy="9" r="1.3"/><path d="M5.2 6.8a3.8 3.8 0 0 1 5.6 0"/><path d="M3.2 4.8a6.8 6.8 0 0 1 9.6 0"/><path d="M8 10.3v3"/></svg>`,
+  pin: `<svg ${SVG_ATTRS}><path d="M8 13.5s4-3.6 4-6.8a4 4 0 1 0-8 0c0 3.2 4 6.8 4 6.8Z"/><circle cx="8" cy="6.7" r="1.3"/></svg>`,
+  idCard: `<svg ${SVG_ATTRS}><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><circle cx="5.5" cy="7.5" r="1.3"/><path d="M3.8 10.8a2.2 2.2 0 0 1 3.4 0M9 6.8h3M9 9.2h2.2"/></svg>`,
+  shield: `<svg ${SVG_ATTRS}><path d="M8 2.3 12.8 4v3.8c0 3-2 4.9-4.8 5.9-2.8-1-4.8-2.9-4.8-5.9V4L8 2.3Z"/><path d="M6 8l1.5 1.5L10.3 6.7"/></svg>`,
+  users: `<svg ${SVG_ATTRS}><circle cx="6" cy="6" r="2"/><circle cx="11" cy="6.5" r="1.6"/><path d="M2.5 12.5a3.5 3.5 0 0 1 7 0M9.8 12.5a2.7 2.7 0 0 1 3.7-1.6"/></svg>`,
+  wrench: `<svg ${SVG_ATTRS}><path d="M10.2 3.2a3 3 0 0 0-3.5 4L3.2 10.7a1.3 1.3 0 0 0 1.8 1.8L8.5 9a3 3 0 0 0 4-3.5l-1.7 1.7-1.5-1.5 1.7-1.7Z"/></svg>`,
+  download: `<svg ${SVG_ATTRS}><path d="M8 2.5v7.5"/><path d="m5 7.5 3 3 3-3"/><path d="M3 12.5h10"/></svg>`,
+  link: `<svg ${SVG_ATTRS}><path d="M6.5 9.5 9.5 6.5"/><path d="M5.5 7 4 8.5a2.1 2.1 0 0 0 3 3l1.5-1.5"/><path d="M7.5 6 9 4.5a2.1 2.1 0 0 1 3 3L10.5 9"/></svg>`,
+  flame: `<svg ${SVG_ATTRS}><path d="M8.5 2.5c.3 2.1-1.3 3-1.3 4.7a1.8 1.8 0 0 0 3.3.9c.7 2.3-.7 5.2-3.2 5.4A3.8 3.8 0 0 1 4 9.6c0-2.4 1.9-3.9 4.5-7.1Z"/></svg>`,
+  book: `<svg ${SVG_ATTRS}><path d="M3 3.5h4.2a1.8 1.8 0 0 1 1.8 1.8v7.7a1.5 1.5 0 0 0-1.5-1.2H3V3.5Z"/><path d="M13 3.5H8.8A1.8 1.8 0 0 0 7 5.3v7.7a1.5 1.5 0 0 1 1.5-1.2H13V3.5Z"/></svg>`,
+  film: `<svg ${SVG_ATTRS}><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.5"/><path d="M5 3.2v9.6M11 3.2v9.6M2.2 6.5H5M2.2 9.5H5M11 6.5h2.8M11 9.5h2.8"/></svg>`,
+  cog: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="2.2"/><path d="M8 2.5v1.4M8 12.1v1.4M2.5 8h1.4M12.1 8h1.4M4.1 4.1l1 1M10.9 10.9l1 1M11.9 4.1l-1 1M5.1 10.9l-1 1"/></svg>`,
+  checkCircle: `<svg ${SVG_ATTRS}><circle cx="8" cy="8" r="5.5"/><path d="m5.5 8.2 1.7 1.7 3.5-3.6"/></svg>`,
+  alertTriangle: `<svg ${SVG_ATTRS}><path d="M8 2.6 13.8 12.6a.7.7 0 0 1-.6 1H2.8a.7.7 0 0 1-.6-1L8 2.6Z"/><path d="M8 6.4v3.2"/><circle cx="8" cy="11.3" r="0.5" fill="currentColor"/></svg>`,
+  checkSmall: `<svg ${SVG_SMALL_ATTRS}><path d="M3.5 8.5 6.5 11.5 12.5 4.8"/></svg>`,
+  crossSmall: `<svg ${SVG_SMALL_ATTRS}><path d="m4.2 4.2 7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>`,
+  chevronRight: `<svg ${SVG_SMALL_ATTRS}><path d="M6 4l4 4-4 4"/></svg>`,
+};
+
+const TOOL_SPEC = {
+  send_message: { glyph: "message", domain: "prod" },
+  express: { glyph: "speak", domain: "prod" },
+  read_file: { glyph: "file", domain: "rd" },
+  write_file: { glyph: "edit", domain: "rd" },
+  edit_file: { glyph: "edit", domain: "rd" },
+  delete_file: { glyph: "trash", domain: "risk" },
+  make_dir: { glyph: "folder", domain: "rd" },
+  list_dir: { glyph: "folder", domain: "rd" },
+  run_command: { glyph: "terminal", domain: "rd" },
+  exec_command: { glyph: "terminal", domain: "rd" },
+  exec_quick_command: { glyph: "terminal", domain: "rd" },
+  exec_task_command: { glyph: "terminal", domain: "rd" },
+  exec_background_command: { glyph: "terminal", domain: "rd" },
+  download_file: { glyph: "download", domain: "ops" },
+  kill_process: { glyph: "stop", domain: "risk" },
+  list_processes: { glyph: "list", domain: "rd" },
+  web_search: { glyph: "search", domain: "intel" },
+  web_read: { glyph: "globe", domain: "intel" },
+  fetch_url: { glyph: "globe", domain: "intel" },
+  browser_read: { glyph: "compass", domain: "intel" },
+  browser_navigate: { glyph: "globe", domain: "intel" },
+  browser_navigate_back: { glyph: "arrowLeft", domain: "intel" },
+  browser_navigate_forward: { glyph: "arrowRight", domain: "intel" },
+  browser_reload: { glyph: "refresh", domain: "intel" },
+  browser_snapshot: { glyph: "eye", domain: "intel" },
+  browser_find: { glyph: "search", domain: "intel" },
+  browser_click: { glyph: "pointer", domain: "intel" },
+  browser_type: { glyph: "keyboard", domain: "intel" },
+  browser_fill_form: { glyph: "edit", domain: "intel" },
+  browser_select_option: { glyph: "checkSquare", domain: "intel" },
+  browser_press_key: { glyph: "keyboard", domain: "intel" },
+  browser_hover: { glyph: "pointer", domain: "intel" },
+  browser_drag: { glyph: "move", domain: "intel" },
+  browser_wait_for: { glyph: "clock", domain: "intel" },
+  browser_handle_dialog: { glyph: "message", domain: "intel" },
+  browser_tabs: { glyph: "layers", domain: "intel" },
+  browser_take_screenshot: { glyph: "camera", domain: "intel" },
+  browser_console_messages: { glyph: "flask", domain: "rd" },
+  browser_resize: { glyph: "move", domain: "intel" },
+  browser_close: { glyph: "close", domain: "risk" },
+  browser_clear_data: { glyph: "trash", domain: "risk" },
+  browser_set_display_mode: { glyph: "maximize", domain: "intel" },
+  system_browser_open: { glyph: "compass", domain: "intel" },
+  search_memory: { glyph: "search", domain: "intel" },
+  probe_memory: { glyph: "spark", domain: "intel" },
+  upsert_memory: { glyph: "brain", domain: "intel" },
+  merge_memories: { glyph: "layers", domain: "intel" },
+  downgrade_memory: { glyph: "skip", domain: "ops" },
+  recall_memory: { glyph: "brain", domain: "intel" },
+  skip_recognition: { glyph: "skip", domain: "ops" },
+  skip_consolidation: { glyph: "skip", domain: "ops" },
+  set_tick_interval: { glyph: "clock", domain: "ops" },
+  speak: { glyph: "speak", domain: "prod" },
+  generate_lyrics: { glyph: "music", domain: "prod" },
+  generate_music: { glyph: "music", domain: "prod" },
+  generate_image: { glyph: "image", domain: "prod" },
+  ui_set: { glyph: "layout", domain: "prod" },
+  focus_banner: { glyph: "target", domain: "prod" },
+  set_task: { glyph: "list", domain: "prod" },
+  complete_task: { glyph: "checkSquare", domain: "prod" },
+  update_task_step: { glyph: "arrowRight", domain: "prod" },
+  schedule_reminder: { glyph: "bell", domain: "prod" },
+  manage_reminder: { glyph: "bell", domain: "prod" },
+  manage_prefetch_task: { glyph: "radio", domain: "intel" },
+  set_location: { glyph: "pin", domain: "ops" },
+  set_agent_name: { glyph: "idCard", domain: "ops" },
+  set_security: { glyph: "shield", domain: "risk" },
+  delegate_to_agent: { glyph: "users", domain: "ops" },
+  grant_agent_delegation: { glyph: "users", domain: "ops" },
+  complete_startup_self_check: { glyph: "shield", domain: "ops" },
+  install_tool: { glyph: "wrench", domain: "rd" },
+  install_software: { glyph: "download", domain: "rd" },
+  uninstall_tool: { glyph: "wrench", domain: "rd" },
+  list_tools: { glyph: "list", domain: "rd" },
+  find_tool: { glyph: "search", domain: "rd" },
+  connect_wechat: { glyph: "link", domain: "ops" },
+  connect_feishu: { glyph: "link", domain: "ops" },
+  media_mode: { glyph: "film", domain: "prod" },
+  hotspot_mode: { glyph: "flame", domain: "intel" },
+  open_doc_panel: { glyph: "book", domain: "prod" },
+  person_card_mode: { glyph: "idCard", domain: "prod" },
+  music: { glyph: "music", domain: "prod" },
 };
 
 function normalizeToolName(name) {
@@ -196,8 +258,20 @@ export function friendlyToolName(name, args = {}) {
   return TOOL_ZH[normalized] ? translateUiText(TOOL_ZH[normalized]) : t("tool.generic");
 }
 
+export function friendlyToolDomain(name) {
+  return TOOL_SPEC[normalizeToolName(name)]?.domain || "rd";
+}
+
 export function friendlyToolIcon(name) {
-  return TOOL_ICON[normalizeToolName(name)] || "⚙️";
+  const glyph = TOOL_SPEC[normalizeToolName(name)]?.glyph || "cog";
+  return SVG_GLYPHS[glyph] || SVG_GLYPHS.cog;
+}
+
+export function friendlyStatusIcon(kind) {
+  if (kind === "failed") return SVG_GLYPHS.crossSmall;
+  if (kind === "alert") return SVG_GLYPHS.alertTriangle;
+  if (kind === "ended") return SVG_GLYPHS.checkCircle;
+  return SVG_GLYPHS.checkSmall;
 }
 
 function isFailureResult(resultStr) {
@@ -232,11 +306,24 @@ export class ThoughtStream {
   }
 
   tStamp() {
-    const d = new Date();
-    const hh = String(d.getHours()).padStart(2, "0");
-    const mm = String(d.getMinutes()).padStart(2, "0");
-    const ss = String(d.getSeconds()).padStart(2, "0");
-    return `${hh}:${mm}:${ss}`;
+    let timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!timeZone || timeZone === "Etc/Unknown") timeZone = "Asia/Shanghai";
+    try {
+      return new Intl.DateTimeFormat("zh-CN", {
+        timeZone,
+        hour12: false,
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }).format(new Date());
+    } catch {
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const ss = String(d.getSeconds()).padStart(2, "0");
+      return `${hh}:${mm}:${ss}`;
+    }
   }
 
   trim() {
@@ -290,6 +377,10 @@ export class ThoughtStream {
   scrollToLatest() {
     if (!this.scroller) return;
     requestAnimationFrame(() => {
+      if (this.el?.id === "si-l2" && this.scroller.dataset.p1SnapTop === "1") {
+        this.scroller.scrollTop = 0;
+        return;
+      }
       this.scroller.scrollTop = this.scroller.scrollHeight;
     });
   }
@@ -774,7 +865,7 @@ export class ThoughtStream {
   }
 
   toolLabel(name) {
-    return `${friendlyToolIcon(name)} ${friendlyToolName(name)}`;
+    return friendlyToolName(name);
   }
 
   toolAction(name, args = {}) {
@@ -786,23 +877,26 @@ export class ThoughtStream {
     this.finalizeLastTool();
     this.clearStatus();
 
+    const normalized = normalizeToolName(name);
     const action = friendlyToolName(name, args);
-    const icon = friendlyToolIcon(name);
+    const iconSvg = friendlyToolIcon(name);
+    const domain = friendlyToolDomain(name);
     const resultStr = result == null ? "" : String(result);
     const failure = ok === false || (ok !== true && isFailureResult(resultStr));
     this.hadToolCall = true;
     this.toolFailed = this.toolFailed || failure;
     const statusCls = failure ? "failed" : "success";
-    const statusIcon = failure ? "✗" : "✓";
     const statusLabel = failure ? t("thought.failed") : t("thought.success");
 
     const toolEl = document.createElement("div");
     toolEl.className = `line-tool done tool-${statusCls}`;
+    toolEl.dataset.tool = normalized;
     toolEl.style.color = `var(--${this.color})`;
 
     const iconSpan = document.createElement("span");
     iconSpan.className = "tool-icon";
-    iconSpan.textContent = icon;
+    iconSpan.dataset.domain = failure ? "risk" : domain;
+    iconSpan.innerHTML = iconSvg;
     const nameSpan = document.createElement("span");
     nameSpan.className = "tool-name";
     nameSpan.textContent = action;
@@ -812,7 +906,11 @@ export class ThoughtStream {
 
     const statusSpan = document.createElement("span");
     statusSpan.className = `tool-status ${statusCls}`;
-    statusSpan.textContent = `${statusIcon} ${statusLabel}`;
+    const statusIconSvg = friendlyStatusIcon(statusCls);
+    const statusTextEl = document.createElement("span");
+    statusTextEl.textContent = statusLabel;
+    statusSpan.innerHTML = statusIconSvg;
+    statusSpan.appendChild(statusTextEl);
     toolEl.appendChild(iconSpan);
     toolEl.appendChild(nameSpan);
 
@@ -830,9 +928,8 @@ export class ThoughtStream {
 
     toolEl.appendChild(statusSpan);
 
-    // 展开按钮：始终占一列保证图标对齐，仅当本行有 detail 时填充 ▸ 并可点击。
-    // 默认折叠——工具行只展示"大概"（图标+名称+对象+状态），点击整行展开 detail，
-    // ▸ 旋转成 ▾（向下）。再点收起。
+    // 展开按钮：始终占一列保证图标对齐，仅当本行有 detail 时填充内联 SVG 箭头并可点击。
+    // 默认折叠——工具行只展示"大概"（图标+名称+对象+状态），点击整行展开 detail。
     const chevron = document.createElement("span");
     chevron.className = "tool-chevron";
     toolEl.insertBefore(chevron, toolEl.firstChild);
@@ -840,7 +937,7 @@ export class ThoughtStream {
     const detailText = this.formatToolDetail(name, args, resultStr);
     let detail = null;
     if (detailText) {
-      chevron.textContent = "▸";
+      chevron.innerHTML = SVG_GLYPHS.chevronRight;
       toolEl.classList.add("expandable");
       detail = document.createElement("div");
       detail.className = "line-tool-detail collapsed";
@@ -865,11 +962,13 @@ export class ThoughtStream {
     const toolEl = document.createElement("div");
     const statusCls = this.toolFailed ? "failed" : "ended";
     toolEl.className = `line-tool done tool-${statusCls}`;
+    toolEl.dataset.cycleEnd = "true";
     toolEl.style.color = `var(--${this.color})`;
 
     const iconSpan = document.createElement("span");
     iconSpan.className = "tool-icon";
-    iconSpan.textContent = this.toolFailed ? "⚠" : "◎";
+    iconSpan.dataset.domain = this.toolFailed ? "risk" : "prod";
+    iconSpan.innerHTML = this.toolFailed ? SVG_GLYPHS.alertTriangle : SVG_GLYPHS.checkCircle;
 
     const nameSpan = document.createElement("span");
     nameSpan.className = "tool-name";

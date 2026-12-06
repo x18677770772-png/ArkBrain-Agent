@@ -3953,3 +3953,8 @@ initWorldcup().catch((err) => console.warn('[Worldcup] init failed:', err));
 initTyphoon();
 initMediaModes();
 initAIVideoMode();
+
+// ── P1 Cockpit Stage ──
+import("./p1-cockpit-stage.js")
+  .then(({ mountP1CockpitStage }) => mountP1CockpitStage())
+  .catch((err) => console.warn("[P1] cockpit stage mount failed:", err));
