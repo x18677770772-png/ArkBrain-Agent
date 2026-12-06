@@ -293,6 +293,115 @@ void main() {
 }
 `;
 
+export const AURORA_FRAGMENT_SHADER = /* glsl */ `
+precision highp float;
+
+varying vec2 vUv;
+
+uniform float uTime;
+uniform float uFlow;
+uniform float uRing;
+uniform int   uFinish;
+uniform int   uState;
+uniform float uDark;
+uniform float uIn;
+uniform float uOut;
+uniform float uGrain;
+uniform float uSeed;
+uniform float uDetail;
+uniform float uScale;
+uniform vec3  uC1;
+uniform vec3  uC2;
+uniform vec3  uC3;
+uniform vec3  uBody;
+uniform vec2  uPointer;
+uniform float uPtr;
+uniform sampler2D uNoiseTex;
+
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+vec3 ramp(float t) {
+  t = clamp(t, 0.0, 1.0);
+  return t < 0.5 ? mix(uC1, uC2, t * 2.0) : mix(uC2, uC3, (t - 0.5) * 2.0);
+}
+
+void main() {
+  float grow = 1.0 + 0.020 * uOut - 0.008 * uIn;
+  float effScale = max(0.25, uScale);
+  vec2 p = (vUv - 0.5) * 2.0 / (grow * effScale);
+  float r = length(p);
+  if (r > 1.02) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+
+  float seed = uSeed * 13.77;
+  float fl = uFlow + seed;
+  float bulge = sqrt(max(1.0 - min(dot(p, p), 1.0), 0.0));
+  vec3 n = vec3(p, bulge);
+  vec2 sp = p / (bulge * 0.55 + 1.0);
+  vec2 sv = vec2(seed, seed * 0.73);
+  float alpha = 1.0 - smoothstep(0.990, 1.000, r);
+
+  vec3 norm = normalize(n);
+  vec3 L = normalize(vec3(-0.38, 0.52, 0.76));
+  float ndotl = max(dot(norm, L), 0.0);
+
+  float shade = 0.48 + 0.52 * pow(bulge, 0.72) + 0.14 * ndotl;
+  vec3 col = uBody * shade;
+
+  vec4 w = texture2D(uNoiseTex, sp * 0.42 + sv * 0.03 + vec2(fl * 0.018, -fl * 0.014));
+  vec4 nA = texture2D(uNoiseTex, sp * 0.54 + (w.rg - 0.5) * 0.34 + vec2(fl * 0.012, fl * 0.009));
+  vec4 nB = texture2D(uNoiseTex, sp * 1.18 - (w.gb - 0.5) * 0.26 - vec2(fl * 0.020, -fl * 0.015));
+  float macro = nA.r * 0.65 + nA.g * 0.35;
+  float micro = nB.g * 0.45 + nB.b * 0.55;
+  float fil = smoothstep(0.32, 0.78, micro) * 0.58 + smoothstep(0.26, 0.78, macro) * 0.52;
+
+  float interiorMask = smoothstep(0.93, 0.52, r) * (0.28 + 0.72 * bulge);
+  vec3 auraCol = ramp(macro * 0.68 + micro * 0.34 + 0.12 * sp.x);
+  col += auraCol * fil * interiorMask * (0.92 + 0.36 * uOut);
+
+  float spec = pow(ndotl, 32.0) * smoothstep(0.92, 0.35, r);
+  col += mix(uC3, vec3(0.92, 0.98, 1.0), 0.65) * spec * 0.32;
+
+  float rimOuter = smoothstep(0.942, 0.974, r) * smoothstep(0.998, 0.980, r);
+  float rimInner = smoothstep(0.892, 0.922, r) * smoothstep(0.942, 0.924, r);
+  float rimLight = 0.78 + 0.22 * ndotl;
+  vec3 rimCol = mix(uC2, vec3(0.84, 0.96, 1.0), 0.45);
+  col += rimCol * rimOuter * rimLight * (0.88 + 0.22 * uOut);
+  col += uC1 * rimInner * rimLight * 0.32;
+  col += uC1 * pow(1.0 - bulge, 5.5) * 0.14;
+
+  if (uState == 2) {
+    float ang = atan(p.y, p.x);
+    float sweep = 0.5 + 0.5 * cos(ang - fl * 1.5);
+    col += mix(uC2, uC3, 0.5) * pow(sweep, 7.0) * 0.40 * smoothstep(0.05, 0.85, r);
+  }
+
+  if (uIn > 0.004) {
+    float pd = fract(r * 1.35 - uRing);
+    float pulse = smoothstep(0.0, 0.30, pd) - smoothstep(0.30, 0.62, pd);
+    vec3 pc = mix(uC3, vec3(0.42, 0.92, 0.99), 0.35 + 0.3 * uDark);
+    col += pc * pulse * uIn * 1.15 * smoothstep(0.10, 0.95, r);
+    float rim2 = smoothstep(0.74, 0.995, r) * smoothstep(1.0, 0.90, r);
+    col += pc * rim2 * uIn * 1.5;
+  }
+
+  float g = hash21(vUv * 780.0 + fract(uTime) * 91.0);
+  col *= 1.0 - uGrain * uDetail * (g - 0.5) * 2.0;
+
+  float d1 = hash21(gl_FragCoord.xy + fract(uTime) * 17.0);
+  float d2 = hash21(gl_FragCoord.xy * 1.37 + vec2(31.7, 17.3) + fract(uTime) * 29.0);
+  col += vec3((d1 + d2 - 1.0) / 255.0);
+
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0) * alpha, alpha);
+}
+`;
+
 export const FINISH_INDEX = {
   ink: 0,
   pearl: 1,
@@ -580,8 +689,19 @@ export class OrbRenderer {
   buildWebGL() {
     const gl = this.gl;
     if (!gl) return false;
+    if (this.noiseTex) {
+      gl.deleteTexture(this.noiseTex);
+      this.noiseTex = null;
+    }
+    if (this.program) {
+      gl.deleteProgram(this.program);
+      this.program = null;
+    }
+    const useAurora = this.config.finish === "aurora";
+    const fsSource = useAurora ? AURORA_FRAGMENT_SHADER : FRAGMENT_SHADER;
+    this.activeFinishShader = useAurora ? "aurora" : "uber";
     const vs = this.compile(gl.VERTEX_SHADER, VERTEX_SHADER);
-    const fs = this.compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    const fs = this.compile(gl.FRAGMENT_SHADER, fsSource);
     if (!vs || !fs) return false;
 
     const program = gl.createProgram();
@@ -690,7 +810,14 @@ export class OrbRenderer {
   }
 
   update(next) {
+    const prevFinish = this.config.finish;
     this.config = { ...this.config, ...next };
+    const wantAurora = this.config.finish === "aurora";
+    if (this.mode === "webgl" && next && "finish" in next && next.finish !== prevFinish) {
+      if ((wantAurora && this.activeFinishShader !== "aurora") || (!wantAurora && this.activeFinishShader !== "uber")) {
+        this.buildWebGL();
+      }
+    }
   }
 
   setHooks(hooks) {

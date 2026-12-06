@@ -470,8 +470,8 @@ export async function mountP2LivingCore() {
 
     const isBusy = currentOrbState !== "idle" || now < activeBurstUntil;
     const orbIntervalMs = isBusy
-      ? (orb.isSoftwareRenderer ? 220 : 0)
-      : (orb.isSoftwareRenderer ? 650 : 500);
+      ? (orb.isSoftwareRenderer ? 950 : 0)
+      : (orb.isSoftwareRenderer ? 950 : 500);
     const shouldDrawOrb = lastOrbDrawMs === 0 || (now - lastOrbDrawMs) >= orbIntervalMs;
 
     orb.step(now, { draw: shouldDrawOrb });

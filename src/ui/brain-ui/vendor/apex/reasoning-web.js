@@ -162,8 +162,8 @@ export function mountReasoningWeb(containerEl, opts = {}) {
     const moatR = orbVisR + (compact ? 26 : 44);
 
     // Safe vertical band keeps 12 employee nodes cleanly inside the stage
-    const yMin = compact ? 42 : 52;
-    const yMax = H - (compact ? 24 : 30);
+    const yMin = compact ? 50 : 66;
+    const yMax = H - (compact ? 22 : 26);
     const leftCount = Math.max(1, roster.filter((r) => r.side === "left").length);
     const rightCount = Math.max(1, roster.filter((r) => r.side === "right").length);
 
