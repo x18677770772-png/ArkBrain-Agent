@@ -3958,3 +3958,8 @@ initAIVideoMode();
 import("./p1-cockpit-stage.js")
   .then(({ mountP1CockpitStage }) => mountP1CockpitStage())
   .catch((err) => console.warn("[P1] cockpit stage mount failed:", err));
+
+// ── P2 Living Core (APEX ReasoningWeb + AI-Orb, toggleable via ?p2=off) ──
+import("./p2-living-core.js")
+  .then(({ mountP2LivingCore }) => mountP2LivingCore())
+  .catch((err) => console.warn("[P2] living core mount failed:", err));

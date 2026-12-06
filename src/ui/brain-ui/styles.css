@@ -7698,3 +7698,266 @@ body:is(
     transition: none !important;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════
+   P2-B / P2-C 活体控制核心（APEX ReasoningWeb + ApexOrb 骨架 + AI-Orb 球体 · 运行时可开关）
+   仅在 body.p2-living-core-on 下生效；?p2=off 或 localStorage['arkbrain-p2']='off' 时完全回退 P1.1
+   ══════════════════════════════════════════════════════════════════ */
+body.p2-living-core-on:not(.p1-chat-open):not(.knowledge-cortex-mode) #graph {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+body.p2-living-core-on .p1-stage {
+  gap: 8px;
+}
+
+body.p2-living-core-on .panel,
+body.p2-living-core-on .console,
+body.p2-living-core-on .l2-module {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+body.p2-living-core-on .p1-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body.p2-living-core-on .p1-core-card {
+  order: -1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0;
+  height: 416px;
+  flex: 0 0 auto;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 72% at 50% 48%, rgba(16, 36, 58, 0.94) 0%, rgba(13, 21, 34, 0.97) 68%, rgba(11, 17, 28, 0.98) 100%);
+}
+
+body.p2-living-core-on .p1-core-head {
+  position: absolute;
+  top: 10px;
+  left: 16px;
+  right: 16px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+body.p2-living-core-on .p1-core-foot {
+  position: relative;
+  flex: 0 0 44px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(9, 15, 26, 0.88);
+  z-index: 6;
+  pointer-events: none;
+}
+
+body.p2-living-core-on .p2-domain-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-family: var(--font-sans);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+body.p2-living-core-on .p2-domain-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+body.p2-living-core-on .p2-domain-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+body.p2-living-core-on .p1-core-visual {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: block;
+  overflow: hidden;
+}
+
+body.p2-living-core-on #p1-core-canvas,
+body.p2-living-core-on .p1-core-aura,
+body.p2-living-core-on .p1-roster-card {
+  display: none !important;
+}
+
+body.p2-living-core-on .p2-living-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  clip-path: inset(0);
+}
+
+body.p2-living-core-on .p2-orb-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: 264px;
+  height: 264px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.16) 0%, rgba(96, 165, 250, 0.10) 44%, transparent 72%);
+  animation: p2-aura-breathe 3.6s ease-in-out infinite;
+  transition: background 0.45s ease;
+}
+
+body.p2-living-core-on .p2-orb-glow[data-orb-state="listening"] {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(14, 165, 233, 0.12) 44%, transparent 72%);
+}
+
+body.p2-living-core-on .p2-orb-glow[data-orb-state="thinking"] {
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.22) 0%, rgba(167, 139, 250, 0.13) 44%, transparent 72%);
+}
+
+body.p2-living-core-on .p2-orb-glow[data-orb-state="speaking"] {
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.22) 0%, rgba(56, 189, 248, 0.12) 44%, transparent 72%);
+}
+
+@keyframes p2-aura-breathe {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.72; }
+  50% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+}
+
+body.p2-living-core-on .p2-web-host {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body.p2-living-core-on .p2-orb-canvas,
+body.p2-living-core-on .p2-apex-orb-host {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 344px;
+  height: 344px;
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body.p2-living-core-on .p2-orb-canvas {
+  z-index: 3;
+}
+
+body.p2-living-core-on .p2-apex-orb-host {
+  z-index: 4;
+}
+
+body.p2-living-core-on .p1-decision-plate {
+  padding: 10px 16px;
+  gap: 6px;
+}
+
+body.p2-living-core-on .p1-hero-pill {
+  padding: 7px 18px;
+}
+
+body.p2-living-core-on .p1-conclusion {
+  max-width: none;
+}
+
+body.p2-living-core-on .p1-events-card {
+  padding: 8px 16px;
+  gap: 4px;
+  min-height: 100px;
+  flex: 0 0 auto;
+}
+
+body.p2-living-core-on .p1-events-table th {
+  padding: 3px 8px;
+}
+
+body.p2-living-core-on .p1-events-table td {
+  padding: 3px 8px;
+}
+
+@media (max-width: 1440px), (max-height: 860px) {
+  body.p2-living-core-on .p1-stage {
+    gap: 8px;
+  }
+  body.p2-living-core-on .p1-hero {
+    gap: 16px;
+  }
+  body.p2-living-core-on .p1-core-card {
+    height: 336px;
+    padding: 0;
+  }
+  body.p2-living-core-on .p2-living-stage {
+    height: 100%;
+  }
+  body.p2-living-core-on .p2-orb-canvas,
+  body.p2-living-core-on .p2-apex-orb-host {
+    width: 264px;
+    height: 264px;
+  }
+  body.p2-living-core-on .p2-orb-glow {
+    width: 204px;
+    height: 204px;
+  }
+  body.p2-living-core-on .p1-core-head {
+    top: 8px;
+    left: 12px;
+    right: 12px;
+  }
+  body.p2-living-core-on .p1-core-foot {
+    flex: 0 0 44px;
+    min-height: 44px;
+    height: 44px;
+    padding: 0 14px;
+  }
+  body.p2-living-core-on .p2-domain-legend {
+    gap: 8px;
+  }
+  body.p2-living-core-on .p1-decision-plate {
+    padding: 8px 14px;
+    gap: 5px;
+  }
+  body.p2-living-core-on .p1-hero-pill {
+    padding: 5px 14px;
+  }
+  body.p2-living-core-on .p1-events-card {
+    padding: 7px 14px;
+    gap: 4px;
+    min-height: 96px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.p2-living-core-on .p2-orb-glow {
+    animation: none !important;
+  }
+}
