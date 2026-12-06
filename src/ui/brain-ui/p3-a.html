@@ -1,0 +1,2366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>方舟大脑 · 值守作战台</title>
+  <script>
+    (() => {
+      const v = new URLSearchParams(window.location.search).get("v");
+      if (v && v.toLowerCase() === "b") {
+        window.location.replace("./p3-b.html?v=b" + window.location.hash);
+      }
+    })();
+  </script>
+  <style>
+    :root {
+      --bg-page: #080b10;
+      --bg-card: #0d1118;
+      --bg-row: #111722;
+      --border: rgba(255, 255, 255, 0.06);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #5eead4;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.36);
+      --err: #fb7185;
+      --err-bg: rgba(251, 113, 133, 0.10);
+      --err-bg-row: rgba(251, 113, 133, 0.08);
+      --text-1: #e8edf4;
+      --text-2: #9aa7b8;
+      --font-sans: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius: 12px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-page);
+      color: var(--text-1);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .thin-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(154, 167, 184, 0.28) transparent;
+    }
+    .thin-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(154, 167, 184, 0.28);
+      border-radius: 4px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(154, 167, 184, 0.45);
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr) 300px;
+      gap: 16px;
+      padding: 16px;
+      height: 100vh;
+      max-height: 100vh;
+      width: 100%;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+    }
+
+    /* Left Rail */
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      height: 100%;
+      min-height: calc(100vh - 48px);
+    }
+
+    .brand-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-name {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+    }
+
+    .status-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .dot-ok { background: var(--ok); }
+    .dot-warn { background: var(--warn); }
+    .dot-err { background: var(--err); }
+    .dot-idle { background: rgba(154, 167, 184, 0.35); }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-2);
+    }
+
+    .sessions-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+    }
+
+    .section-meta {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .session-list {
+      list-style: none;
+      margin: 0;
+      padding: 0 4px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      overflow-y: auto;
+      min-height: 0;
+      flex: 0 1 auto;
+    }
+
+    .session-list[hidden] {
+      display: none;
+    }
+
+    .session-item {
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--bg-row);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .session-top {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+    }
+
+    .session-preview {
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-1);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+
+    .session-empty {
+      margin: 4px 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-2);
+    }
+
+    .session-empty[hidden] {
+      display: none;
+    }
+
+    .rail-foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .compliance-note {
+      margin: 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .term-note {
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #7c8a9c;
+      flex-shrink: 0;
+    }
+
+    /* Center Column */
+    .center-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+      min-width: 0;
+      height: 100%;
+      min-height: calc(100vh - 48px);
+    }
+
+    .hero-card {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 14px;
+      padding: 20px 36px 18px;
+      overflow: hidden;
+      background:
+        radial-gradient(70% 54% at 50% 0%, rgba(94, 234, 212, 0.10), transparent 72%),
+        var(--bg-card);
+    }
+
+    .hero-head {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-kicker {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+    }
+
+    .hero-metric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .hero-num {
+      position: relative;
+      display: inline-block;
+      font-size: 96px;
+      font-weight: 700;
+      line-height: 0.85;
+      letter-spacing: -0.03em;
+      color: var(--text-1);
+      animation: hero-breathe 4s ease-in-out infinite;
+    }
+
+    .hero-num::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: -6px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 1px;
+    }
+
+    .hero-unit {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+    }
+
+    .blocker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      height: 40px;
+      min-height: 40px;
+      width: 100%;
+      padding: 0 14px 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(251, 113, 133, 0.22);
+      border-left: 3px solid var(--err);
+      background: var(--err-bg);
+      color: var(--err);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.25;
+      text-align: left;
+    }
+
+    .blocker-bar[hidden] {
+      display: none;
+    }
+
+    .blocker-bar-main {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .blocker-bar-main svg {
+      flex-shrink: 0;
+    }
+
+    .blocker-bar-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hero-calm-note {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text-2);
+    }
+
+    .hero-calm-note[hidden] {
+      display: none;
+    }
+
+    /* Trend band: factual text when < 3 days, sparkline only when >= 3 days */
+    .trend-band {
+      display: flex;
+      align-items: center;
+      min-height: 24px;
+    }
+
+    .trend-fact {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--text-2);
+    }
+
+    .trend-fact-line {
+      display: block;
+    }
+
+    .trend-fact-sub {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--text-2);
+    }
+
+    .trend-fact[hidden] {
+      display: none;
+    }
+
+    .spark-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      width: 100%;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .spark-wrap[hidden] {
+      display: none;
+    }
+
+    .spark-svg {
+      width: 320px;
+      height: 56px;
+      flex: 0 0 320px;
+      display: block;
+    }
+
+    .spark-summary {
+      flex-shrink: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    /* Tiered Judgment Chain */
+    .chain-band {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .chain-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      align-items: start;
+    }
+
+    .chain-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chain-label {
+      height: 16px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--text-2);
+    }
+
+    .chain-val-wrap {
+      min-height: 28px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .chain-val-wrap .dot,
+    .chain-val-wrap .badge-warn {
+      align-self: center;
+    }
+
+    .chain-val {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chain-val-primary {
+      font-weight: 600;
+    }
+
+    .chain-val-muted {
+      color: var(--text-2);
+      font-weight: 500;
+    }
+
+    .badge-warn {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Footer Band */
+    .hero-footer {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 32px;
+      border-radius: var(--radius);
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: var(--bg-page);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-1);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    /* 12-Seat Matrix Card — fills remaining height */
+    .roster-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+      padding: 20px 36px 14px;
+    }
+
+    .roster-grid {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .seat-row {
+      height: 100%;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-row);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .seat-row.is-failed {
+      background: var(--err-bg-row);
+      border-color: rgba(251, 113, 133, 0.25);
+      border-left: 3px solid var(--err);
+      padding-left: 10px;
+      animation: fail-pulse 3s ease-in-out infinite;
+    }
+
+    .seat-main {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .seat-top-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .seat-name {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-domain {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .seat-sub {
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .seat-fail-text {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--err);
+      font-weight: 600;
+    }
+
+    /* Right Column */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 16px;
+      height: 100%;
+      min-height: calc(100vh - 48px);
+    }
+
+    .gate-card {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .gate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .gate-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .gate-item:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .gate-item.is-focused {
+      padding: 8px 10px;
+      margin: -8px -10px 0;
+      border-radius: 8px;
+      background: rgba(251, 113, 133, 0.08);
+      border-bottom: none;
+    }
+
+    .gate-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .gate-label {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+    }
+
+    .gate-val {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--text-1);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .gate-val-btn {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.25;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-align: right;
+    }
+
+    .gate-sub {
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-2);
+    }
+
+    .gate-fail-link {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+
+    .gate-fail-link:hover {
+      text-decoration: underline;
+    }
+
+    .fail-detail-panel {
+      margin-top: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-row);
+      border: 1px solid rgba(251, 113, 133, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .fail-detail-panel[hidden] {
+      display: none;
+    }
+
+    .fail-detail-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-1);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fail-detail-row:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .fail-detail-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--err);
+      font-weight: 500;
+    }
+
+    .fail-detail-msg {
+      color: var(--text-2);
+      word-break: break-word;
+    }
+
+    /* Action Log — fills remaining height, today by default */
+    .log-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .log-seg-today {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      flex: 0 1 auto;
+    }
+
+    .log-seg-history {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-height: 0;
+    }
+
+    .log-seg-history[hidden] {
+      display: none;
+    }
+
+    .log-seg-history.is-open {
+      flex: 1 1 auto;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .log-list {
+      list-style: none;
+      margin: 0;
+      padding: 0 4px 0 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      min-height: 0;
+      flex: 0 1 auto;
+    }
+
+    .log-list[hidden] {
+      display: none;
+    }
+
+    .log-empty {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--text-2);
+    }
+
+    .log-empty[hidden] {
+      display: none;
+    }
+
+    .history-toggle-btn {
+      align-self: flex-start;
+      padding: 6px 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-2);
+      font-size: 12px;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .history-toggle-btn:hover {
+      color: var(--accent);
+    }
+
+    .history-toggle-btn[hidden] {
+      display: none;
+    }
+
+    .log-history-list {
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+
+    .log-cutoff-note {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .log-cutoff-note[hidden] {
+      display: none;
+    }
+
+    .log-item {
+      border-radius: var(--radius);
+      background: var(--bg-row);
+      border: 1px solid var(--border);
+      padding: 12px 12px;
+      flex-shrink: 0;
+    }
+
+    .log-group {
+      display: block;
+    }
+
+    .log-summary {
+      list-style: none;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .log-summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .log-summary .dot {
+      margin-top: 6px;
+    }
+
+    .log-body {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .log-text {
+      font-size: 15px;
+      line-height: 1.4;
+      color: var(--text-1);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .log-title-main {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      font-weight: 500;
+    }
+
+    .log-count-tag {
+      font-size: 12px;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .log-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+    }
+
+    .log-detail-list {
+      list-style: none;
+      margin: 10px 0 2px 18px;
+      padding: 8px 0 0;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-2);
+    }
+
+    .log-detail-row:last-child {
+      padding-bottom: 2px;
+      border-bottom: none;
+    }
+
+    .log-detail-note {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .command-dialog {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 11, 16, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    .command-dialog.is-open {
+      display: flex;
+    }
+
+    .command-panel {
+      width: min(520px, 100%);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .command-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-page);
+      color: var(--text-1);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+    }
+
+    @keyframes hero-breathe {
+      0%, 100% { opacity: 0.92; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes fail-pulse {
+      0%, 100% { background-color: rgba(251, 113, 133, 0.08); }
+      50% { background-color: rgba(251, 113, 133, 0.12); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-num, .seat-row.is-failed {
+        animation: none;
+      }
+    }
+
+    @media (max-height: 840px) {
+      .shell {
+        gap: 12px;
+        padding: 12px;
+      }
+      .left-col, .center-col, .right-col {
+        gap: 12px;
+      }
+      .card {
+        padding: 18px 20px;
+      }
+      .hero-card {
+        padding: 16px 24px 14px;
+        gap: 10px;
+      }
+      .hero-head {
+        gap: 10px;
+      }
+      .chain-band {
+        padding-top: 12px;
+      }
+      .chain-grid {
+        gap: 12px;
+      }
+      .hero-footer {
+        padding-top: 12px;
+      }
+      .btn-primary, .btn-secondary {
+        height: 40px;
+      }
+      .roster-card {
+        padding: 14px 24px 12px;
+        gap: 10px;
+      }
+      .roster-grid {
+        gap: 8px;
+      }
+      .seat-row {
+        min-height: 44px;
+        padding: 6px 12px;
+      }
+      .log-card {
+        gap: 8px;
+      }
+      .log-seg-today {
+        gap: 8px;
+      }
+      .log-seg-history {
+        padding: 8px 0;
+      }
+      .history-toggle-btn {
+        padding: 2px 0;
+      }
+      .log-list {
+        gap: 6px;
+      }
+      .log-item {
+        padding: 7px 10px;
+      }
+      .log-detail-list {
+        margin: 6px 0 0 18px;
+        padding: 6px 0 0;
+        gap: 2px;
+      }
+      .log-detail-row {
+        padding: 2px 0;
+      }
+    }
+  </style>
+</head>
+<body data-loaded="false">
+  <div class="shell">
+    <!-- Left Column: Identity + Business Sessions -->
+    <aside class="left-col" aria-label="身份与最近业务会话">
+      <section class="card brand-card">
+        <div class="brand-title-row">
+          <h1 class="brand-name">方舟大脑</h1>
+          <span class="status-line" id="sys-status-line">
+            <span class="dot dot-idle" id="sys-status-dot" aria-hidden="true"></span>
+            <span id="sys-status-text">—</span>
+          </span>
+        </div>
+        <p class="brand-sub">长寿医学桌面智能体值守台</p>
+      </section>
+
+      <section class="card sessions-card" aria-label="最近业务会话">
+        <div class="section-head">
+          <h2 class="section-title">最近业务会话</h2>
+          <span class="section-meta mono" id="sessions-count">—</span>
+        </div>
+        <ul class="session-list thin-scroll" id="session-list">
+          <li class="session-item">
+            <span class="session-top"><span class="mono">—</span></span>
+            <span class="session-preview">读取中</span>
+          </li>
+        </ul>
+        <p class="session-empty" id="session-empty" hidden>今日无新会话</p>
+        <div class="rail-foot">
+          <p class="compliance-note">AI 输出需医学顾问审核；涉诊断与处方逻辑由执业医师签发。</p>
+          <p class="term-note" id="term-note">事件含系统事件；调用指工具调用；行动指历史记录</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Center Column: Hero + 12 Seats Matrix -->
+    <main class="center-col" aria-label="值守主战场">
+      <section class="card hero-card" id="hero-card" aria-label="核心判断链">
+        <div class="hero-head">
+          <div class="hero-kicker mono" id="hero-kicker">今日值守 · —</div>
+          <div class="hero-metric-row">
+            <span class="hero-num mono" id="hero-pending-num" data-fact="pending">—</span>
+            <span class="hero-unit">项待拍板</span>
+          </div>
+          <div class="blocker-bar" id="hero-blocker-bar" role="status" hidden>
+            <span class="blocker-bar-main">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 2.2 14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M8 6.2V9.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                <circle cx="8" cy="11.4" r="0.75" fill="currentColor"/>
+              </svg>
+              <span class="blocker-bar-text" id="blocker-bar-text">—</span>
+            </span>
+          </div>
+          <p class="hero-calm-note" id="hero-calm-note" hidden></p>
+        </div>
+
+        <div class="trend-band" aria-label="近期事件记录">
+          <p class="trend-fact" id="trend-fact">读取中</p>
+          <div class="spark-wrap" id="spark-wrap" hidden>
+            <svg class="spark-svg" id="hero-sparkline" viewBox="0 0 320 56" role="img" aria-label="近期事件数量趋势图"></svg>
+            <span class="spark-summary mono" id="spark-summary"></span>
+          </div>
+        </div>
+
+        <div class="chain-band">
+          <div class="chain-grid" aria-label="判断链四要素">
+            <div class="chain-cell">
+              <span class="chain-label">依据来源</span>
+              <div class="chain-val-wrap" id="chain-source-wrap">
+                <span class="chain-val chain-val-primary" id="chain-source">—</span>
+              </div>
+            </div>
+            <div class="chain-cell">
+              <span class="chain-label">上次交互</span>
+              <div class="chain-val-wrap">
+                <span class="chain-val chain-val-muted mono" id="chain-wait" data-fact="lastInteraction.elapsed">—</span>
+              </div>
+            </div>
+            <div class="chain-cell">
+              <span class="chain-label">周期</span>
+              <div class="chain-val-wrap" id="chain-cycle-wrap">
+                <span class="chain-val" id="chain-cycle">—</span>
+              </div>
+            </div>
+            <div class="chain-cell">
+              <span class="chain-label">门</span>
+              <div class="chain-val-wrap">
+                <span class="dot dot-ok" id="chain-gate-dot" aria-hidden="true"></span>
+                <span class="chain-val" id="chain-gate">—</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-footer">
+          <a class="btn-primary" id="hero-primary-btn" href="/brain-ui">打开方舟业务台</a>
+          <button type="button" class="btn-secondary" id="open-cmd-btn">发起指令</button>
+        </div>
+      </section>
+
+      <section class="card roster-card" id="roster-card" aria-label="数字员工矩阵">
+        <div class="section-head">
+          <h2 class="section-title" id="roster-title">数字员工 · <span class="mono" data-fact="seats.total">—</span> 席</h2>
+          <span class="section-meta mono" id="roster-summary">—</span>
+        </div>
+        <div class="roster-grid" id="roster-grid"></div>
+      </section>
+    </main>
+
+    <!-- Right Column: Status & Gate + Today Action Log -->
+    <aside class="right-col" aria-label="状态与今日行动">
+      <section class="card gate-card" id="gate-card" aria-label="状态与门">
+        <div class="section-head">
+          <h2 class="section-title">状态与门</h2>
+          <span class="section-meta mono" id="gate-update-time" data-fact="clock.nowTime">—</span>
+        </div>
+        <div class="gate-list">
+          <div class="gate-item">
+            <div class="gate-row">
+              <span class="gate-label">累计心跳</span>
+              <span class="gate-val">
+                <span class="dot dot-idle" id="hb-dot" aria-hidden="true"></span>
+                <span class="mono" id="hb-total">—</span>
+              </span>
+            </div>
+            <span class="gate-sub" id="hb-sub">心跳 —</span>
+          </div>
+
+          <div class="gate-item" id="gate-fail-item">
+            <div class="gate-row">
+              <span class="gate-label">异常席位</span>
+              <span class="gate-val">
+                <span class="dot dot-idle" id="fail-dot" aria-hidden="true"></span>
+                <span id="fail-summary">—</span>
+              </span>
+            </div>
+            <span class="gate-sub" id="fail-sub">—</span>
+            <div class="fail-detail-panel thin-scroll" id="fail-detail-panel" hidden></div>
+          </div>
+
+          <div class="gate-item">
+            <div class="gate-row">
+              <span class="gate-label">签发门控</span>
+              <span class="gate-val">
+                <span class="dot dot-ok" aria-hidden="true"></span>
+                <span id="sign-gate-val">执业医师签发</span>
+              </span>
+            </div>
+            <span class="gate-sub" id="sign-gate-sub">当前无待签发阻塞</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card log-card" aria-label="今日行动日志">
+        <div class="log-seg-today">
+          <div class="section-head">
+            <h2 class="section-title" id="log-section-title">今日行动</h2>
+            <span class="section-meta" id="log-expand-hint" hidden>点击展开明细</span>
+          </div>
+          <ul class="log-list thin-scroll" id="action-log-list"></ul>
+          <p class="log-empty" id="action-log-empty">今日无记录</p>
+        </div>
+        <div class="log-seg-history" id="log-seg-history" hidden>
+          <button type="button" class="history-toggle-btn" id="history-toggle-btn" aria-expanded="false" hidden>更早记录</button>
+          <ul class="log-list log-history-list thin-scroll" id="history-log-list" hidden></ul>
+        </div>
+        <p class="log-cutoff-note" id="log-cutoff-note" hidden>截至 <span class="mono" data-fact="clock.nowTime">—</span> 无更多记录</p>
+      </section>
+    </aside>
+  </div>
+
+  <div class="command-dialog" id="cmd-dialog" role="dialog" aria-modal="true" aria-labelledby="cmd-title">
+    <div class="command-panel">
+      <div class="section-head">
+        <h2 class="section-title" id="cmd-title">发起指令</h2>
+        <button type="button" class="btn-secondary" id="close-cmd-btn" style="height:32px;padding:0 12px;font-size:12px;">关闭</button>
+      </div>
+      <input type="text" class="command-input" id="cmd-input" placeholder="输入临床检索、随访或系统指令…" />
+      <div class="dialog-actions">
+        <a class="btn-primary" href="/brain-ui" id="cmd-go-link">前往控制台执行</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const SEATS = [
+        { id: "plan-drafter", name: "方案起草员", domainLabel: "生产" },
+        { id: "followup-sched", name: "随访调度员", domainLabel: "生产" },
+        { id: "lab-reader", name: "检测解读员", domainLabel: "生产" },
+        { id: "lit-retriever", name: "文献检索员", domainLabel: "研发" },
+        { id: "traj-annotator", name: "轨迹标注员", domainLabel: "研发" },
+        { id: "model-eval", name: "模型评测员", domainLabel: "研发" },
+        { id: "frontier-scout", name: "前沿追踪员", domainLabel: "情报" },
+        { id: "case-archivist", name: "病例归档员", domainLabel: "情报" },
+        { id: "member-intake", name: "会员建档员", domainLabel: "经营" },
+        { id: "recheck-guard", name: "复检提醒员", domainLabel: "经营" },
+        { id: "compat-blocker", name: "配伍拦截员", domainLabel: "风险" },
+        { id: "pii-shield", name: "合规脱敏员", domainLabel: "风险" },
+      ];
+
+      const SEAT_NAME = Object.fromEntries(SEATS.map((s) => [s.id, s.name]));
+
+      const TOOL_TO_ROLE = {
+        send_message: "plan-drafter",
+        express: "plan-drafter",
+        speak: "plan-drafter",
+        open_doc_panel: "plan-drafter",
+        ui_set: "plan-drafter",
+        focus_banner: "plan-drafter",
+        schedule_reminder: "followup-sched",
+        manage_reminder: "followup-sched",
+        set_task: "followup-sched",
+        complete_task: "followup-sched",
+        update_task_step: "followup-sched",
+        person_card_mode: "lab-reader",
+        generate_image: "lab-reader",
+        media_mode: "lab-reader",
+        music: "lab-reader",
+        read_file: "lit-retriever",
+        list_dir: "lit-retriever",
+        list_tools: "lit-retriever",
+        find_tool: "lit-retriever",
+        write_file: "traj-annotator",
+        edit_file: "traj-annotator",
+        make_dir: "traj-annotator",
+        browser_console_messages: "traj-annotator",
+        run_command: "model-eval",
+        exec_command: "model-eval",
+        web_search: "frontier-scout",
+        web_read: "frontier-scout",
+        fetch_url: "frontier-scout",
+        hotspot_mode: "frontier-scout",
+        search_memory: "case-archivist",
+        probe_memory: "case-archivist",
+        upsert_memory: "case-archivist",
+        merge_memories: "case-archivist",
+        recall_memory: "case-archivist",
+        set_agent_name: "member-intake",
+        connect_wechat: "member-intake",
+        connect_feishu: "member-intake",
+        set_tick_interval: "recheck-guard",
+        complete_startup_self_check: "recheck-guard",
+        delete_file: "compat-blocker",
+        kill_process: "compat-blocker",
+        set_security: "pii-shield",
+      };
+
+      const TOOL_ZH = {
+        send_message: "发送消息",
+        read_file: "读取文件",
+        list_dir: "查看目录",
+        write_file: "写入文件",
+        edit_file: "编辑文件",
+        find_tool: "查找工具",
+        list_tools: "列出工具",
+        recall_memory: "唤起记忆",
+        search_memory: "检索记忆",
+        upsert_memory: "写入记忆",
+        ui_set: "投影界面",
+        complete_startup_self_check: "完成自检",
+        browser_navigate: "打开网页",
+        run_command: "执行命令",
+        web_search: "搜索网页",
+        speak: "语音播报",
+        hotspot_mode: "热点模式",
+      };
+
+      const SESSION_NOISE_RE = /自检|测试|回两个字|链路|预览|ping|你是哪个模型|你是谁|自己检查|Agent-Jarvis/i;
+
+      function getDateParts(ms) {
+        if (!Number.isFinite(ms) || ms <= 0) return null;
+        try {
+          const fmt = new Intl.DateTimeFormat("zh-CN", {
+            timeZone: "Asia/Shanghai",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+            hourCycle: "h23",
+          });
+          const out = {};
+          for (const part of fmt.formatToParts(new Date(ms))) {
+            if (part.type !== "literal") out[part.type] = part.value;
+          }
+          if (out.hour === "24") out.hour = "00";
+          return out;
+        } catch {
+          return null;
+        }
+      }
+
+      function getLocalDayKey(ms) {
+        const p = getDateParts(ms);
+        if (!p) return null;
+        return `${p.year}-${p.month}-${p.day}`;
+      }
+
+      function formatUnifiedTime(ms, nowMs = Date.now()) {
+        const p = getDateParts(ms);
+        const n = getDateParts(nowMs);
+        if (!p) return "—";
+        if (n && p.year === n.year && p.month === n.month && p.day === n.day) {
+          return `${p.hour}:${p.minute}`;
+        }
+        return `${p.month}-${p.day} ${p.hour}:${p.minute}`;
+      }
+
+      function formatMmDdHm(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.month}-${p.day} ${p.hour}:${p.minute}`;
+      }
+
+      function formatHm(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.hour}:${p.minute}`;
+      }
+
+      function formatMmDd(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.month}-${p.day}`;
+      }
+
+      function formatElapsedSince(ms, nowMs = Date.now()) {
+        if (!Number.isFinite(ms) || ms <= 0) return "无记录";
+        const diffSec = Math.max(0, Math.floor((nowMs - ms) / 1000));
+        if (diffSec < 3600) {
+          const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
+          const ss = String(diffSec % 60).padStart(2, "0");
+          return `${mm}:${ss} 前`;
+        }
+        if (diffSec < 86400) {
+          const hh = Math.floor(diffSec / 3600);
+          const mm = Math.floor((diffSec % 3600) / 60);
+          return `${hh} 小时 ${mm} 分前`;
+        }
+        const days = Math.floor(diffSec / 86400);
+        return `${days} 天前`;
+      }
+
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function computeGraphLinkCount(memories) {
+        if (!Array.isArray(memories)) return null;
+        const n = memories.length;
+        if (n < 2) return 0;
+        const visualLinks = (n - 1) + Math.min(18, Math.max(2, Math.floor(n / 5)));
+        let semanticCount = 0;
+        for (const m of memories) {
+          try {
+            const arr = typeof m.links === "string" ? JSON.parse(m.links || "[]") : (m.links || []);
+            if (Array.isArray(arr)) semanticCount += arr.length;
+          } catch {}
+        }
+        return semanticCount > 0 ? semanticCount : visualLinks;
+      }
+
+      function mapToolToRole(toolName) {
+        const raw = String(toolName || "").trim();
+        const norm = raw.startsWith("mcp__") ? (raw.split("__").at(-1) || raw) : raw;
+        if (TOOL_TO_ROLE[norm]) return TOOL_TO_ROLE[norm];
+        if (norm.startsWith("browser_")) return "frontier-scout";
+        return "lit-retriever";
+      }
+
+      function buildActionGroups(items, nowMs) {
+        const groupMap = new Map();
+        for (const item of items) {
+          const key = `${item.role}|${item.action}|${item.level}|${item.dayKey}`;
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              role: item.role,
+              action: item.action,
+              level: item.level,
+              latestTs: item.ts,
+              entries: [],
+            });
+          }
+          const g = groupMap.get(key);
+          g.entries.push(item);
+          if (item.ts > g.latestTs) g.latestTs = item.ts;
+        }
+        return Array.from(groupMap.values())
+          .sort((a, b) => b.latestTs - a.latestTs)
+          .map((g) => {
+            const sortedEntries = g.entries
+              .slice()
+              .sort((a, b) => b.ts - a.ts)
+              .map((en) => ({
+                ...en,
+                at: en.ts > 0 ? formatUnifiedTime(en.ts, nowMs) : "—",
+              }));
+            return {
+              role: g.role,
+              action: g.action,
+              level: g.level,
+              count: sortedEntries.length,
+              latestTs: g.latestTs,
+              lastAt: g.latestTs > 0 ? formatUnifiedTime(g.latestTs, nowMs) : "—",
+              entries: sortedEntries,
+            };
+          });
+      }
+
+      // Single source of truth for every number rendered on the page
+      function buildFacts({ statusRes, memRes, hbRes, evRes, convRes }, nowMs = Date.now()) {
+        const todayKey = getLocalDayKey(nowMs);
+        const yesterdayKey = getLocalDayKey(nowMs - 86_400_000);
+        const nowParts = getDateParts(nowMs);
+        const clock = {
+          nowMs,
+          todayKey,
+          yesterdayKey,
+          dateLabel: nowParts ? `${nowParts.year}-${nowParts.month}-${nowParts.day}` : "—",
+          nowShort: formatMmDdHm(nowMs),
+          nowTime: formatHm(nowMs),
+        };
+
+        const hasServiceState = Boolean(statusRes && typeof statusRes.running === "boolean");
+        const service = {
+          online: hasServiceState ? statusRes.running : null,
+          label: hasServiceState ? (statusRes.running ? "服务在线" : "服务待机") : "—",
+        };
+
+        const memArr = Array.isArray(memRes) ? memRes : null;
+        const nodes = memArr ? memArr.length : (typeof statusRes?.memory_count === "number" ? statusRes.memory_count : null);
+        const links = memArr ? computeGraphLinkCount(memArr) : null;
+        const memory = { nodes, links };
+
+        const hb = hbRes?.ok ? hbRes.heartbeat : null;
+        const periodMin = Number.isFinite(Number(hb?.defaultIntervalMinutes)) ? Number(hb.defaultIntervalMinutes) : null;
+        const hbCount = Number.isFinite(Number(evRes?.heartbeatCount)) ? Number(evRes.heartbeatCount) : null;
+
+        const events = Array.isArray(evRes?.events) ? evRes.events : [];
+        const hasEvents = Array.isArray(evRes?.events);
+
+        const dayKeys = [];
+        for (let i = 6; i >= 0; i--) {
+          dayKeys.push(getLocalDayKey(nowMs - i * 86_400_000));
+        }
+        const dayCounts = new Map();
+
+        let todayEvents = 0;
+        let todayToolCalls = 0;
+        let yesterdayEvents = 0;
+        let lastTickMs = 0;
+        let maxEventInteractionMs = 0;
+
+        const todayBySeat = Object.fromEntries(
+          SEATS.map((s) => [s.id, { calls: 0, failed: 0, lastAtMs: 0, lastAt: "", lastOk: null }])
+        );
+        const historyBySeat = Object.fromEntries(
+          SEATS.map((s) => [s.id, { calls: 0, failed: 0, lastAtMs: 0, lastAt: "", lastOk: null }])
+        );
+
+        const todayFailedDetails = [];
+        const historyFailedDetails = [];
+        const rawLogItems = [];
+
+        for (const ev of events) {
+          const ts = Date.parse(ev?.ts || "");
+          const validTs = Number.isFinite(ts) && ts > 0;
+          const dayKey = validTs ? getLocalDayKey(ts) : null;
+
+          if (dayKey) {
+            if (dayKey === todayKey) todayEvents += 1;
+            else if (dayKey === yesterdayKey) yesterdayEvents += 1;
+            if (dayKeys.includes(dayKey)) {
+              dayCounts.set(dayKey, (dayCounts.get(dayKey) || 0) + 1);
+            }
+          }
+
+          if (validTs) {
+            if (ev.type === "tick" && ts > lastTickMs) lastTickMs = ts;
+            if ((ev.type === "message_received" || ev.type === "response" || ev.type === "tool_call") && ts > maxEventInteractionMs) {
+              maxEventInteractionMs = ts;
+            }
+          }
+
+          if (ev?.type === "tool_call" && ev?.data?.name) {
+            const name = ev.data.name;
+            const roleId = mapToolToRole(name);
+            const roleName = SEAT_NAME[roleId] || "系统";
+            const isToday = Boolean(dayKey && dayKey === todayKey);
+            if (isToday) todayToolCalls += 1;
+            const isFailed = ev.data.ok === false;
+            const targetSeat = isToday ? todayBySeat[roleId] : historyBySeat[roleId];
+
+            if (targetSeat) {
+              targetSeat.calls += 1;
+              if (isFailed) targetSeat.failed += 1;
+              if (validTs && ts >= targetSeat.lastAtMs) {
+                targetSeat.lastAtMs = ts;
+                targetSeat.lastAt = formatUnifiedTime(ts, nowMs);
+                targetSeat.lastOk = typeof ev.data.ok === "boolean" ? ev.data.ok : null;
+              }
+            }
+
+            if (isFailed) {
+              const fd = {
+                roleId,
+                roleName,
+                toolZh: TOOL_ZH[name] || name,
+                toolRaw: name,
+                ts: validTs ? ts : 0,
+                at: validTs ? formatUnifiedTime(ts, nowMs) : "—",
+                msg: String(ev.data.error || ev.data.result || "工具调用失败").replace(/\s+/g, " ").trim(),
+              };
+              if (isToday) todayFailedDetails.push(fd);
+              else historyFailedDetails.push(fd);
+            }
+
+            const level = ev.data.ok === true ? "ok" : isFailed ? "err" : "idle";
+            rawLogItems.push({
+              roleId,
+              role: roleName,
+              action: TOOL_ZH[name] || name,
+              level,
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data.error || ev.data.result || name).replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "error") {
+            rawLogItems.push({
+              roleId: null,
+              role: "系统调度",
+              action: String(ev.data?.label || "运行异常"),
+              level: "err",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.error || "运行异常").replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "llm_retry") {
+            rawLogItems.push({
+              roleId: null,
+              role: "推理链路",
+              action: "模型重试",
+              level: "warn",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.error || "响应流重试").replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "processing_preempted") {
+            rawLogItems.push({
+              roleId: null,
+              role: "心跳调度",
+              action: "任务让路",
+              level: "idle",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.reason || "高优先级消息抢占").replace(/\s+/g, " ").trim(),
+            });
+          }
+        }
+
+        const todayItems = rawLogItems.filter((it) => it.dayKey === todayKey);
+        const historyItems = rawLogItems.filter((it) => it.dayKey !== todayKey);
+        const todayGroups = buildActionGroups(todayItems, nowMs);
+        const historyGroups = buildActionGroups(historyItems, nowMs);
+
+        const historyLastRecordAtMs = historyItems.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+        const historyLastFailedMs = historyFailedDetails.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+
+        const todayFailedSeats = SEATS
+          .filter((s) => todayBySeat[s.id].failed > 0)
+          .map((s) => ({
+            id: s.id,
+            name: s.name,
+            calls: todayBySeat[s.id].calls,
+            failed: todayBySeat[s.id].failed,
+          }));
+        const todayFailedTotal = todayFailedSeats.reduce((sum, s) => sum + s.failed, 0);
+
+        const convArr = Array.isArray(convRes) ? convRes : null;
+        let maxConvMs = 0;
+        let sessionItems = [];
+        let sessionCount = null;
+        if (convArr) {
+          for (const c of convArr) {
+            const t = Date.parse(c?.timestamp || "");
+            if (Number.isFinite(t) && t > maxConvMs) maxConvMs = t;
+          }
+          const userMsgs = convArr.filter((c) => c.role === "user");
+          const baseMsgs = userMsgs.length > 0 ? userMsgs : convArr;
+          const businessMsgs = baseMsgs.filter((c) => {
+            const src = String(c?.source || "").toLowerCase().trim();
+            if (src === "probe" || src === "test") return false;
+            const text = String(c?.content || "").replace(/\s+/g, " ").trim();
+            if (!text || SESSION_NOISE_RE.test(text)) return false;
+            return true;
+          });
+          sessionCount = businessMsgs.length;
+          sessionItems = businessMsgs.slice(-9).reverse().map((c) => {
+            const ts = Date.parse(c.timestamp || "");
+            return {
+              ts: Number.isFinite(ts) ? formatUnifiedTime(ts, nowMs) : "—",
+              content: String(c.content || "—").replace(/\s+/g, " ").trim(),
+            };
+          });
+        }
+
+        const latestActionMs = rawLogItems.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+        const lastInteractionMs = Math.max(maxEventInteractionMs, latestActionMs, maxConvMs);
+        const lastInteraction = {
+          tsMs: lastInteractionMs,
+          at: lastInteractionMs > 0 ? formatUnifiedTime(lastInteractionMs, nowMs) : "—",
+          elapsed: formatElapsedSince(lastInteractionMs, nowMs),
+        };
+
+        const gapDays = lastTickMs > 0 ? Math.max(0, Math.floor((nowMs - lastTickMs) / 86_400_000)) : null;
+        const paused = hb ? !hb.enabled : (lastTickMs > 0 ? true : null);
+        const heartbeat = {
+          count: hbCount,
+          lastAtMs: lastTickMs,
+          lastAt: lastTickMs > 0 ? formatUnifiedTime(lastTickMs, nowMs) : "—",
+          gapDays,
+          paused,
+          periodMin,
+        };
+
+        const series = dayKeys.map((key, idx) => ({
+          idx,
+          key,
+          val: dayCounts.has(key) ? dayCounts.get(key) : null,
+        }));
+        const validTrend = series.filter((d) => d.val !== null);
+        const trend = {
+          windowDays: 7,
+          hasEvents,
+          daysWithData: validTrend.length,
+          total7d: validTrend.reduce((acc, d) => acc + d.val, 0),
+          peak7d: validTrend.length > 0 ? Math.max(...validTrend.map((d) => d.val)) : 0,
+          series,
+        };
+
+        let okCount = 0;
+        let failCount = 0;
+        let warnCount = 0;
+        let idleCount = 0;
+        const seatList = SEATS.map((seat) => {
+          const td = todayBySeat[seat.id];
+          const hs = historyBySeat[seat.id];
+          const isFailed = td.failed > 0;
+          const isWarn = !isFailed && td.calls === 0 && hs.lastAtMs > 0 && hs.lastOk === false;
+          const isOk = !isFailed && !isWarn && td.calls > 0;
+
+          let state = "idle";
+          let dotClass = "dot-idle";
+          let statusTitle = "待命";
+          if (isFailed) {
+            state = "failed";
+            dotClass = "dot-err";
+            statusTitle = `今日失败 ${td.failed} 次`;
+            failCount += 1;
+          } else if (isWarn) {
+            state = "warn";
+            dotClass = "dot-warn";
+            statusTitle = "最近警告";
+            warnCount += 1;
+          } else if (isOk) {
+            state = "ok";
+            dotClass = "dot-ok";
+            statusTitle = "今日有产出";
+            okCount += 1;
+          } else {
+            idleCount += 1;
+          }
+
+          return {
+            id: seat.id,
+            name: seat.name,
+            domainLabel: seat.domainLabel,
+            state,
+            dotClass,
+            statusTitle,
+            todayCalls: td.calls,
+            todayFailed: td.failed,
+            histLastAt: hs.lastAt,
+            histLastAtMs: hs.lastAtMs,
+          };
+        });
+
+        return {
+          clock,
+          service,
+          memory,
+          heartbeat,
+          today: {
+            events: todayEvents,
+            toolCalls: todayToolCalls,
+            yesterdayEvents,
+            actionCount: todayItems.length,
+            groupCount: todayGroups.length,
+            groups: todayGroups,
+            bySeat: todayBySeat,
+            failedSeats: todayFailedSeats,
+            failedSeatCount: todayFailedSeats.length,
+            failedTotal: todayFailedTotal,
+            failedDetails: todayFailedDetails.slice().reverse(),
+          },
+          history: {
+            count: historyItems.length,
+            groupCount: historyGroups.length,
+            groups: historyGroups,
+            lastRecordAtMs: historyLastRecordAtMs,
+            lastRecordAt: historyLastRecordAtMs > 0 ? formatUnifiedTime(historyLastRecordAtMs, nowMs) : "—",
+            lastRecordDate: historyLastRecordAtMs > 0 ? formatMmDd(historyLastRecordAtMs) : "—",
+            lastRecordTime: historyLastRecordAtMs > 0 ? formatHm(historyLastRecordAtMs) : "—",
+            bySeat: historyBySeat,
+            failedDetails: historyFailedDetails.slice().reverse(),
+            failedTotal: historyFailedDetails.length,
+            failedDate: historyLastFailedMs > 0 ? formatMmDd(historyLastFailedMs) : "—",
+          },
+          lastInteraction,
+          trend,
+          seats: {
+            total: SEATS.length,
+            counts: { ok: okCount, failed: failCount, warn: warnCount, idle: idleCount },
+            list: seatList,
+          },
+          sessions: {
+            count: sessionCount,
+            items: sessionItems,
+          },
+          pending: 0,
+        };
+      }
+
+      function renderTrend(facts) {
+        const factEl = document.getElementById("trend-fact");
+        const wrapEl = document.getElementById("spark-wrap");
+        const svg = document.getElementById("hero-sparkline");
+        const summaryEl = document.getElementById("spark-summary");
+        if (!factEl || !wrapEl || !svg || !summaryEl) return;
+
+        if (!facts.trend.hasEvents) {
+          svg.innerHTML = "";
+          wrapEl.hidden = true;
+          factEl.hidden = false;
+          factEl.textContent = "事件记录读取失败";
+          return;
+        }
+
+        // Hard guard: do not draw chart unless >= 3 calendar days have data
+        if (facts.trend.daysWithData < 3) {
+          svg.innerHTML = "";
+          wrapEl.hidden = true;
+          factEl.hidden = false;
+          const line1 = `<span class="trend-fact-line">今日 <span class="mono" data-fact="today.events">${facts.today.events}</span> 次事件 · 其中 <span class="mono" data-fact="today.toolCalls">${facts.today.toolCalls}</span> 次工具调用</span>`;
+          const line2 = facts.history.count > 0
+            ? `<span class="trend-fact-line trend-fact-sub">更早 <span class="mono" data-fact="history.count">${facts.history.count}</span> 条行动（<span class="mono" data-fact="history.lastRecordDate">${escapeHtml(facts.history.lastRecordDate)}</span>，最近 <span class="mono" data-fact="history.lastRecordTime">${escapeHtml(facts.history.lastRecordTime)}</span>）</span>`
+            : "";
+          factEl.innerHTML = `${line1}${line2}`;
+          return;
+        }
+
+        factEl.hidden = true;
+        wrapEl.hidden = false;
+
+        summaryEl.innerHTML = facts.trend.peak7d !== facts.trend.total7d
+          ? `近 <span data-fact="trend.windowDays">${facts.trend.windowDays}</span> 日 <span data-fact="trend.total7d">${facts.trend.total7d}</span> 次事件 · 峰值 <span data-fact="trend.peak7d">${facts.trend.peak7d}</span>`
+          : `近 <span data-fact="trend.windowDays">${facts.trend.windowDays}</span> 日 <span data-fact="trend.total7d">${facts.trend.total7d}</span> 次事件`;
+
+        const W = 320;
+        const H = 56;
+        const padX = 14;
+        const padTop = 8;
+        const baseY = H - 6;
+        const usableH = baseY - padTop;
+        const xFor = (idx) => padX + (idx / 6) * (W - padX * 2);
+        const yFor = (val) => baseY - (facts.trend.peak7d > 0 ? (val / facts.trend.peak7d) * usableH : 0);
+
+        const runs = [];
+        let cur = [];
+        for (const item of facts.trend.series) {
+          if (item.val !== null) {
+            cur.push({ ...item, x: xFor(item.idx), y: yFor(item.val) });
+          } else if (cur.length > 0) {
+            runs.push(cur);
+            cur = [];
+          }
+        }
+        if (cur.length > 0) runs.push(cur);
+
+        const parts = [];
+        for (const run of runs) {
+          if (run.length >= 2) {
+            const lineD = run.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+            const areaD = `${lineD} L${run[run.length - 1].x.toFixed(1)},${baseY} L${run[0].x.toFixed(1)},${baseY} Z`;
+            parts.push(`<path d="${areaD}" fill="rgba(94, 234, 212, 0.14)" stroke="none" />`);
+            parts.push(`<path d="${lineD}" fill="none" stroke="var(--accent)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />`);
+          }
+          for (const p of run) {
+            parts.push(
+              `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="2.75" fill="var(--accent)" data-spark-point="true" data-day="${escapeHtml(p.key)}" data-count="${p.val}"><title>${escapeHtml(p.key)} · ${p.val} 次事件</title></circle>`
+            );
+          }
+        }
+        svg.innerHTML = parts.join("");
+      }
+
+      function renderSeats(facts) {
+        const grid = document.getElementById("roster-grid");
+        if (!grid) return;
+
+        grid.innerHTML = facts.seats.list.map((seat) => {
+          const isFailed = seat.state === "failed";
+          let subHtml = "今日无调用";
+          let isTodayZero = true;
+          if (seat.todayCalls > 0) {
+            subHtml = `今日 <span data-fact="today.bySeat.${seat.id}.calls">${seat.todayCalls}</span> 次`;
+            isTodayZero = false;
+          } else if (seat.histLastAt) {
+            subHtml = `最近 <span data-fact="history.bySeat.${seat.id}.lastAt">${escapeHtml(seat.histLastAt)}</span>`;
+            isTodayZero = false;
+          }
+
+          return `
+            <div class="seat-row${isFailed ? " is-failed" : ""}" data-role-id="${seat.id}" title="${seat.name}（${seat.domainLabel} · ${seat.statusTitle}）">
+              <div class="seat-main">
+                <div class="seat-top-line">
+                  <span class="seat-name">${seat.name}</span>
+                  <span class="seat-domain">${seat.domainLabel}</span>
+                </div>
+                <span class="seat-sub${isTodayZero ? "" : " mono"}"${isTodayZero ? ' data-no-today="true"' : ""}>${subHtml}</span>
+              </div>
+              <div class="seat-right">
+                ${isFailed ? `<span class="seat-fail-text mono">失败 <span data-fact="today.bySeat.${seat.id}.failed">${seat.todayFailed}</span> 次</span>` : ""}
+                <span class="dot ${seat.dotClass}" aria-label="${seat.statusTitle}"></span>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const sumEl = document.getElementById("roster-summary");
+        if (sumEl) {
+          const c = facts.seats.counts;
+          const summaryParts = [];
+          if (c.ok > 0) summaryParts.push(`<span data-fact="seats.counts.ok">${c.ok}</span> 产出`);
+          if (c.failed > 0) summaryParts.push(`<span data-fact="seats.counts.failed">${c.failed}</span> 受阻`);
+          if (c.warn > 0) summaryParts.push(`<span data-fact="seats.counts.warn">${c.warn}</span> 警告`);
+          summaryParts.push(`<span data-fact="seats.counts.idle">${c.idle}</span> 待命`);
+          sumEl.innerHTML = summaryParts.join(" · ");
+        }
+      }
+
+      const DOT_CLASS_FOR = (lvl) => (
+        lvl === "ok" ? "dot-ok" : lvl === "err" ? "dot-err" : lvl === "warn" ? "dot-warn" : "dot-idle"
+      );
+      const STATUS_ZH_FOR = (lvl) => (
+        lvl === "ok" ? "已完成" : lvl === "err" ? "失败" : lvl === "warn" ? "警告" : "待命"
+      );
+
+      function renderActionGroupsHtml(groups, factPrefix, defaultOpen = false) {
+        return groups.map((g, idx) => {
+          const summaryLabel = `${g.role} · ${g.action}`;
+          const countHtml = g.count > 1
+            ? `×<span data-fact="${factPrefix}[${idx}].count">${g.count}</span>`
+            : `<span data-fact="${factPrefix}[${idx}].count">1</span> 次`;
+          const detailHtml = g.entries.map((en, j) => `
+            <li class="log-detail-row">
+              <span class="log-detail-note" data-fact="${factPrefix}[${idx}].entries[${j}].detail" title="${escapeHtml(en.detail)}">${escapeHtml(en.detail)}</span>
+              <span class="mono" data-fact="${factPrefix}[${idx}].entries[${j}].at">${escapeHtml(en.at)}</span>
+            </li>
+          `).join("");
+          return `
+            <li class="log-item">
+              <details class="log-group"${defaultOpen ? " open" : ""}>
+                <summary class="log-summary">
+                  <span class="dot ${DOT_CLASS_FOR(g.level)}" aria-hidden="true"></span>
+                  <div class="log-body">
+                    <span class="log-text">
+                      <span class="log-title-main" data-fact="${factPrefix}[${idx}].title" title="${escapeHtml(summaryLabel)}">${escapeHtml(summaryLabel)}</span>
+                      <span class="log-count-tag mono">${countHtml}</span>
+                    </span>
+                    <span class="log-meta"><span>${STATUS_ZH_FOR(g.level)}</span><span class="mono">最近 <span data-fact="${factPrefix}[${idx}].lastAt">${escapeHtml(g.lastAt)}</span></span></span>
+                  </div>
+                </summary>
+                <ul class="log-detail-list">${detailHtml}</ul>
+              </details>
+            </li>
+          `;
+        }).join("");
+      }
+
+      async function fetchJsonSafe(url) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch {
+          return null;
+        }
+      }
+
+      let currentFacts = null;
+      function syncLiveClockFacts() {
+        if (!currentFacts) return;
+        const nowMs = Date.now();
+        currentFacts.clock.nowMs = nowMs;
+        currentFacts.clock.nowShort = formatMmDdHm(nowMs);
+        currentFacts.clock.nowTime = formatHm(nowMs);
+        currentFacts.lastInteraction.elapsed = formatElapsedSince(currentFacts.lastInteraction.tsMs, nowMs);
+
+        document.querySelectorAll('[data-fact="clock.nowTime"]').forEach((el) => {
+          el.textContent = currentFacts.clock.nowTime;
+        });
+        document.querySelectorAll('[data-fact="clock.nowShort"]').forEach((el) => {
+          el.textContent = currentFacts.clock.nowShort;
+        });
+        const waitEl = document.getElementById("chain-wait");
+        if (waitEl) {
+          waitEl.textContent = currentFacts.lastInteraction.elapsed;
+          if (currentFacts.lastInteraction.tsMs > 0) {
+            waitEl.title = `上次交互 ${formatUnifiedTime(currentFacts.lastInteraction.tsMs, nowMs)}`;
+          }
+        }
+      }
+
+      function toggleFailDetail(forceOpen) {
+        const panel = document.getElementById("fail-detail-panel");
+        const failItem = document.getElementById("gate-fail-item");
+        const toggleBtn = document.getElementById("gate-fail-toggle");
+        if (!panel || panel.children.length === 0) return;
+        const nextOpen = typeof forceOpen === "boolean" ? forceOpen : panel.hidden;
+        panel.hidden = !nextOpen;
+        failItem?.classList.toggle("is-focused", nextOpen);
+        toggleBtn?.setAttribute("aria-expanded", String(nextOpen));
+        if (nextOpen) {
+          failItem?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+      }
+
+      function renderFromFacts(facts) {
+        currentFacts = facts;
+        window.__FACTS__ = facts;
+
+        document.getElementById("hero-kicker").innerHTML = `今日值守 · <span data-fact="clock.nowShort">${escapeHtml(facts.clock.nowShort)}</span>`;
+        document.getElementById("gate-update-time").textContent = facts.clock.nowTime;
+        document.querySelectorAll('[data-fact="seats.total"]').forEach((el) => {
+          el.textContent = String(facts.seats.total);
+        });
+
+        // 1. Process online status
+        const statusDot = document.getElementById("sys-status-dot");
+        const statusText = document.getElementById("sys-status-text");
+        if (facts.service.online !== null) {
+          statusDot.className = `dot ${facts.service.online ? "dot-ok" : "dot-warn"}`;
+          statusText.textContent = facts.service.label;
+        } else {
+          statusDot.className = "dot dot-idle";
+          statusText.textContent = "—";
+        }
+
+        // 2. Memories & links -> 依据来源 (高管表述: 记忆 N 条 · 关联 M)
+        const sourceEl = document.getElementById("chain-source");
+        if (sourceEl) {
+          if (facts.memory.nodes !== null && facts.memory.links !== null) {
+            sourceEl.innerHTML = `记忆 <span class="mono" data-fact="memory.nodes">${facts.memory.nodes}</span> 条 · 关联 <span class="mono" data-fact="memory.links">${facts.memory.links}</span>`;
+          } else if (facts.memory.nodes !== null) {
+            sourceEl.innerHTML = `记忆 <span class="mono" data-fact="memory.nodes">${facts.memory.nodes}</span> 条`;
+          } else {
+            sourceEl.textContent = "—";
+          }
+        }
+
+        // 3. Heartbeat settings -> 周期
+        const cycleWrap = document.getElementById("chain-cycle-wrap");
+        if (cycleWrap) {
+          if (facts.heartbeat.paused !== null) {
+            const minHtml = facts.heartbeat.periodMin !== null
+              ? `<span class="chain-val mono"><span data-fact="heartbeat.periodMin">${facts.heartbeat.periodMin}</span> 分钟</span>`
+              : "";
+            const stateHtml = !facts.heartbeat.paused
+              ? `<span class="dot dot-ok" aria-hidden="true"></span><span class="chain-val">运行中</span>`
+              : `<span class="badge-warn">已暂停</span>`;
+            cycleWrap.innerHTML = `${minHtml}${stateHtml}`;
+          } else {
+            cycleWrap.innerHTML = `<span class="chain-val" id="chain-cycle">—</span>`;
+          }
+        }
+
+        // 4. Trend + Heartbeat + Last Interaction
+        renderTrend(facts);
+
+        const hbTotalEl = document.getElementById("hb-total");
+        const hbDotEl = document.getElementById("hb-dot");
+        const hbSubEl = document.getElementById("hb-sub");
+        hbTotalEl.innerHTML = facts.heartbeat.count !== null
+          ? `<span data-fact="heartbeat.count">${facts.heartbeat.count}</span> 次`
+          : "—";
+
+        if (facts.heartbeat.lastAtMs > 0) {
+          const stopped = Boolean(facts.heartbeat.paused) || (facts.heartbeat.gapDays !== null && facts.heartbeat.gapDays >= 1);
+          hbDotEl.className = `dot ${stopped ? "dot-warn" : "dot-ok"}`;
+          hbSubEl.innerHTML = stopped
+            ? `心跳已停 <span class="mono" data-fact="heartbeat.gapDays">${facts.heartbeat.gapDays}</span> 天 · 最近一次 <span class="mono" data-fact="heartbeat.lastAt">${escapeHtml(facts.heartbeat.lastAt)}</span>`
+            : `心跳正常 · 最近一次 <span class="mono" data-fact="heartbeat.lastAt">${escapeHtml(facts.heartbeat.lastAt)}</span>`;
+        } else {
+          hbDotEl.className = "dot dot-idle";
+          hbSubEl.textContent = "心跳无记录";
+        }
+
+        syncLiveClockFacts();
+
+        // 5. 12-seat matrix (strictly from facts)
+        renderSeats(facts);
+
+        // 6. Pending + Gate + Blocker Bar (non-clickable) + Right-rail single failure entry
+        const pendingEl = document.getElementById("hero-pending-num");
+        pendingEl.textContent = String(facts.pending);
+
+        const gateDotEl = document.getElementById("chain-gate-dot");
+        const gateTextEl = document.getElementById("chain-gate");
+        if (gateDotEl && gateTextEl) {
+          gateDotEl.className = `dot ${facts.pending > 0 ? "dot-err" : "dot-ok"}`;
+          gateTextEl.innerHTML = facts.pending > 0
+            ? `待拍板 <span class="mono" data-fact="pending">${facts.pending}</span> 项`
+            : "无阻塞";
+        }
+
+        const blockerBar = document.getElementById("hero-blocker-bar");
+        const blockerText = document.getElementById("blocker-bar-text");
+        const calmNote = document.getElementById("hero-calm-note");
+        const failDotEl = document.getElementById("fail-dot");
+        const failSummaryEl = document.getElementById("fail-summary");
+        const failSubEl = document.getElementById("fail-sub");
+        const failDetailPanel = document.getElementById("fail-detail-panel");
+
+        const renderFailDetails = (details, prefix) => {
+          if (!failDetailPanel) return;
+          failDetailPanel.innerHTML = details.map((fd, idx) => `
+            <div class="fail-detail-row">
+              <div class="fail-detail-meta">
+                <span>${escapeHtml(fd.roleName)} · ${escapeHtml(fd.toolZh)}</span>
+                <span class="mono" data-fact="${prefix}[${idx}].at">${escapeHtml(fd.at)}</span>
+              </div>
+              <span class="fail-detail-msg" data-fact="${prefix}[${idx}].msg">${escapeHtml(fd.msg)}</span>
+            </div>
+          `).join("");
+        };
+
+        if (facts.today.failedSeatCount > 0) {
+          const names = facts.today.failedSeats.map((s) => s.name).join("、");
+          blockerText.innerHTML = `<span class="mono" data-fact="today.failedSeatCount">${facts.today.failedSeatCount}</span> 席受阻 · ${escapeHtml(names)}连续失败`;
+          blockerBar.hidden = false;
+          calmNote.hidden = true;
+          failDotEl.className = "dot dot-err";
+          failSummaryEl.innerHTML = `${escapeHtml(names)} · 失败 <span class="mono" data-fact="today.failedTotal">${facts.today.failedTotal}</span> 次`;
+          failSubEl.innerHTML = `<button type="button" class="gate-fail-link" id="gate-fail-toggle" aria-expanded="false" aria-controls="fail-detail-panel">查看失败调用</button>`;
+          renderFailDetails(facts.today.failedDetails, "today.failedDetails");
+          document.getElementById("gate-fail-toggle")?.addEventListener("click", () => toggleFailDetail());
+        } else {
+          blockerBar.hidden = true;
+          calmNote.hidden = false;
+          calmNote.innerHTML = `无阻塞签发项 · 今日 <span class="mono" data-fact="today.failedSeatCount">${facts.today.failedSeatCount}</span> 席受阻，<span class="mono" data-fact="seats.total">${facts.seats.total}</span> 席值守`;
+          failDotEl.className = "dot dot-ok";
+          failSummaryEl.innerHTML = `今日 <span class="mono" data-fact="today.failedSeatCount">${facts.today.failedSeatCount}</span> 席受阻`;
+          if (facts.history.failedTotal > 0) {
+            failSubEl.innerHTML = `更早记录（<span class="mono" data-fact="history.failedDate">${escapeHtml(facts.history.failedDate)}</span>）<span class="mono" data-fact="history.failedTotal">${facts.history.failedTotal}</span> 次失败 · <button type="button" class="gate-fail-link" id="gate-fail-toggle" aria-expanded="false" aria-controls="fail-detail-panel">查看失败调用</button>`;
+            renderFailDetails(facts.history.failedDetails, "history.failedDetails");
+            document.getElementById("gate-fail-toggle")?.addEventListener("click", () => toggleFailDetail());
+          } else {
+            failSubEl.textContent = "近期工具调用正常";
+            if (failDetailPanel) failDetailPanel.innerHTML = "";
+          }
+        }
+
+        // 7. Action Log: Today groups expanded by default; earlier records on click; bottom cutoff note
+        const logTitleEl = document.getElementById("log-section-title");
+        const logExpandHintEl = document.getElementById("log-expand-hint");
+        const logListEl = document.getElementById("action-log-list");
+        const logEmptyEl = document.getElementById("action-log-empty");
+        const histSegEl = document.getElementById("log-seg-history");
+        const histBtnEl = document.getElementById("history-toggle-btn");
+        const histListEl = document.getElementById("history-log-list");
+        const cutoffNoteEl = document.getElementById("log-cutoff-note");
+
+        logTitleEl.innerHTML = `今日行动 · <span class="mono" data-fact="today.groupCount">${facts.today.groupCount}</span> 组（<span class="mono" data-fact="today.actionCount">${facts.today.actionCount}</span> 次）`;
+
+        if (facts.today.groups.length > 0) {
+          logListEl.hidden = false;
+          logEmptyEl.hidden = true;
+          logExpandHintEl.hidden = true;
+          logListEl.innerHTML = renderActionGroupsHtml(facts.today.groups, "today.groups", true);
+        } else {
+          logListEl.innerHTML = "";
+          logListEl.hidden = true;
+          logEmptyEl.hidden = false;
+          logExpandHintEl.hidden = true;
+        }
+
+        const updateCutoffVisibility = () => {
+          if (!cutoffNoteEl) return;
+          const histOpen = Boolean(histListEl && !histListEl.hidden);
+          const showCutoff = !histOpen && facts.today.groupCount <= 4;
+          cutoffNoteEl.hidden = !showCutoff;
+          if (showCutoff) {
+            cutoffNoteEl.innerHTML = `截至 <span class="mono" data-fact="clock.nowTime">${escapeHtml(facts.clock.nowTime)}</span> 无更多记录`;
+          }
+        };
+
+        if (facts.history.count > 0 && histSegEl && histBtnEl && histListEl) {
+          const collapsedLabel = `更早记录 <span class="mono" data-fact="history.count">${facts.history.count}</span> 条 · 最近 <span class="mono" data-fact="history.lastRecordAt">${escapeHtml(facts.history.lastRecordAt)}</span>`;
+          const expandedLabel = `收起更早记录（<span class="mono" data-fact="history.count">${facts.history.count}</span> 条）`;
+          histSegEl.hidden = false;
+          histBtnEl.hidden = false;
+          histBtnEl.innerHTML = collapsedLabel;
+          let histRendered = false;
+          histBtnEl.addEventListener("click", () => {
+            const nextOpen = histListEl.hidden;
+            if (nextOpen && !histRendered) {
+              histListEl.innerHTML = renderActionGroupsHtml(facts.history.groups, "history.groups", false);
+              histRendered = true;
+            }
+            histListEl.hidden = !nextOpen;
+            histSegEl.classList.toggle("is-open", nextOpen);
+            histBtnEl.setAttribute("aria-expanded", String(nextOpen));
+            histBtnEl.innerHTML = nextOpen ? expandedLabel : collapsedLabel;
+            if (logExpandHintEl) {
+              logExpandHintEl.hidden = !nextOpen;
+            }
+            updateCutoffVisibility();
+          });
+        }
+        updateCutoffVisibility();
+
+        // 8. Recent Business Sessions (filtered, no channel tags)
+        const sessListEl = document.getElementById("session-list");
+        const sessEmptyEl = document.getElementById("session-empty");
+        const sessCountEl = document.getElementById("sessions-count");
+        if (facts.sessions.count !== null) {
+          sessCountEl.innerHTML = `<span data-fact="sessions.count">${facts.sessions.count}</span> 条`;
+          if (facts.sessions.items.length > 0) {
+            sessEmptyEl.hidden = true;
+            sessListEl.hidden = false;
+            sessListEl.innerHTML = facts.sessions.items.map((item, idx) => `
+              <li class="session-item">
+                <span class="session-top"><span class="mono" data-fact="sessions.items[${idx}].ts">${escapeHtml(item.ts)}</span></span>
+                <span class="session-preview" data-fact="sessions.items[${idx}].content" title="${escapeHtml(item.content)}">${escapeHtml(item.content)}</span>
+              </li>
+            `).join("");
+          } else {
+            sessListEl.innerHTML = "";
+            sessListEl.hidden = true;
+            sessEmptyEl.hidden = false;
+          }
+        } else {
+          sessCountEl.textContent = "—";
+          sessListEl.innerHTML = "";
+          sessListEl.hidden = true;
+          sessEmptyEl.hidden = false;
+        }
+      }
+
+      async function hydrate() {
+        const [statusRes, memRes, hbRes, evRes, convRes] = await Promise.all([
+          fetchJsonSafe("/status"),
+          fetchJsonSafe("/memories"),
+          fetchJsonSafe("/settings/heartbeat"),
+          fetchJsonSafe("/events/history?path=all&limit=240"),
+          fetchJsonSafe("/conversations"),
+        ]);
+        const facts = buildFacts({ statusRes, memRes, hbRes, evRes, convRes }, Date.now());
+        renderFromFacts(facts);
+        document.body.dataset.loaded = "true";
+      }
+
+      const dlg = document.getElementById("cmd-dialog");
+      document.getElementById("open-cmd-btn")?.addEventListener("click", () => {
+        dlg?.classList.add("is-open");
+        document.getElementById("cmd-input")?.focus();
+      });
+      document.getElementById("close-cmd-btn")?.addEventListener("click", () => {
+        dlg?.classList.remove("is-open");
+      });
+      dlg?.addEventListener("click", (ev) => {
+        if (ev.target === dlg) dlg.classList.remove("is-open");
+      });
+
+      setInterval(syncLiveClockFacts, 1000);
+      hydrate();
+    })();
+  </script>
+</body>
+</html>
