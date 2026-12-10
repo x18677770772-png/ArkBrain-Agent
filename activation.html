@@ -114,7 +114,7 @@
     .input-wrap {
       position: relative;
     }
-    input {
+    input, select {
       width: 100%;
       box-sizing: border-box;
       border: none;
@@ -124,7 +124,11 @@
       font-size: 14px;
       outline: none;
     }
-    input:focus {
+    select option {
+      background: #101926;
+      color: #edf4ff;
+    }
+    input:focus, select:focus {
       outline: none;
     }
     input.has-detect {
@@ -870,7 +874,14 @@
       <hr class="divider">
       <div class="custom-section">
         <div class="custom-section-label">自定义端点</div>
-        <p class="custom-hint">使用兼容 OpenAI Responses API 的本地、私有或中转端点，API Key 可留空。</p>
+        <p class="custom-hint">使用兼容 OpenAI Responses 或 Chat Completions 格式的本地、私有或中转端点，API Key 可留空。</p>
+        <div class="row">
+          <label for="customApiFormat">接口格式</label>
+          <select id="customApiFormat">
+            <option value="responses">Responses</option>
+            <option value="chat-completions">Chat Completions</option>
+          </select>
+        </div>
         <div class="row">
           <label for="customBaseUrl">Base URL</label>
           <input id="customBaseUrl" type="text" placeholder="如 http://localhost:11434/v1" autocomplete="off" spellcheck="false" />
@@ -1266,6 +1277,7 @@
     const settingsToggle = document.getElementById('settings-toggle')
     const customSection  = document.getElementById('custom-section')
     const customBaseUrlInput = document.getElementById('customBaseUrl')
+    const customApiFormatSelect = document.getElementById('customApiFormat')
     const customModelInput   = document.getElementById('customModel')
     const customApiKeyInput  = document.getElementById('customApiKey')
     const customActivateBtn  = document.getElementById('activate-custom')
@@ -1289,6 +1301,7 @@
 
     async function activateCustom() {
       const baseURL = customBaseUrlInput.value.trim()
+      const apiFormat = customApiFormatSelect?.value || 'responses'
       const model   = customModelInput.value.trim()
       const apiKey  = customApiKeyInput.value.trim() || 'none'
       if (!baseURL || !model) return
@@ -1308,7 +1321,7 @@
         const resp = await fetch('/activate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ provider: 'custom', baseURL, model, apiKey, agentName }),
+          body: JSON.stringify({ provider: 'custom', baseURL, model, apiKey, apiFormat, agentName }),
         })
         const data = await resp.json().catch(() => ({}))
         if (!resp.ok || !data.ok) {

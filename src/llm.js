@@ -23,6 +23,11 @@ import {
   responseStreamError,
 } from './llm-responses.js'
 import {
+  buildChatCompletionsRequest,
+  chatCompletionsStreamError,
+  createChatCompletionsAccumulator,
+} from './llm-chat-completions.js'
+import {
   actionContractCompletionIssue,
   actionContractToolCallIssue,
   actionContractToolSucceeded,
@@ -89,6 +94,20 @@ function normalizeTemperatureForProvider(temperature, model = config.model) {
 
 function buildLLMRequestParams({ messages, toolSchemas = [], temperature, topP, maxTokens, thinking = true, model = config.model }) {
   const providerTemperature = normalizeTemperatureForProvider(temperature, model)
+  if (config.apiFormat === 'chat-completions') {
+    return buildChatCompletionsRequest({
+      provider: config.provider,
+      messages,
+      toolSchemas,
+      temperature: providerTemperature,
+      topP,
+      maxTokens,
+      thinking,
+      model,
+      omitSampling: shouldOmitSamplingForProviderModel(config.provider, model),
+      stream: true,
+    })
+  }
   return buildResponsesRequest({
     provider: config.provider,
     messages,
@@ -103,8 +122,260 @@ function buildLLMRequestParams({ messages, toolSchemas = [], temperature, topP, 
   })
 }
 
+async function streamOnceChatCompletions({ messages, toolSchemas, temperature, topP, maxTokens, thinking = true, signal, onStream, model = config.model }) {
+  const requestParams = sanitizeJsonForTransport(
+    buildLLMRequestParams({
+      model,
+      messages,
+      toolSchemas,
+      temperature,
+      topP,
+      maxTokens,
+      thinking,
+    }),
+    {
+      onRepair: count => console.warn(
+        `[LLM] Repaired ${count} lone UTF-16 surrogate code unit${count === 1 ? '' : 's'} before sending request`,
+      ),
+    },
+  )
+
+  const idleController = new AbortController()
+  let idleFired = false
+  let idleTimer = null
+  const armIdle = () => {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      idleFired = true
+      try { idleController.abort('stream idle timeout') } catch {}
+    }, STREAM_IDLE_TIMEOUT_MS)
+  }
+  const reqController = new AbortController()
+  const onCallerAbort = () => { try { reqController.abort(signal?.reason || 'Aborted') } catch {} }
+  const onIdleAbort = () => { try { reqController.abort('stream idle timeout') } catch {} }
+  if (signal) {
+    if (signal.aborted) reqController.abort(signal.reason || 'Aborted')
+    else signal.addEventListener('abort', onCallerAbort, { once: true })
+  }
+  idleController.signal.addEventListener('abort', onIdleAbort, { once: true })
+  const cleanupIdle = () => {
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = null }
+    try { signal?.removeEventListener('abort', onCallerAbort) } catch {}
+    try { idleController.signal.removeEventListener('abort', onIdleAbort) } catch {}
+  }
+
+  armIdle()
+
+  const writeFilePreviewStates = new Map()
+  const writeFilePreviewSession = { cleared: false }
+  let inThink = false
+  let thinkDone = false
+  let streamStarted = false
+  let emittedText = ''
+  let emittedReasoning = ''
+  const textStreamSanitizer = createAssistantReplyStreamSanitizer()
+  let activeStreamMode = null
+  const switchStreamMode = (mode) => {
+    if (activeStreamMode === mode) return
+    if (streamStarted) onStream?.({ event: 'end' })
+    streamStarted = false
+    activeStreamMode = mode
+    onStream?.({ event: 'start', mode })
+    streamStarted = true
+  }
+  const emitTextChunk = (rawText) => {
+    const cleanText = textStreamSanitizer.push(rawText)
+    if (!cleanText) return
+    switchStreamMode('text')
+    onStream?.({ event: 'chunk', text: cleanText })
+  }
+  const flushTextStream = () => {
+    const cleanText = textStreamSanitizer.flush()
+    if (!cleanText) return
+    switchStreamMode('text')
+    onStream?.({ event: 'chunk', text: cleanText })
+  }
+
+  const accumulator = createChatCompletionsAccumulator({
+    onReasoningDelta: text => {
+      emittedReasoning += text
+      if (!thinkDone) {
+        inThink = true
+        switchStreamMode('think')
+        onStream?.({ event: 'chunk', text })
+      }
+    },
+    onTextDelta: text => {
+      emittedText += text
+      if (inThink && !thinkDone) {
+        inThink = false
+        thinkDone = true
+        if (streamStarted) { onStream?.({ event: 'end' }); streamStarted = false; activeStreamMode = null }
+      }
+      emitTextChunk(text)
+    },
+    onFunctionCallStarted: call => {
+      flushTextStream()
+      if (streamStarted) { onStream?.({ event: 'end' }); streamStarted = false; activeStreamMode = null }
+      if (call.name) onStream?.({ event: 'tool_preparing', name: call.name })
+    },
+    onFunctionArgumentsDelta: call => {
+      const key = call.itemId || call.id
+      const previewState = writeFilePreviewStates.get(key) || {}
+      previewState.session ||= writeFilePreviewSession
+      writeFilePreviewStates.set(key, streamWriteFileArgumentPreview(call, previewState))
+    },
+  })
+  const hasPartialOutput = partial => Boolean(
+    partial?.content
+    || partial?.reasoningContent
+    || partial?.outputItems?.length
+    || partial?.toolCalls?.length,
+  )
+
+  try {
+    const stream = await getClient().chat.completions.create(requestParams, { signal: reqController.signal })
+    for await (const chunk of stream) {
+      armIdle()
+      if (signal?.aborted) break
+      accumulator.consume(chunk)
+    }
+  } catch (err) {
+    const partial = accumulator.result()
+    if (idleFired && !signal?.aborted) {
+      flushTextStream()
+      if (streamStarted) onStream?.({ event: 'end' })
+      if (hasPartialOutput(partial)) {
+        return {
+          content: sanitizeAssistantReplyForDelivery(partial.content || ''),
+          reasoningContent: partial.reasoningContent,
+          toolCalls: [],
+          outputItems: partial.outputItems || [],
+          aborted: false,
+          incomplete: true,
+        }
+      }
+      const e = new Error(`stream idle timeout after ${STREAM_IDLE_TIMEOUT_MS / 1000}s`)
+      e.code = 'ETIMEDOUT'
+      e.hadContent = false
+      throw e
+    }
+    if (err.name === 'AbortError' || signal?.aborted) {
+      flushTextStream()
+      if (streamStarted) onStream?.({ event: 'end' })
+      return {
+        content: sanitizeAssistantReplyForDelivery(partial.content),
+        reasoningContent: partial.reasoningContent,
+        toolCalls: partial.toolCalls,
+        outputItems: partial.outputItems,
+        aborted: true,
+      }
+    }
+    err.hadContent = hasPartialOutput(partial)
+    flushTextStream()
+    if (streamStarted) onStream?.({ event: 'end' })
+    if (err.hadContent && String(partial.content || partial.reasoningContent || '').trim()) {
+      return {
+        content: sanitizeAssistantReplyForDelivery(partial.content || ''),
+        reasoningContent: partial.reasoningContent,
+        toolCalls: [],
+        outputItems: [],
+        aborted: false,
+        incomplete: true,
+      }
+    }
+    throw err
+  } finally {
+    cleanupIdle()
+  }
+
+  const parsed = accumulator.result()
+  if (!emittedReasoning && parsed.reasoningContent) {
+    if (streamStarted) onStream?.({ event: 'end' })
+    onStream?.({ event: 'start', mode: 'think' })
+    onStream?.({ event: 'chunk', text: parsed.reasoningContent })
+    onStream?.({ event: 'end' })
+    streamStarted = false
+    activeStreamMode = null
+  }
+  if (!emittedText && parsed.content) emitTextChunk(parsed.content)
+  flushTextStream()
+  if (streamStarted) onStream?.({ event: 'end' })
+
+  if (signal?.aborted) {
+    return {
+      content: sanitizeAssistantReplyForDelivery(parsed.content),
+      reasoningContent: parsed.reasoningContent,
+      toolCalls: parsed.toolCalls,
+      outputItems: parsed.outputItems,
+      aborted: true,
+    }
+  }
+
+  const streamError = chatCompletionsStreamError(parsed)
+  if (streamError) {
+    const hasPartial = String(parsed.content || parsed.reasoningContent || '').trim()
+    if (streamError.code === 'ECHATCOMPLETIONSINCOMPLETE'
+      && (parsed.finishReason === 'length' || parsed.finishReason === 'content_filter')
+      && hasPartial) {
+      console.warn(`[LLM] Chat Completions 输出截断（${parsed.finishReason}），跳过重试直接交付已有正文（${String(parsed.content || '').length} 字符）`)
+      return {
+        content: sanitizeAssistantReplyForDelivery(parsed.content || ''),
+        reasoningContent: parsed.reasoningContent,
+        toolCalls: [],
+        outputItems: [],
+        incomplete: true,
+        aborted: false,
+      }
+    }
+    if ((streamError.code === 'ECHATCOMPLETIONSINCOMPLETE' || streamError.code === 'ECHATCOMPLETIONSSTREAM')
+      && !streamError.aborted) {
+      if (hasPartial) {
+        streamError.partialResult = {
+          content: sanitizeAssistantReplyForDelivery(parsed.content || ''),
+          reasoningContent: parsed.reasoningContent,
+        }
+      }
+      throw streamError
+    }
+    if (streamError.hadContent && hasPartial) {
+      console.warn(`[LLM] Chat Completions stream error with partial content, salvaging instead of requeue: ${streamError.code} — ${streamError.message}`)
+      return {
+        content: sanitizeAssistantReplyForDelivery(parsed.content || ''),
+        reasoningContent: parsed.reasoningContent,
+        toolCalls: [],
+        outputItems: [],
+        incomplete: true,
+        aborted: false,
+      }
+    }
+    throw streamError
+  }
+
+  if (parsed.usage.totalTokens > 0) {
+    recordUsage(parsed.usage.totalTokens)
+    const promptTotal = parsed.usage.inputTokens
+    const cacheStr = promptTotal > 0
+      ? ` (prompt cache: ${parsed.usage.cachedTokens}/${promptTotal} = ${(parsed.usage.cachedTokens / promptTotal * 100).toFixed(1)}%)`
+      : ''
+    console.log(`[配额] 本轮 tokens: ${parsed.usage.totalTokens}${cacheStr}`)
+  }
+
+  return {
+    content: sanitizeAssistantReplyForDelivery(parsed.content),
+    reasoningContent: parsed.reasoningContent,
+    toolCalls: parsed.status === 'incomplete' ? [] : parsed.toolCalls,
+    outputItems: parsed.outputItems,
+    incomplete: parsed.status === 'incomplete',
+    aborted: false,
+  }
+}
+
 // 单次流式调用，返回 { content, toolCalls, aborted }
 async function streamOnce({ messages, toolSchemas, temperature, topP, maxTokens, thinking = true, signal, onStream, model = config.model }) {
+  if (config.apiFormat === 'chat-completions') {
+    return await streamOnceChatCompletions({ messages, toolSchemas, temperature, topP, maxTokens, thinking, signal, onStream, model })
+  }
   const requestParams = sanitizeJsonForTransport(
     buildLLMRequestParams({
       model,
@@ -382,6 +653,7 @@ async function streamOnce({ messages, toolSchemas, temperature, topP, maxTokens,
 
 export const __internals = {
   buildLLMRequestParams,
+  streamOnce,
 }
 
 // 判断是否为瞬时错误（5xx / 网络抖动 / 超时 / 丢 terminal 且无正文），429 交给外层 setRateLimited
@@ -399,9 +671,11 @@ export function isTransientError(err) {
   // BACKOFFS_MS 控制，最坏 3 次。带正文也照重——重复一段已生成的开头，远好过
   // 给用户一个拦腰截断的答复。
   if (code === 'ERESPONSEINCOMPLETE' && !err.aborted) return true
+  if (code === 'ECHATCOMPLETIONSSTREAM' && !err.aborted) return true
+  if (code === 'ECHATCOMPLETIONSINCOMPLETE' && !err.aborted && err.finishReason !== 'content_filter') return true
   if (code && ['ECONNRESET', 'ECONNREFUSED', 'ETIMEDOUT', 'EAI_AGAIN', 'ENOTFOUND', 'EPIPE'].includes(code)) return true
   const msg = err.message || ''
-  if (!err.hadContent && /stream ended without a terminal response event/i.test(msg)) return true
+  if (!err.hadContent && /stream ended without a terminal (response event|finish_reason)/i.test(msg)) return true
   return /timeout|timed out|socket hang up|fetch failed|network error|upstream/i.test(msg)
 }
 
@@ -450,7 +724,7 @@ export async function streamOnceWithRetry(args) {
       // 带正文的错误默认不重试（避免 UI 重复），但 Ark 断流两兄弟除外——
       // ERESPONSEINCOMPLETE / ERESPONSESTREAM：partialResult 已挂在错误上，
       // 重试耗尽时兜底交付，重试期间前端 live 气泡由最终 message 权威全文覆盖。
-      if (err.hadContent && err.code !== 'ERESPONSEINCOMPLETE' && err.code !== 'ERESPONSESTREAM') throw err
+      if (err.hadContent && err.code !== 'ERESPONSEINCOMPLETE' && err.code !== 'ERESPONSESTREAM' && err.code !== 'ECHATCOMPLETIONSSTREAM') throw err
       lastErr = err
       if (attempt < MAX_ATTEMPTS - 1) {
         const delay = BACKOFFS_MS[attempt]

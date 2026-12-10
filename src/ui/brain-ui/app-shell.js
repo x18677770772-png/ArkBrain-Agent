@@ -337,7 +337,14 @@ const createSettingsModal = () => `
                 <option value="deepseek">DeepSeek</option>
                 <option value="minimax">MiniMax</option>
                 <option value="mimo">小米 MiMo</option>
-                <option value="custom">自定义 Responses API 端点</option>
+                <option value="custom">自定义端点（Responses / Chat Completions）</option>
+              </select>
+            </div>
+            <div class="settings-row" id="settings-api-format-row">
+              <label class="settings-label" for="settings-api-format-select">接口格式</label>
+              <select class="settings-select" id="settings-api-format-select">
+                <option value="responses">Responses</option>
+                <option value="chat-completions">Chat Completions</option>
               </select>
             </div>
             <div class="settings-row" id="settings-model-row">

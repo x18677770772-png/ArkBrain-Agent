@@ -13,6 +13,7 @@ function publicActivationInfo(info) {
   return {
     provider: info.provider,
     model: info.model,
+    apiFormat: info.apiFormat || 'responses',
     models: info.models,
   }
 }
@@ -42,8 +43,8 @@ export async function handleActivationRoutes(req, res, url, {
 
   if (req.method === 'POST' && url.pathname === '/activate/prepare') {
     try {
-      const { apiKey, model, provider, baseURL } = await readJsonBody(req)
-      const info = await prepareLLMActivation({ provider, apiKey, model, baseURL })
+      const { apiKey, model, provider, baseURL, apiFormat } = await readJsonBody(req)
+      const info = await prepareLLMActivation({ provider, apiKey, model, baseURL, apiFormat })
       const pending = storePreparedActivation({ apiKey, info })
       jsonResponse(res, 200, {
         ok: true,
@@ -60,12 +61,12 @@ export async function handleActivationRoutes(req, res, url, {
 
   if (req.method === 'POST' && url.pathname === '/activate') {
     try {
-      const { apiKey, model, provider, baseURL, agentName, preparedToken } = await readJsonBody(req)
+      const { apiKey, model, provider, baseURL, apiFormat, agentName, preparedToken } = await readJsonBody(req)
       const trimmedName = validateAgentName(agentName)
       const prepared = getPreparedActivation(preparedToken, apiKey)
       const info = prepared
         ? commitPreparedActivation(prepared.info)
-        : await activateLLM({ provider, apiKey, model, baseURL })
+        : await activateLLM({ provider, apiKey, model, baseURL, apiFormat })
       if (prepared) clearPreparedActivation?.()
 
       if (trimmedName) {

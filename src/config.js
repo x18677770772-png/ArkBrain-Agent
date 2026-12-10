@@ -12,6 +12,12 @@ import {
 } from './voice/tts-defaults.js'
 import { clearTTSCredentialInvalid } from './voice/tts-providers.js'
 import { buildResponsesRequest } from './llm-responses.js'
+import {
+  DEFAULT_LLM_API_FORMAT,
+  LLM_API_FORMATS,
+  buildChatCompletionsRequest,
+  normalizeApiFormat,
+} from './llm-chat-completions.js'
 
 export const DEEPSEEK_PROVIDER = 'deepseek'
 export const MINIMAX_PROVIDER = 'minimax'
@@ -20,7 +26,8 @@ export const QWEN_PROVIDER = 'qwen'
 export const MOONSHOT_PROVIDER = 'moonshot'
 export const ZHIPU_PROVIDER = 'zhipu'
 export const MIMO_PROVIDER = 'mimo'
-export const LLM_API_FORMAT = 'responses'
+export const LLM_API_FORMAT = DEFAULT_LLM_API_FORMAT
+export { LLM_API_FORMATS, normalizeApiFormat }
 
 export const DEFAULT_DEEPSEEK_MODEL = 'deepseek-v4-pro'
 export const DEFAULT_MINIMAX_MODEL = 'MiniMax-M2.7'
@@ -525,7 +532,20 @@ function withTimeout(promise, ms, label) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer))
 }
 
-function buildPingParams(provider, model) {
+function buildPingParams(provider, model, apiFormat = DEFAULT_LLM_API_FORMAT) {
+  const format = normalizeApiFormat(apiFormat)
+  if (format === 'chat-completions') {
+    return buildChatCompletionsRequest({
+      provider,
+      model,
+      messages: [{ role: 'user', content: 'Reply with exactly: hello' }],
+      temperature: 0,
+      maxTokens: 32,
+      thinking: false,
+      omitSampling: shouldOmitSamplingForProviderModel(provider, model),
+      stream: false,
+    })
+  }
   return buildResponsesRequest({
     provider,
     model,
@@ -538,7 +558,8 @@ function buildPingParams(provider, model) {
   })
 }
 
-async function probeProvider(OpenAI, provider, apiKey, requestedModel) {
+async function probeProvider(OpenAI, provider, apiKey, requestedModel, apiFormat = DEFAULT_LLM_API_FORMAT) {
+  const format = normalizeApiFormat(apiFormat)
   const pConfig = PROVIDER_CONFIG[provider]
   const models = getProviderModelFallbacks(provider, requestedModel)
   const client = new OpenAI({
@@ -549,12 +570,15 @@ async function probeProvider(OpenAI, provider, apiKey, requestedModel) {
   const errors = []
   for (const model of models) {
     try {
+      const pingParams = buildPingParams(provider, model, format)
       await withTimeout(
-        client.responses.create(buildPingParams(provider, model)),
+        format === 'chat-completions'
+          ? client.chat.completions.create(pingParams)
+          : client.responses.create(pingParams),
         PROBE_TIMEOUT_MS,
         provider,
       )
-      return { provider, model, pConfig }
+      return { provider, model, pConfig, apiFormat: format }
     } catch (err) {
       if (isProviderAuthError(err)) throw err
       errors.push(`${model}: ${getProviderErrorMessage(err)}`)
@@ -563,14 +587,15 @@ async function probeProvider(OpenAI, provider, apiKey, requestedModel) {
   throw new Error(`${provider} validation failed for models ${models.join(', ')}: ${errors.join(' | ')}`)
 }
 
-async function detectProvider(OpenAI, apiKey, requestedModel) {
+async function detectProvider(OpenAI, apiKey, requestedModel, apiFormat = DEFAULT_LLM_API_FORMAT) {
+  const format = normalizeApiFormat(apiFormat)
   const providers = getProvidersForAutoDetect()
   const errors = []
 
   return await new Promise((resolve, reject) => {
     let pending = providers.length
     for (const [provider] of providers) {
-      probeProvider(OpenAI, provider, apiKey, requestedModel)
+      probeProvider(OpenAI, provider, apiKey, requestedModel, format)
         .then(resolve)
         .catch((err) => {
           errors.push(`${provider}: ${getProviderErrorMessage(err)}`)
@@ -625,6 +650,7 @@ function writeLlmProviderConfig(provider, record) {
 function resolveLlmRecord(raw, fallbackProvider) {
   if (!raw || typeof raw !== 'object') return null
   const provider = resolveProviderId(raw.provider || fallbackProvider)
+  const apiFormat = normalizeApiFormat(raw.apiFormat)
   if (provider === 'custom') {
     if (typeof raw.baseURL !== 'string' || !raw.baseURL) return null
     if (typeof raw.model !== 'string' || !raw.model) return null
@@ -633,11 +659,12 @@ function resolveLlmRecord(raw, fallbackProvider) {
       apiKey: typeof raw.apiKey === 'string' && raw.apiKey ? raw.apiKey : 'none',
       model: raw.model,
       baseURL: raw.baseURL,
+      apiFormat,
     }
   }
   if (!PROVIDER_CONFIG[provider]) return null
   if (typeof raw.apiKey !== 'string' || !raw.apiKey) return null
-  return { provider, apiKey: raw.apiKey, model: raw.model, baseURL: raw.baseURL }
+  return { provider, apiKey: raw.apiKey, model: raw.model, baseURL: raw.baseURL, apiFormat }
 }
 
 // 只负责把 config.json 解析成对象；文件缺失或损坏才返回 null。
@@ -698,6 +725,7 @@ function withoutLegacyLlmFields(obj) {
     apiKey: _apiKey,
     model: _model,
     baseURL: _baseURL,
+    apiFormat: _apiFormat,
     activatedAt: _activatedAt,
     ...rest
   } = obj || {}
@@ -715,12 +743,14 @@ function writeActiveLlmProvider(provider) {
 
 function persistLlmProviderConfig(record) {
   const provider = resolveProviderId(record?.provider)
+  const apiFormat = normalizeApiFormat(record?.apiFormat)
   if (provider === 'custom') {
     writeLlmProviderConfig('custom', {
       provider: 'custom',
       apiKey: String(record.apiKey || '').trim() || 'none',
       model: String(record.model || '').trim(),
       baseURL: String(record.baseURL || '').trim(),
+      apiFormat,
       activatedAt: record.activatedAt || new Date().toISOString(),
     })
     return
@@ -733,6 +763,7 @@ function persistLlmProviderConfig(record) {
     apiKey: String(record.apiKey || '').trim(),
     model: normalizeModel(record.model, provider),
     baseURL: undefined,
+    apiFormat,
     activatedAt: record.activatedAt || new Date().toISOString(),
   })
 }
@@ -907,12 +938,14 @@ function loadFromEnv() {
   return null
 }
 
-function applyConfig(provider, apiKey, model, customBaseURL) {
+function applyConfig(provider, apiKey, model, customBaseURL, apiFormat = DEFAULT_LLM_API_FORMAT) {
+  const format = normalizeApiFormat(apiFormat)
   if (provider === 'custom') {
     config.provider = 'custom'
     config.model = String(model || '').trim()
     config.apiKey = apiKey || 'none'
     config.baseURL = String(customBaseURL || '').trim()
+    config.apiFormat = format
     config.needsActivation = false
     return
   }
@@ -921,6 +954,7 @@ function applyConfig(provider, apiKey, model, customBaseURL) {
   config.model = normalizeModel(model, provider)
   config.apiKey = apiKey
   config.baseURL = pConfig.baseURL
+  config.apiFormat = format
   config.needsActivation = false
 }
 
@@ -1025,6 +1059,7 @@ export const config = {
   model: null,
   apiKey: null,
   baseURL: null,
+  apiFormat: DEFAULT_LLM_API_FORMAT,
   needsActivation: true,
   temperature: 0.5,
   // Responses reasoning 强度开关：true=high，false=provider 支持的最低强度
@@ -1105,7 +1140,7 @@ if (parsedConfig) {
 
 const storedLlm = resolveStoredLlm(parsedConfig)
 if (storedLlm) {
-  applyConfig(storedLlm.provider, storedLlm.apiKey, storedLlm.model, storedLlm.baseURL)
+  applyConfig(storedLlm.provider, storedLlm.apiKey, storedLlm.model, storedLlm.baseURL, storedLlm.apiFormat)
   if (storedLlm.provider !== 'custom' && storedLlm.model) {
     const normalized = normalizeModel(storedLlm.model, storedLlm.provider)
     if (normalized !== storedLlm.model) {
@@ -1130,8 +1165,10 @@ if (storedLlm) {
   } catch {}
 })()
 
-export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, model, baseURL }) {
+export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, model, baseURL, apiFormat } = {}) {
   const p = String(provider || AUTO_PROVIDER).toLowerCase()
+  const hasExplicitFormat = apiFormat !== undefined && apiFormat !== null && apiFormat !== ''
+  const normalizedFormat = normalizeApiFormat(apiFormat, { strict: hasExplicitFormat })
 
   if (p === 'custom') {
     const normalizedBaseURL = String(baseURL || '').trim()
@@ -1143,16 +1180,11 @@ export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, mode
     const { default: OpenAI } = await import('openai')
     const client = new OpenAI({ apiKey: normalizedKey, baseURL: normalizedBaseURL, timeout: PROBE_TIMEOUT_MS })
     try {
+      const pingParams = buildPingParams('custom', normalizedModel, normalizedFormat)
       await withTimeout(
-        client.responses.create(buildResponsesRequest({
-          provider: 'custom',
-          model: normalizedModel,
-          messages: [{ role: 'user', content: 'Reply with exactly: hello' }],
-          maxTokens: 32,
-          temperature: 0,
-          thinking: false,
-          stream: false,
-        })),
+        normalizedFormat === 'chat-completions'
+          ? client.chat.completions.create(pingParams)
+          : client.responses.create(pingParams),
         PROBE_TIMEOUT_MS,
         'custom',
       )
@@ -1166,6 +1198,7 @@ export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, mode
       apiKey: normalizedKey,
       model: normalizedModel,
       baseURL: normalizedBaseURL,
+      apiFormat: normalizedFormat,
       models: [{ id: normalizedModel, label: normalizedModel, deprecated: false }],
     }
   }
@@ -1183,19 +1216,20 @@ export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, mode
 
   const { default: OpenAI } = await import('openai')
   if (p === AUTO_PROVIDER) {
-    const detected = await detectProvider(OpenAI, normalizedKey, model)
+    const detected = await detectProvider(OpenAI, normalizedKey, model, normalizedFormat)
     return {
       provider: detected.provider,
       apiKey: normalizedKey,
       model: detected.model,
       baseURL: undefined,
+      apiFormat: detected.apiFormat || normalizedFormat,
       models: withCurrentModel(detected.pConfig.models, detected.model),
     }
   }
 
   let detected
   try {
-    detected = await probeProvider(OpenAI, p, normalizedKey, normalizedModel)
+    detected = await probeProvider(OpenAI, p, normalizedKey, normalizedModel, normalizedFormat)
   } catch (err) {
     const message = err?.message || String(err)
     if (/401|unauthoriz|invalid.*api.*key|authentication/i.test(message)) {
@@ -1209,12 +1243,15 @@ export async function prepareActivation({ provider = AUTO_PROVIDER, apiKey, mode
     apiKey: normalizedKey,
     model: detected.model,
     baseURL: undefined,
+    apiFormat: detected.apiFormat || normalizedFormat,
     models: withCurrentModel(pConfig.models, detected.model),
   }
 }
 
 export function commitPreparedActivation(prepared) {
   const p = String(prepared?.provider || '').toLowerCase()
+  const hasExplicitFormat = prepared?.apiFormat !== undefined && prepared?.apiFormat !== null && prepared?.apiFormat !== ''
+  const normalizedFormat = normalizeApiFormat(prepared?.apiFormat, { strict: hasExplicitFormat })
 
   if (p === 'custom') {
     const normalizedBaseURL = String(prepared.baseURL || '').trim()
@@ -1223,18 +1260,20 @@ export function commitPreparedActivation(prepared) {
     if (!normalizedBaseURL) throw new Error('Custom endpoint requires a Base URL')
     if (!normalizedModel) throw new Error('Custom endpoint requires a model name')
 
-    applyConfig('custom', normalizedKey, normalizedModel, normalizedBaseURL)
+    applyConfig('custom', normalizedKey, normalizedModel, normalizedBaseURL, normalizedFormat)
     persistLlmProviderConfig({
       provider: 'custom',
       apiKey: normalizedKey,
       model: normalizedModel,
       baseURL: normalizedBaseURL,
+      apiFormat: normalizedFormat,
       activatedAt: new Date().toISOString(),
     })
     writeActiveLlmProvider('custom')
     return {
       provider: 'custom',
       model: normalizedModel,
+      apiFormat: normalizedFormat,
       models: [{ id: normalizedModel, label: normalizedModel, deprecated: false }],
     }
   }
@@ -1250,11 +1289,12 @@ export function commitPreparedActivation(prepared) {
     throw new Error(`${p} key is invalid`)
   }
 
-  applyConfig(p, normalizedKey, normalizedModel)
+  applyConfig(p, normalizedKey, normalizedModel, undefined, normalizedFormat)
   persistLlmProviderConfig({
     provider: p,
     apiKey: normalizedKey,
     model: normalizedModel,
+    apiFormat: normalizedFormat,
     activatedAt: new Date().toISOString(),
   })
   writeActiveLlmProvider(p)
@@ -1262,12 +1302,13 @@ export function commitPreparedActivation(prepared) {
   return {
     provider: p,
     model: normalizedModel,
+    apiFormat: normalizedFormat,
     models: withCurrentModel(pConfig.models, normalizedModel),
   }
 }
 
-export async function activate({ provider = AUTO_PROVIDER, apiKey, model, baseURL }) {
-  const prepared = await prepareActivation({ provider, apiKey, model, baseURL })
+export async function activate({ provider = AUTO_PROVIDER, apiKey, model, baseURL, apiFormat }) {
+  const prepared = await prepareActivation({ provider, apiKey, model, baseURL, apiFormat })
   return commitPreparedActivation(prepared)
 }
 
@@ -1276,7 +1317,7 @@ export function getActivationStatus() {
   const customModels = config.model ? [{ id: config.model, label: config.model, deprecated: false }] : DEEPSEEK_MODELS
   return {
     activated: !config.needsActivation,
-    apiFormat: LLM_API_FORMAT,
+    apiFormat: normalizeApiFormat(config.apiFormat),
     provider: config.provider,
     model: config.model,
     baseURL: config.provider === 'custom' ? config.baseURL : undefined,
@@ -1292,7 +1333,7 @@ export function getProviderSummaries() {
       const stored = resolveStoredLlmForProvider(name)
       return {
       label: pConfig.label || name,
-      apiFormat: LLM_API_FORMAT,
+      apiFormat: normalizeApiFormat(stored?.apiFormat),
       models: withCurrentModel(pConfig.models, stored?.model),
       defaultModel: pConfig.defaultModel,
       configured: !!stored,
@@ -1304,7 +1345,7 @@ export function getProviderSummaries() {
   const custom = resolveStoredLlmForProvider('custom')
   result.custom = {
     label: 'Custom Endpoint',
-    apiFormat: LLM_API_FORMAT,
+    apiFormat: normalizeApiFormat(custom?.apiFormat),
     models: [],
     defaultModel: '',
     configured: !!custom,
@@ -1323,11 +1364,13 @@ export function deactivate() {
   config.model = null
   config.apiKey = null
   config.baseURL = null
+  config.apiFormat = DEFAULT_LLM_API_FORMAT
   config.needsActivation = true
 }
 
 export function switchModel(model) {
   if (!config.apiKey) throw new Error('Not activated — cannot switch model')
+  const apiFormat = normalizeApiFormat(config.apiFormat)
   if (config.provider === 'custom') {
     const trimmed = String(model || '').trim()
     if (!trimmed) throw new Error('Model name cannot be empty')
@@ -1337,9 +1380,10 @@ export function switchModel(model) {
       apiKey: config.apiKey,
       model: trimmed,
       baseURL: config.baseURL,
+      apiFormat,
       activatedAt: readLlmProviderConfig('custom')?.activatedAt,
     })
-    return { provider: 'custom', model: trimmed }
+    return { provider: 'custom', model: trimmed, apiFormat }
   }
   const normalized = normalizeModel(model, config.provider)
   config.model = normalized
@@ -1347,55 +1391,81 @@ export function switchModel(model) {
     provider: config.provider,
     apiKey: config.apiKey,
     model: normalized,
+    apiFormat,
     activatedAt: readLlmProviderConfig(config.provider)?.activatedAt,
   })
-  return { provider: config.provider, model: normalized }
+  return { provider: config.provider, model: normalized, apiFormat }
 }
 
-export function switchProviderConfig({ provider, model } = {}) {
+export function setApiFormat(apiFormat) {
+  const nextFormat = normalizeApiFormat(apiFormat, { strict: true })
+  config.apiFormat = nextFormat
+  if (config.provider && (config.apiKey || config.provider === 'custom')) {
+    const stored = readLlmProviderConfig(config.provider)
+    persistLlmProviderConfig({
+      provider: config.provider,
+      apiKey: config.apiKey || stored?.apiKey || 'none',
+      model: config.model || stored?.model || '',
+      baseURL: config.provider === 'custom' ? (config.baseURL || stored?.baseURL || '') : undefined,
+      apiFormat: nextFormat,
+      activatedAt: stored?.activatedAt,
+    })
+  }
+  return { apiFormat: nextFormat }
+}
+
+export function switchProviderConfig({ provider, model, apiFormat } = {}) {
   const p = resolveProviderId(provider)
   if (p === AUTO_PROVIDER) throw new Error('Auto-detect requires an API key')
   const stored = resolveStoredLlmForProvider(p)
   if (!stored) {
     throw new Error(`No saved ${p} configuration. Enter the API key once to save it.`)
   }
+  const hasExplicitFormat = apiFormat !== undefined && apiFormat !== null && apiFormat !== ''
+  const nextFormat = hasExplicitFormat
+    ? normalizeApiFormat(apiFormat, { strict: true })
+    : normalizeApiFormat(stored.apiFormat)
 
   if (p === 'custom') {
     const nextModel = String(model || stored.model || '').trim()
     if (!nextModel) throw new Error('Model name cannot be empty')
-    applyConfig('custom', stored.apiKey || 'none', nextModel, stored.baseURL)
+    applyConfig('custom', stored.apiKey || 'none', nextModel, stored.baseURL, nextFormat)
     persistLlmProviderConfig({
       provider: 'custom',
       apiKey: stored.apiKey || 'none',
       model: nextModel,
       baseURL: stored.baseURL,
+      apiFormat: nextFormat,
       activatedAt: readLlmProviderConfig('custom')?.activatedAt,
     })
     writeActiveLlmProvider('custom')
     return {
       provider: 'custom',
       model: nextModel,
+      apiFormat: nextFormat,
       models: [{ id: nextModel, label: nextModel, deprecated: false }],
     }
   }
 
   const nextModel = normalizeModel(model || stored.model, p)
-  applyConfig(p, stored.apiKey, nextModel)
+  applyConfig(p, stored.apiKey, nextModel, undefined, nextFormat)
   persistLlmProviderConfig({
     provider: p,
     apiKey: stored.apiKey,
     model: nextModel,
+    apiFormat: nextFormat,
     activatedAt: readLlmProviderConfig(p)?.activatedAt,
   })
   writeActiveLlmProvider(p)
   return {
     provider: p,
     model: nextModel,
+    apiFormat: nextFormat,
     models: withCurrentModel(PROVIDER_CONFIG[p].models, nextModel),
   }
 }
 
-export async function saveLLMSettings({ provider = AUTO_PROVIDER, apiKey, model, baseURL } = {}) {
+export async function saveLLMSettings({ provider = AUTO_PROVIDER, apiKey, model, baseURL, apiFormat } = {}) {
   const p = String(provider || AUTO_PROVIDER).toLowerCase()
   const trimmedKey = String(apiKey || '').trim()
 
@@ -1404,11 +1474,13 @@ export async function saveLLMSettings({ provider = AUTO_PROVIDER, apiKey, model,
     const nextKey = trimmedKey || stored?.apiKey || 'none'
     const nextModel = String(model || stored?.model || '').trim()
     const nextBaseURL = String(baseURL || stored?.baseURL || '').trim()
+    const nextFormat = apiFormat !== undefined ? apiFormat : stored?.apiFormat
     const prepared = await prepareActivation({
       provider: 'custom',
       apiKey: nextKey,
       model: nextModel,
       baseURL: nextBaseURL,
+      apiFormat: nextFormat,
     })
     return commitPreparedActivation(prepared)
   }
@@ -1419,11 +1491,12 @@ export async function saveLLMSettings({ provider = AUTO_PROVIDER, apiKey, model,
       provider: p,
       apiKey: trimmedKey,
       model,
+      apiFormat,
     })
     return commitPreparedActivation(prepared)
   }
 
-  return switchProviderConfig({ provider: p, model })
+  return switchProviderConfig({ provider: p, model, apiFormat })
 }
 
 export function setTemperature(t) {
