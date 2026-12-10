@@ -17,6 +17,7 @@ import {
   getTTSConfig,
   getVoiceConfig,
   saveLLMSettings,
+  setApiFormat,
   setEmbeddingConfig,
   setContextWindowConfig,
   setHeartbeatConfig,
@@ -116,10 +117,31 @@ export async function handleSettingsRoutes(req, res, url, { requireLocalOrToken,
 
   if (req.method === 'POST' && url.pathname === '/settings/model') {
     try {
-      const { provider, apiKey, model, baseURL } = await readJsonBody(req)
-      const result = provider || apiKey || baseURL
-        ? await saveLLMSettings({ provider, apiKey, model, baseURL })
-        : switchModel(model)
+      const { provider, apiKey, model, baseURL, apiFormat } = await readJsonBody(req)
+      let result
+      if (provider || apiKey || baseURL) {
+        result = await saveLLMSettings({ provider, apiKey, model, baseURL, apiFormat })
+      } else if (apiFormat !== undefined && !model) {
+        result = setApiFormat(apiFormat)
+      } else if (apiFormat !== undefined && model) {
+        const modelRes = switchModel(model)
+        const formatRes = setApiFormat(apiFormat)
+        result = { ...modelRes, ...formatRes }
+      } else {
+        result = switchModel(model)
+      }
+      emitEvent('model_switched', result)
+      jsonResponse(res, 200, { ok: true, ...result })
+    } catch (err) {
+      jsonResponse(res, 400, { ok: false, error: err.message })
+    }
+    return true
+  }
+
+  if (req.method === 'POST' && url.pathname === '/settings/api-format') {
+    try {
+      const { apiFormat } = await readJsonBody(req)
+      const result = setApiFormat(apiFormat)
       emitEvent('model_switched', result)
       jsonResponse(res, 200, { ok: true, ...result })
     } catch (err) {

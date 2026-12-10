@@ -386,6 +386,7 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
   const autosaveStatus  = document.getElementById("settings-autosave-status");
   const autosaveStatusText = document.getElementById("settings-autosave-status-text");
   const providerSelect  = document.getElementById("settings-provider-select");
+  const apiFormatSelect = document.getElementById("settings-api-format-select");
   const modelSelect     = document.getElementById("settings-model-select");
   const officialCustomModelInput = document.getElementById("settings-official-custom-model");
   const llmKeyInput     = document.getElementById("settings-llm-key");
@@ -707,6 +708,9 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
       ? providerOrLlm
       : (providerOrLlm?.provider || "auto");
     const providerCfg = getProviderConfigForUI(provider, typeof providerOrLlm === "object" ? providerOrLlm : cachedLlm);
+    if (apiFormatSelect) {
+      apiFormatSelect.value = providerCfg.apiFormat === "chat-completions" ? "chat-completions" : "responses";
+    }
     const customSection = document.getElementById("settings-custom-llm-section");
     const modelRow = document.getElementById("settings-model-row");
     const officialCustomModelRow = document.getElementById("settings-official-custom-model-row");
@@ -1735,6 +1739,12 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
     });
   }
 
+  if (apiFormatSelect) {
+    apiFormatSelect.addEventListener("change", () => {
+      llmAutosave.schedule({ immediate: true });
+    });
+  }
+
   const agentNameAutosave = createSettingsAutosave(async () => {
     const nextName = agentNameInput?.value?.trim() || "";
     if (nextName.length > 32) {
@@ -1768,7 +1778,7 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
     const provider = providerSelect?.value || "auto";
     const apiKey = llmKeyInput.value.trim();
     const selectedCfg = cachedProviders?.[provider] || {};
-    const body = { provider };
+    const body = { provider, apiFormat: apiFormatSelect?.value || "responses" };
     if (provider === "custom") {
       body.baseURL = document.getElementById("settings-custom-baseurl")?.value?.trim();
       body.model = document.getElementById("settings-custom-model")?.value?.trim();
@@ -1804,6 +1814,7 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
       ...(cachedLlm || {}),
       ...data,
       provider: data.provider || provider,
+      apiFormat: data.apiFormat || body.apiFormat || cachedLlm?.apiFormat || "responses",
       model: data.model || body.model || cachedLlm?.model,
       baseURL: data.baseURL || body.baseURL || cachedLlm?.baseURL,
       activated: true,
@@ -1811,6 +1822,7 @@ function initTTSSettings({ createAutosave, feedback } = {}) {
     if (cachedProviders?.[provider]) {
       cachedProviders[provider] = {
         ...cachedProviders[provider],
+        apiFormat: cachedLlm.apiFormat,
         model: cachedLlm.model,
         baseURL: cachedLlm.baseURL,
         apiKey: apiKey || cachedProviders[provider].apiKey,
