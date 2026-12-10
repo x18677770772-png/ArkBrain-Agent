@@ -1,0 +1,189 @@
+{
+ "generatedAt": "2026-12-10T09:05:26+08:00",
+ "source": "postgres:arkbrain/evidence_documents (doc_type=literature, 标题关键词命中)",
+ "totalDocs": 795950,
+ "coverageTarget": 8000,
+ "formula": "maturity = 100 * (0.55*min(1,count/8000) + 0.45*gradeQuality)",
+ "hallmarks": [
+  {
+   "id": "H01_genomic",
+   "name": "标志01-基因组不稳定",
+   "count": 7015,
+   "maturity": 63,
+   "coverage": 0.877,
+   "quality": 0.32,
+   "grades": {
+    "strongest": 0,
+    "high": 1088,
+    "moderate": 653,
+    "low": 5212,
+    "weakest": 62
+   }
+  },
+  {
+   "id": "H02_telomere",
+   "name": "标志02-端粒磨损",
+   "count": 16924,
+   "maturity": 66,
+   "coverage": 1.0,
+   "quality": 0.254,
+   "grades": {
+    "strongest": 0,
+    "high": 1309,
+    "moderate": 430,
+    "low": 15149,
+    "weakest": 36
+   }
+  },
+  {
+   "id": "H03_epigenetic",
+   "name": "标志03-表观遗传改变",
+   "count": 19105,
+   "maturity": 72,
+   "coverage": 1.0,
+   "quality": 0.38,
+   "grades": {
+    "strongest": 0,
+    "high": 5514,
+    "moderate": 509,
+    "low": 12992,
+    "weakest": 90
+   }
+  },
+  {
+   "id": "H04_proteostasis",
+   "name": "标志04-蛋白稳态失衡",
+   "count": 3826,
+   "maturity": 39,
+   "coverage": 0.478,
+   "quality": 0.273,
+   "grades": {
+    "strongest": 0,
+    "high": 449,
+    "moderate": 38,
+    "low": 3321,
+    "weakest": 18
+   }
+  },
+  {
+   "id": "H05_autophagy",
+   "name": "标志05-巨自噬失能",
+   "count": 10652,
+   "maturity": 67,
+   "coverage": 1.0,
+   "quality": 0.276,
+   "grades": {
+    "strongest": 0,
+    "high": 1343,
+    "moderate": 21,
+    "low": 9272,
+    "weakest": 16
+   }
+  },
+  {
+   "id": "H06_nutrient",
+   "name": "标志06-营养感知失调",
+   "count": 18445,
+   "maturity": 67,
+   "coverage": 1.0,
+   "quality": 0.258,
+   "grades": {
+    "strongest": 0,
+    "high": 1755,
+    "moderate": 67,
+    "low": 16597,
+    "weakest": 26
+   }
+  },
+  {
+   "id": "H07_mitochondria",
+   "name": "标志07-线粒体功能障碍",
+   "count": 21777,
+   "maturity": 69,
+   "coverage": 1.0,
+   "quality": 0.305,
+   "grades": {
+    "strongest": 0,
+    "high": 2869,
+    "moderate": 1930,
+    "low": 16854,
+    "weakest": 124
+   }
+  },
+  {
+   "id": "H08_senescence",
+   "name": "标志08-细胞衰老",
+   "count": 11337,
+   "maturity": 67,
+   "coverage": 1.0,
+   "quality": 0.257,
+   "grades": {
+    "strongest": 0,
+    "high": 962,
+    "moderate": 259,
+    "low": 10067,
+    "weakest": 49
+   }
+  },
+  {
+   "id": "H09_stem_cell",
+   "name": "标志09-干细胞耗竭",
+   "count": 11727,
+   "maturity": 68,
+   "coverage": 1.0,
+   "quality": 0.283,
+   "grades": {
+    "strongest": 0,
+    "high": 1600,
+    "moderate": 81,
+    "low": 10001,
+    "weakest": 45
+   }
+  },
+  {
+   "id": "H10_communication",
+   "name": "标志10-细胞间通讯改变",
+   "count": 16456,
+   "maturity": 67,
+   "coverage": 1.0,
+   "quality": 0.277,
+   "grades": {
+    "strongest": 0,
+    "high": 2066,
+    "moderate": 93,
+    "low": 14253,
+    "weakest": 44
+   }
+  },
+  {
+   "id": "H11_inflammation",
+   "name": "标志11-慢性炎症",
+   "count": 12463,
+   "maturity": 68,
+   "coverage": 1.0,
+   "quality": 0.279,
+   "grades": {
+    "strongest": 0,
+    "high": 1529,
+    "moderate": 261,
+    "low": 10603,
+    "weakest": 70
+   }
+  },
+  {
+   "id": "H12_dysbiosis",
+   "name": "标志12-菌群失衡",
+   "count": 22635,
+   "maturity": 69,
+   "coverage": 1.0,
+   "quality": 0.312,
+   "grades": {
+    "strongest": 0,
+    "high": 4099,
+    "moderate": 336,
+    "low": 18089,
+    "weakest": 111
+   }
+  }
+ ]
+}
