@@ -1,0 +1,1691 @@
+<!doctype html>
+<!-- ROLLBACK: rm src/ui/brain-ui/p4.html -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>方舟大脑 · 值守首页</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-void: #030309;
+      --glass-bg: rgba(10, 12, 18, 0.55);
+      --glass-border: rgba(255, 255, 255, 0.10);
+      --glass-border-strong: rgba(255, 255, 255, 0.18);
+      --accent: #5eead4;
+      --accent-ink: #030309;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --warn-text: #fef3c7;
+      --warn-bg: rgba(251, 191, 36, 0.12);
+      --warn-border: rgba(251, 191, 36, 0.40);
+      --err: #fb7185;
+      --err-text: #ffe4e6;
+      --err-bg: rgba(251, 113, 133, 0.14);
+      --err-border: rgba(251, 113, 133, 0.30);
+      --idle: #94a3b8;
+      --text-1: #f8fafc;
+      --text-2: #cbd5e1;
+      --font-sans: "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      --font-serif: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius: 16px;
+      --edge-gap: 24px;
+      --card-w: 364px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text-1);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sphere Layer: full-viewport same-origin iframe, zero dimming or scaling */
+    .ball-frame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      z-index: 1;
+      background: var(--bg-void);
+      opacity: 0;
+    }
+
+    .ball-frame.is-ready {
+      opacity: 1;
+    }
+
+    /* Glass Overlay HUD Layer */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .glass-card {
+      position: fixed;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      pointer-events: auto;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .dot-ok { background: var(--ok); }
+    .dot-warn { background: var(--warn); }
+    .dot-err { background: var(--err); }
+    .dot-idle { background: var(--idle); }
+
+    /* Top-Left: Hero Pending & Blocker Card */
+    .hero-card {
+      top: var(--edge-gap);
+      left: var(--edge-gap);
+      width: var(--card-w);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hero-kicker {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--text-2);
+      letter-spacing: 0.02em;
+    }
+
+    .hero-metric-row {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding-bottom: 4px;
+    }
+
+    .hero-num {
+      position: relative;
+      display: inline-block;
+      font-family: var(--font-serif);
+      font-size: 92px;
+      font-weight: 700;
+      line-height: 0.88;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      animation: hero-breathe 4s ease-in-out infinite;
+    }
+
+    .hero-num::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      right: 2px;
+      bottom: -6px;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 1px;
+    }
+
+    .hero-unit {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+    }
+
+    .hero-calm-note {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.45;
+      color: var(--text-2);
+    }
+
+    .hero-calm-note[hidden] {
+      display: none;
+    }
+
+    .blocker-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 40px;
+      min-height: 40px;
+      width: 100%;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--err-border);
+      border-left: 3px solid var(--err);
+      background: var(--err-bg);
+      color: var(--err-text);
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+
+    .blocker-bar[hidden] {
+      display: none;
+    }
+
+    .blocker-bar:not([hidden]) {
+      animation: blocker-pulse 3s ease-in-out infinite;
+    }
+
+    .blocker-bar svg {
+      flex-shrink: 0;
+      color: var(--err);
+    }
+
+    .blocker-bar-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    /* Bottom-Left: 4-Element Judgment Chain Card */
+    .chain-card {
+      bottom: var(--edge-gap);
+      left: var(--edge-gap);
+      width: var(--card-w);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chain-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .chain-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1fr);
+      align-items: center;
+      gap: 12px;
+    }
+
+    .chain-label {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.3;
+      color: var(--text-2);
+      white-space: nowrap;
+    }
+
+    .chain-val-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .chain-val {
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .badge-warn {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .compliance-note {
+      margin: 2px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-2);
+    }
+
+    /* Bottom-Right: 12-Seat Summary + Collapsible List */
+    .seats-card {
+      bottom: var(--edge-gap);
+      right: var(--edge-gap);
+      width: var(--card-w);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: calc(100vh - var(--edge-gap) * 2);
+    }
+
+    .seats-toggle-btn {
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--text-1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .seats-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text-1);
+    }
+
+    .seats-chevron-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .seats-chevron {
+      transition: transform 0.18s ease;
+    }
+
+    .seats-toggle-btn[aria-expanded="true"] .seats-chevron {
+      transform: rotate(180deg);
+    }
+
+    .roster-summary {
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--text-2);
+    }
+
+    .seats-list-wrap {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 10px;
+      overflow-y: auto;
+      max-height: calc(100vh - 200px);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(203, 213, 225, 0.28) transparent;
+    }
+
+    .seats-list-wrap[hidden] {
+      display: none;
+    }
+
+    .seats-list-wrap::-webkit-scrollbar {
+      width: 4px;
+    }
+    .seats-list-wrap::-webkit-scrollbar-thumb {
+      background: rgba(203, 213, 225, 0.28);
+      border-radius: 4px;
+    }
+
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      min-width: 0;
+    }
+
+    .seat-row.is-failed {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      border-left: 3px solid var(--err);
+      padding-left: 8px;
+      animation: blocker-pulse 3s ease-in-out infinite;
+    }
+
+    .seat-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    /* Grayscale domain bar (no domain colors per spec) */
+    .domain-bar {
+      width: 3px;
+      height: 22px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      background: #94a3b8;
+    }
+    .domain-bar[data-domain="生产"] { background: #f1f5f9; }
+    .domain-bar[data-domain="研发"] { background: #cbd5e1; }
+    .domain-bar[data-domain="情报"] { background: #94a3b8; }
+    .domain-bar[data-domain="经营"] { background: #64748b; }
+    .domain-bar[data-domain="风险"] { background: #475569; }
+
+    .seat-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .seat-top-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .seat-name {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--text-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-domain {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .seat-sub {
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .seat-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .seat-fail-text {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--err-text);
+    }
+
+    /* Bottom-Center: 56px Glass Input Bar */
+    .input-dock {
+      position: fixed;
+      bottom: var(--edge-gap);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(520px, calc(100vw - 820px));
+      min-width: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .input-feedback {
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(10, 12, 18, 0.78);
+      border: 1px solid var(--glass-border-strong);
+      color: var(--text-1);
+      font-size: 13px;
+      line-height: 1.3;
+      pointer-events: auto;
+    }
+
+    .input-feedback[hidden] {
+      display: none;
+    }
+
+    .input-bar {
+      position: relative;
+      width: 100%;
+      height: 56px;
+      padding: 7px 8px 7px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius);
+      pointer-events: auto;
+    }
+
+    .cmd-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--text-1);
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .cmd-input::placeholder {
+      color: var(--text-2);
+      opacity: 1;
+    }
+
+    .cmd-send-btn {
+      flex-shrink: 0;
+      height: 40px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: 0.01em;
+    }
+
+    .cmd-send-btn:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+
+    /* Strictly ONLY TWO animations outside the sphere */
+    @keyframes hero-breathe {
+      0%, 100% { opacity: 0.9; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes blocker-pulse {
+      0%, 100% { opacity: 0.96; }
+      50% { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-num,
+      .blocker-bar:not([hidden]),
+      .seat-row.is-failed {
+        animation: none !important;
+      }
+      .seats-chevron {
+        transition: none;
+      }
+    }
+
+    /* Compact Desktop (1280x800) */
+    @media (max-width: 1440px) {
+      :root {
+        --edge-gap: 16px;
+        --card-w: 300px;
+      }
+      .glass-card {
+        padding: 16px 18px;
+      }
+      .hero-num {
+        font-size: 76px;
+      }
+      .hero-unit {
+        font-size: 26px;
+      }
+      .hero-calm-note {
+        font-size: 14px;
+      }
+      .chain-row {
+        grid-template-columns: 68px minmax(0, 1fr);
+        gap: 8px;
+      }
+      .chain-label {
+        font-size: 12px;
+      }
+      .chain-val {
+        font-size: 15px;
+      }
+      .seats-title {
+        font-size: 16px;
+      }
+      .roster-summary {
+        font-size: 14px;
+      }
+      .input-dock {
+        width: min(480px, calc(100vw - 664px));
+      }
+      .cmd-input {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body data-loaded="false">
+  <!-- Sphere Layer: full-screen same-origin muse-ball -->
+  <iframe
+    id="ball-frame"
+    class="ball-frame"
+    src="/src/ui/brain-ui/refs/muse-ball.html"
+    title="生命方舟多巴胺粒子球"
+    scrolling="no"
+  ></iframe>
+
+  <!-- Glass HUD Overlay Layer -->
+  <div class="hud-layer">
+    <!-- Top-Left: Pending Hero + Blocker -->
+    <section class="glass-card hero-card" id="hero-card" aria-label="核心待拍板与值守结论">
+      <div class="hero-kicker" id="hero-kicker">今日值守 · <span class="mono" data-fact="clock.nowShort">—</span></div>
+      <div class="hero-metric-row">
+        <span class="hero-num" id="hero-pending-num" data-fact="pending">—</span>
+        <span class="hero-unit">项待拍板</span>
+      </div>
+      <div class="blocker-bar" id="hero-blocker-bar" role="status" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path d="M8 2.2 14.2 13H1.8L8 2.2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M8 6.2V9.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <circle cx="8" cy="11.4" r="0.8" fill="currentColor"/>
+        </svg>
+        <span class="blocker-bar-text" id="blocker-bar-text">—</span>
+      </div>
+      <p class="hero-calm-note" id="hero-calm-note">读取中</p>
+    </section>
+
+    <!-- Bottom-Left: Four Elements of Judgment Chain -->
+    <section class="glass-card chain-card" id="chain-card" aria-label="判断链四要素">
+      <div class="chain-list">
+        <div class="chain-row">
+          <span class="chain-label">依据来源</span>
+          <div class="chain-val-wrap">
+            <span class="chain-val" id="chain-source">—</span>
+          </div>
+        </div>
+        <div class="chain-row">
+          <span class="chain-label">上次交互</span>
+          <div class="chain-val-wrap">
+            <span class="chain-val mono" id="chain-wait" data-fact="lastInteraction.elapsed">—</span>
+          </div>
+        </div>
+        <div class="chain-row">
+          <span class="chain-label">周期</span>
+          <div class="chain-val-wrap" id="chain-cycle-wrap">
+            <span class="chain-val" id="chain-cycle">—</span>
+          </div>
+        </div>
+        <div class="chain-row">
+          <span class="chain-label">门</span>
+          <div class="chain-val-wrap">
+            <span class="dot dot-ok" id="chain-gate-dot" aria-hidden="true"></span>
+            <span class="chain-val" id="chain-gate">—</span>
+          </div>
+        </div>
+      </div>
+      <p class="compliance-note">AI 输出需医学顾问审核 · 诊断与处方由执业医师签发</p>
+    </section>
+
+    <!-- Bottom-Right: 12-Seat Summary + Collapsible List -->
+    <section class="glass-card seats-card" id="seats-card" aria-label="数字员工席位摘要">
+      <button
+        type="button"
+        class="seats-toggle-btn"
+        id="seats-toggle-btn"
+        aria-expanded="false"
+        aria-controls="seats-list-wrap"
+      >
+        <h2 class="seats-title" id="seats-title">数字员工 · <span class="mono" data-fact="seats.total">—</span> 席</h2>
+        <span class="seats-chevron-wrap">
+          <span id="seats-toggle-label">展开</span>
+          <svg class="seats-chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+            <path d="M3 5.25 7 9.25 11 5.25" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+      </button>
+      <div class="roster-summary mono" id="roster-summary">—</div>
+      <div class="seats-list-wrap" id="seats-list-wrap" hidden>
+        <div class="roster-list" id="roster-list"></div>
+      </div>
+    </section>
+
+    <!-- Bottom-Center: 56px Glass Input Bar -->
+    <div class="input-dock">
+      <div class="input-feedback" id="input-feedback" role="status" aria-live="polite" hidden></div>
+      <form class="input-bar" id="input-bar">
+        <input
+          type="text"
+          class="cmd-input"
+          id="cmd-input"
+          placeholder="Hold Space to speak"
+          aria-label="输入指令或按住空格语音"
+          autocomplete="off"
+        />
+        <button type="submit" class="cmd-send-btn" id="cmd-send-btn">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* ============ 1. Sphere Iframe Pruner & Performance Controller ============ */
+      const PRUNE_CSS = [
+        "header.hud,",
+        ".hud-top,",
+        ".brand,",
+        ".hud-right,",
+        ".hud-actions,",
+        "#statusPill,",
+        "#cards,",
+        "#cards .card,",
+        "#hint,",
+        "footer.band,",
+        "#band {",
+        "  display: none !important;",
+        "  visibility: hidden !important;",
+        "  pointer-events: none !important;",
+        "}",
+        "html, body {",
+        "  overflow: hidden !important;",
+        "}"
+      ].join("\n");
+
+      const ballState = {
+        injected: false,
+        fallbackUsed: false,
+        quality: "unknown",
+        fps: null,
+        degradedSteps: 0,
+        paused: false,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        frameCount: 0
+      };
+      window.__P4_BALL__ = ballState;
+
+      const ballFrame = document.getElementById("ball-frame");
+
+      function readQualityLabel(doc) {
+        const txt = doc.getElementById("qualityBtn")?.textContent || "";
+        if (txt.includes("炫彩")) return "high";
+        if (txt.includes("均衡")) return "mid";
+        if (txt.includes("流畅")) return "eco";
+        return "unknown";
+      }
+
+      function setupBallController(frame) {
+        let doc;
+        let win;
+        try {
+          doc = frame.contentDocument;
+          win = frame.contentWindow;
+          if (!doc || !doc.head || !win) return false;
+        } catch {
+          return false;
+        }
+
+        if (!doc.getElementById("p4-clean-style")) {
+          const styleEl = doc.createElement("style");
+          styleEl.id = "p4-clean-style";
+          styleEl.textContent = PRUNE_CSS;
+          doc.head.appendChild(styleEl);
+        }
+        ballState.injected = true;
+        ballState.quality = readQualityLabel(doc);
+        frame.classList.add("is-ready");
+
+        if (win.__P4_RAF_HOOKED__) return true;
+        win.__P4_RAF_HOOKED__ = true;
+
+        const origRAF = win.requestAnimationFrame.bind(win);
+        const mqReduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        let pendingCb = null;
+        let frozenForReduced = false;
+        let warmupStart = performance.now();
+        let fpsWindowStart = performance.now();
+        let fpsWindowFrames = 0;
+        let lastStepDownAt = 0;
+
+        function shouldPause() {
+          return document.hidden || frozenForReduced;
+        }
+
+        function syncReducedDemoState() {
+          const demoBtn = doc.getElementById("demoBtn");
+          if (!demoBtn) return;
+          if (mqReduce.matches) {
+            if (demoBtn.textContent.includes("暂停")) demoBtn.click();
+          } else if (demoBtn.textContent.includes("暂停")) {
+            // Trigger immediate idle-free carousel motion on normal mode
+            demoBtn.click();
+            demoBtn.click();
+          }
+        }
+        syncReducedDemoState();
+
+        function maybeStepDownQuality(now) {
+          if (fpsWindowStart === 0) fpsWindowStart = now;
+          fpsWindowFrames += 1;
+          const elapsed = now - fpsWindowStart;
+          if (elapsed >= 1500) {
+            const fps = (fpsWindowFrames * 1000) / elapsed;
+            ballState.fps = Number(fps.toFixed(1));
+            fpsWindowStart = now;
+            fpsWindowFrames = 0;
+
+            if (now - warmupStart > 1500 && fps < 25 && now - lastStepDownAt > 2000) {
+              const qBtn = doc.getElementById("qualityBtn");
+              const curLabel = qBtn?.textContent || "";
+              // Step down high -> mid -> eco; never wrap eco -> high
+              if (qBtn && (curLabel.includes("炫彩") || curLabel.includes("均衡"))) {
+                qBtn.click();
+                lastStepDownAt = now;
+                ballState.degradedSteps += 1;
+                ballState.quality = readQualityLabel(doc);
+              }
+            }
+          }
+        }
+
+        win.requestAnimationFrame = function patchedRAF(cb) {
+          if (shouldPause()) {
+            pendingCb = cb;
+            ballState.paused = true;
+            return 0;
+          }
+          return origRAF((ts) => {
+            ballState.frameCount += 1;
+            ballState.paused = false;
+            ballState.quality = readQualityLabel(doc);
+            maybeStepDownQuality(ts);
+            cb(ts);
+            // Under reduced motion, allow initial 4 frames to finish resize + render, then freeze
+            if (mqReduce.matches && ballState.frameCount >= 4) {
+              frozenForReduced = true;
+              ballState.reducedMotion = true;
+              ballState.paused = true;
+            }
+          });
+        };
+
+        function resumeLoopIfReady() {
+          if (!shouldPause() && pendingCb) {
+            const cb = pendingCb;
+            pendingCb = null;
+            ballState.paused = false;
+            fpsWindowStart = performance.now();
+            fpsWindowFrames = 0;
+            win.requestAnimationFrame(cb);
+          } else {
+            ballState.paused = shouldPause();
+          }
+        }
+
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) {
+            ballState.paused = true;
+          } else {
+            resumeLoopIfReady();
+          }
+        });
+
+        mqReduce.addEventListener?.("change", (ev) => {
+          ballState.reducedMotion = ev.matches;
+          frozenForReduced = false;
+          syncReducedDemoState();
+          if (!ev.matches) resumeLoopIfReady();
+        });
+
+        return true;
+      }
+
+      ballFrame.addEventListener("load", () => {
+        const ok = setupBallController(ballFrame);
+        if (!ok && !ballState.fallbackUsed) {
+          ballState.fallbackUsed = true;
+          ballFrame.src = "/src/ui/brain-ui/refs/muse-ball-clean.html";
+          ballFrame.classList.add("is-ready");
+        }
+      });
+
+      /* ============ 2. Shared Data Fact Engine (reused from p3-a.html) ============ */
+      const SEATS = [
+        { id: "plan-drafter", name: "方案起草员", domainLabel: "生产" },
+        { id: "followup-sched", name: "随访调度员", domainLabel: "生产" },
+        { id: "lab-reader", name: "检测解读员", domainLabel: "生产" },
+        { id: "lit-retriever", name: "文献检索员", domainLabel: "研发" },
+        { id: "traj-annotator", name: "轨迹标注员", domainLabel: "研发" },
+        { id: "model-eval", name: "模型评测员", domainLabel: "研发" },
+        { id: "frontier-scout", name: "前沿追踪员", domainLabel: "情报" },
+        { id: "case-archivist", name: "病例归档员", domainLabel: "情报" },
+        { id: "member-intake", name: "会员建档员", domainLabel: "经营" },
+        { id: "recheck-guard", name: "复检提醒员", domainLabel: "经营" },
+        { id: "compat-blocker", name: "配伍拦截员", domainLabel: "风险" },
+        { id: "pii-shield", name: "合规脱敏员", domainLabel: "风险" },
+      ];
+
+      const SEAT_NAME = Object.fromEntries(SEATS.map((s) => [s.id, s.name]));
+
+      const TOOL_TO_ROLE = {
+        send_message: "plan-drafter",
+        express: "plan-drafter",
+        speak: "plan-drafter",
+        open_doc_panel: "plan-drafter",
+        ui_set: "plan-drafter",
+        focus_banner: "plan-drafter",
+        schedule_reminder: "followup-sched",
+        manage_reminder: "followup-sched",
+        set_task: "followup-sched",
+        complete_task: "followup-sched",
+        update_task_step: "followup-sched",
+        person_card_mode: "lab-reader",
+        generate_image: "lab-reader",
+        media_mode: "lab-reader",
+        music: "lab-reader",
+        read_file: "lit-retriever",
+        list_dir: "lit-retriever",
+        list_tools: "lit-retriever",
+        find_tool: "lit-retriever",
+        write_file: "traj-annotator",
+        edit_file: "traj-annotator",
+        make_dir: "traj-annotator",
+        browser_console_messages: "traj-annotator",
+        run_command: "model-eval",
+        exec_command: "model-eval",
+        web_search: "frontier-scout",
+        web_read: "frontier-scout",
+        fetch_url: "frontier-scout",
+        hotspot_mode: "frontier-scout",
+        search_memory: "case-archivist",
+        probe_memory: "case-archivist",
+        upsert_memory: "case-archivist",
+        merge_memories: "case-archivist",
+        recall_memory: "case-archivist",
+        set_agent_name: "member-intake",
+        connect_wechat: "member-intake",
+        connect_feishu: "member-intake",
+        set_tick_interval: "recheck-guard",
+        complete_startup_self_check: "recheck-guard",
+        delete_file: "compat-blocker",
+        kill_process: "compat-blocker",
+        set_security: "pii-shield",
+      };
+
+      const TOOL_ZH = {
+        send_message: "发送消息",
+        read_file: "读取文件",
+        list_dir: "查看目录",
+        write_file: "写入文件",
+        edit_file: "编辑文件",
+        find_tool: "查找工具",
+        list_tools: "列出工具",
+        recall_memory: "唤起记忆",
+        search_memory: "检索记忆",
+        upsert_memory: "写入记忆",
+        ui_set: "投影界面",
+        complete_startup_self_check: "完成自检",
+        browser_navigate: "打开网页",
+        run_command: "执行命令",
+        web_search: "搜索网页",
+        speak: "语音播报",
+        hotspot_mode: "热点模式",
+      };
+
+      const SESSION_NOISE_RE = /自检|测试|回两个字|链路|预览|ping|你是哪个模型|你是谁|自己检查|Agent-Jarvis/i;
+
+      function getDateParts(ms) {
+        if (!Number.isFinite(ms) || ms <= 0) return null;
+        try {
+          const fmt = new Intl.DateTimeFormat("zh-CN", {
+            timeZone: "Asia/Shanghai",
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+            hourCycle: "h23",
+          });
+          const out = {};
+          for (const part of fmt.formatToParts(new Date(ms))) {
+            if (part.type !== "literal") out[part.type] = part.value;
+          }
+          if (out.hour === "24") out.hour = "00";
+          return out;
+        } catch {
+          return null;
+        }
+      }
+
+      function getLocalDayKey(ms) {
+        const p = getDateParts(ms);
+        if (!p) return null;
+        return `${p.year}-${p.month}-${p.day}`;
+      }
+
+      function formatUnifiedTime(ms, nowMs = Date.now()) {
+        const p = getDateParts(ms);
+        const n = getDateParts(nowMs);
+        if (!p) return "—";
+        if (n && p.year === n.year && p.month === n.month && p.day === n.day) {
+          return `${p.hour}:${p.minute}`;
+        }
+        return `${p.month}-${p.day} ${p.hour}:${p.minute}`;
+      }
+
+      function formatMmDdHm(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.month}-${p.day} ${p.hour}:${p.minute}`;
+      }
+
+      function formatHm(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.hour}:${p.minute}`;
+      }
+
+      function formatMmDd(ms) {
+        const p = getDateParts(ms);
+        if (!p) return "—";
+        return `${p.month}-${p.day}`;
+      }
+
+      function formatElapsedSince(ms, nowMs = Date.now()) {
+        if (!Number.isFinite(ms) || ms <= 0) return "无记录";
+        const diffSec = Math.max(0, Math.floor((nowMs - ms) / 1000));
+        if (diffSec < 3600) {
+          const mm = String(Math.floor(diffSec / 60)).padStart(2, "0");
+          const ss = String(diffSec % 60).padStart(2, "0");
+          return `${mm}:${ss} 前`;
+        }
+        if (diffSec < 86400) {
+          const hh = Math.floor(diffSec / 3600);
+          const mm = Math.floor((diffSec % 3600) / 60);
+          return `${hh} 小时 ${mm} 分前`;
+        }
+        const days = Math.floor(diffSec / 86400);
+        return `${days} 天前`;
+      }
+
+      function escapeHtml(val) {
+        return String(val ?? "")
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      }
+
+      function computeGraphLinkCount(memories) {
+        if (!Array.isArray(memories)) return null;
+        const n = memories.length;
+        if (n < 2) return 0;
+        const visualLinks = (n - 1) + Math.min(18, Math.max(2, Math.floor(n / 5)));
+        let semanticCount = 0;
+        for (const m of memories) {
+          try {
+            const arr = typeof m.links === "string" ? JSON.parse(m.links || "[]") : (m.links || []);
+            if (Array.isArray(arr)) semanticCount += arr.length;
+          } catch {}
+        }
+        return semanticCount > 0 ? semanticCount : visualLinks;
+      }
+
+      function mapToolToRole(toolName) {
+        const raw = String(toolName || "").trim();
+        const norm = raw.startsWith("mcp__") ? (raw.split("__").at(-1) || raw) : raw;
+        if (TOOL_TO_ROLE[norm]) return TOOL_TO_ROLE[norm];
+        if (norm.startsWith("browser_")) return "frontier-scout";
+        return "lit-retriever";
+      }
+
+      function buildActionGroups(items, nowMs) {
+        const groupMap = new Map();
+        for (const item of items) {
+          const key = `${item.role}|${item.action}|${item.level}|${item.dayKey}`;
+          if (!groupMap.has(key)) {
+            groupMap.set(key, {
+              role: item.role,
+              action: item.action,
+              level: item.level,
+              latestTs: item.ts,
+              entries: [],
+            });
+          }
+          const g = groupMap.get(key);
+          g.entries.push(item);
+          if (item.ts > g.latestTs) g.latestTs = item.ts;
+        }
+        return Array.from(groupMap.values())
+          .sort((a, b) => b.latestTs - a.latestTs)
+          .map((g) => {
+            const sortedEntries = g.entries
+              .slice()
+              .sort((a, b) => b.ts - a.ts)
+              .map((en) => ({
+                ...en,
+                at: en.ts > 0 ? formatUnifiedTime(en.ts, nowMs) : "—",
+              }));
+            return {
+              role: g.role,
+              action: g.action,
+              level: g.level,
+              count: sortedEntries.length,
+              latestTs: g.latestTs,
+              lastAt: g.latestTs > 0 ? formatUnifiedTime(g.latestTs, nowMs) : "—",
+              entries: sortedEntries,
+            };
+          });
+      }
+
+      function buildFacts({ statusRes, memRes, hbRes, evRes, convRes }, nowMs = Date.now()) {
+        const todayKey = getLocalDayKey(nowMs);
+        const yesterdayKey = getLocalDayKey(nowMs - 86_400_000);
+        const nowParts = getDateParts(nowMs);
+        const clock = {
+          nowMs,
+          todayKey,
+          yesterdayKey,
+          dateLabel: nowParts ? `${nowParts.year}-${nowParts.month}-${nowParts.day}` : "—",
+          nowShort: formatMmDdHm(nowMs),
+          nowTime: formatHm(nowMs),
+        };
+
+        const hasServiceState = Boolean(statusRes && typeof statusRes.running === "boolean");
+        const service = {
+          online: hasServiceState ? statusRes.running : null,
+          label: hasServiceState ? (statusRes.running ? "服务在线" : "服务待机") : "—",
+        };
+
+        const memArr = Array.isArray(memRes) ? memRes : null;
+        const nodes = memArr ? memArr.length : (typeof statusRes?.memory_count === "number" ? statusRes.memory_count : null);
+        const links = memArr ? computeGraphLinkCount(memArr) : null;
+        const memory = { nodes, links };
+
+        const hb = hbRes?.ok ? hbRes.heartbeat : null;
+        const periodMin = Number.isFinite(Number(hb?.defaultIntervalMinutes)) ? Number(hb.defaultIntervalMinutes) : null;
+        const hbCount = Number.isFinite(Number(evRes?.heartbeatCount)) ? Number(evRes.heartbeatCount) : null;
+
+        const events = Array.isArray(evRes?.events) ? evRes.events : [];
+        const hasEvents = Array.isArray(evRes?.events);
+
+        const dayKeys = [];
+        for (let i = 6; i >= 0; i--) {
+          dayKeys.push(getLocalDayKey(nowMs - i * 86_400_000));
+        }
+        const dayCounts = new Map();
+
+        let todayEvents = 0;
+        let todayToolCalls = 0;
+        let yesterdayEvents = 0;
+        let lastTickMs = 0;
+        let maxEventInteractionMs = 0;
+
+        const todayBySeat = Object.fromEntries(
+          SEATS.map((s) => [s.id, { calls: 0, failed: 0, lastAtMs: 0, lastAt: "", lastOk: null }])
+        );
+        const historyBySeat = Object.fromEntries(
+          SEATS.map((s) => [s.id, { calls: 0, failed: 0, lastAtMs: 0, lastAt: "", lastOk: null }])
+        );
+
+        const todayFailedDetails = [];
+        const historyFailedDetails = [];
+        const rawLogItems = [];
+
+        for (const ev of events) {
+          const ts = Date.parse(ev?.ts || "");
+          const validTs = Number.isFinite(ts) && ts > 0;
+          const dayKey = validTs ? getLocalDayKey(ts) : null;
+
+          if (dayKey) {
+            if (dayKey === todayKey) todayEvents += 1;
+            else if (dayKey === yesterdayKey) yesterdayEvents += 1;
+            if (dayKeys.includes(dayKey)) {
+              dayCounts.set(dayKey, (dayCounts.get(dayKey) || 0) + 1);
+            }
+          }
+
+          if (validTs) {
+            if (ev.type === "tick" && ts > lastTickMs) lastTickMs = ts;
+            if ((ev.type === "message_received" || ev.type === "response" || ev.type === "tool_call") && ts > maxEventInteractionMs) {
+              maxEventInteractionMs = ts;
+            }
+          }
+
+          if (ev?.type === "tool_call" && ev?.data?.name) {
+            const name = ev.data.name;
+            const roleId = mapToolToRole(name);
+            const roleName = SEAT_NAME[roleId] || "系统";
+            const isToday = Boolean(dayKey && dayKey === todayKey);
+            if (isToday) todayToolCalls += 1;
+            const isFailed = ev.data.ok === false;
+            const targetSeat = isToday ? todayBySeat[roleId] : historyBySeat[roleId];
+
+            if (targetSeat) {
+              targetSeat.calls += 1;
+              if (isFailed) targetSeat.failed += 1;
+              if (validTs && ts >= targetSeat.lastAtMs) {
+                targetSeat.lastAtMs = ts;
+                targetSeat.lastAt = formatUnifiedTime(ts, nowMs);
+                targetSeat.lastOk = typeof ev.data.ok === "boolean" ? ev.data.ok : null;
+              }
+            }
+
+            if (isFailed) {
+              const fd = {
+                roleId,
+                roleName,
+                toolZh: TOOL_ZH[name] || name,
+                toolRaw: name,
+                ts: validTs ? ts : 0,
+                at: validTs ? formatUnifiedTime(ts, nowMs) : "—",
+                msg: String(ev.data.error || ev.data.result || "工具调用失败").replace(/\s+/g, " ").trim(),
+              };
+              if (isToday) todayFailedDetails.push(fd);
+              else historyFailedDetails.push(fd);
+            }
+
+            const level = ev.data.ok === true ? "ok" : isFailed ? "err" : "idle";
+            rawLogItems.push({
+              roleId,
+              role: roleName,
+              action: TOOL_ZH[name] || name,
+              level,
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data.error || ev.data.result || name).replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "error") {
+            rawLogItems.push({
+              roleId: null,
+              role: "系统调度",
+              action: String(ev.data?.label || "运行异常"),
+              level: "err",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.error || "运行异常").replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "llm_retry") {
+            rawLogItems.push({
+              roleId: null,
+              role: "推理链路",
+              action: "模型重试",
+              level: "warn",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.error || "响应流重试").replace(/\s+/g, " ").trim(),
+            });
+          } else if (ev?.type === "processing_preempted") {
+            rawLogItems.push({
+              roleId: null,
+              role: "心跳调度",
+              action: "任务让路",
+              level: "idle",
+              dayKey: dayKey || "unknown",
+              ts: validTs ? ts : 0,
+              detail: String(ev.data?.reason || "高优先级消息抢占").replace(/\s+/g, " ").trim(),
+            });
+          }
+        }
+
+        const todayItems = rawLogItems.filter((it) => it.dayKey === todayKey);
+        const historyItems = rawLogItems.filter((it) => it.dayKey !== todayKey);
+        const todayGroups = buildActionGroups(todayItems, nowMs);
+        const historyGroups = buildActionGroups(historyItems, nowMs);
+
+        const historyLastRecordAtMs = historyItems.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+        const historyLastFailedMs = historyFailedDetails.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+
+        const todayFailedSeats = SEATS
+          .filter((s) => todayBySeat[s.id].failed > 0)
+          .map((s) => ({
+            id: s.id,
+            name: s.name,
+            calls: todayBySeat[s.id].calls,
+            failed: todayBySeat[s.id].failed,
+          }));
+        const todayFailedTotal = todayFailedSeats.reduce((sum, s) => sum + s.failed, 0);
+
+        const convArr = Array.isArray(convRes) ? convRes : null;
+        let maxConvMs = 0;
+        let sessionItems = [];
+        let sessionCount = null;
+        if (convArr) {
+          for (const c of convArr) {
+            const t = Date.parse(c?.timestamp || "");
+            if (Number.isFinite(t) && t > maxConvMs) maxConvMs = t;
+          }
+          const userMsgs = convArr.filter((c) => c.role === "user");
+          const baseMsgs = userMsgs.length > 0 ? userMsgs : convArr;
+          const businessMsgs = baseMsgs.filter((c) => {
+            const src = String(c?.source || "").toLowerCase().trim();
+            if (src === "probe" || src === "test") return false;
+            const text = String(c?.content || "").replace(/\s+/g, " ").trim();
+            if (!text || SESSION_NOISE_RE.test(text)) return false;
+            return true;
+          });
+          sessionCount = businessMsgs.length;
+          sessionItems = businessMsgs.slice(-9).reverse().map((c) => {
+            const ts = Date.parse(c.timestamp || "");
+            return {
+              ts: Number.isFinite(ts) ? formatUnifiedTime(ts, nowMs) : "—",
+              content: String(c.content || "—").replace(/\s+/g, " ").trim(),
+            };
+          });
+        }
+
+        const latestActionMs = rawLogItems.reduce((mx, it) => (it.ts > mx ? it.ts : mx), 0);
+        const lastInteractionMs = Math.max(maxEventInteractionMs, latestActionMs, maxConvMs);
+        const lastInteraction = {
+          tsMs: lastInteractionMs,
+          at: lastInteractionMs > 0 ? formatUnifiedTime(lastInteractionMs, nowMs) : "—",
+          elapsed: formatElapsedSince(lastInteractionMs, nowMs),
+        };
+
+        const gapDays = lastTickMs > 0 ? Math.max(0, Math.floor((nowMs - lastTickMs) / 86_400_000)) : null;
+        const paused = hb ? !hb.enabled : (lastTickMs > 0 ? true : null);
+        const heartbeat = {
+          count: hbCount,
+          lastAtMs: lastTickMs,
+          lastAt: lastTickMs > 0 ? formatUnifiedTime(lastTickMs, nowMs) : "—",
+          gapDays,
+          paused,
+          periodMin,
+        };
+
+        const series = dayKeys.map((key, idx) => ({
+          idx,
+          key,
+          val: dayCounts.has(key) ? dayCounts.get(key) : null,
+        }));
+        const validTrend = series.filter((d) => d.val !== null);
+        const trend = {
+          windowDays: 7,
+          hasEvents,
+          daysWithData: validTrend.length,
+          total7d: validTrend.reduce((acc, d) => acc + d.val, 0),
+          peak7d: validTrend.length > 0 ? Math.max(...validTrend.map((d) => d.val)) : 0,
+          series,
+        };
+
+        let okCount = 0;
+        let failCount = 0;
+        let warnCount = 0;
+        let idleCount = 0;
+        const seatList = SEATS.map((seat) => {
+          const td = todayBySeat[seat.id];
+          const hs = historyBySeat[seat.id];
+          const isFailed = td.failed > 0;
+          const isWarn = !isFailed && td.calls === 0 && hs.lastAtMs > 0 && hs.lastOk === false;
+          const isOk = !isFailed && !isWarn && td.calls > 0;
+
+          let state = "idle";
+          let dotClass = "dot-idle";
+          let statusTitle = "待命";
+          if (isFailed) {
+            state = "failed";
+            dotClass = "dot-err";
+            statusTitle = `今日失败 ${td.failed} 次`;
+            failCount += 1;
+          } else if (isWarn) {
+            state = "warn";
+            dotClass = "dot-warn";
+            statusTitle = "最近警告";
+            warnCount += 1;
+          } else if (isOk) {
+            state = "ok";
+            dotClass = "dot-ok";
+            statusTitle = "今日有产出";
+            okCount += 1;
+          } else {
+            idleCount += 1;
+          }
+
+          return {
+            id: seat.id,
+            name: seat.name,
+            domainLabel: seat.domainLabel,
+            state,
+            dotClass,
+            statusTitle,
+            todayCalls: td.calls,
+            todayFailed: td.failed,
+            histLastAt: hs.lastAt,
+            histLastAtMs: hs.lastAtMs,
+          };
+        });
+
+        return {
+          clock,
+          service,
+          memory,
+          heartbeat,
+          today: {
+            events: todayEvents,
+            toolCalls: todayToolCalls,
+            yesterdayEvents,
+            actionCount: todayItems.length,
+            groupCount: todayGroups.length,
+            groups: todayGroups,
+            bySeat: todayBySeat,
+            failedSeats: todayFailedSeats,
+            failedSeatCount: todayFailedSeats.length,
+            failedTotal: todayFailedTotal,
+            failedDetails: todayFailedDetails.slice().reverse(),
+          },
+          history: {
+            count: historyItems.length,
+            groupCount: historyGroups.length,
+            groups: historyGroups,
+            lastRecordAtMs: historyLastRecordAtMs,
+            lastRecordAt: historyLastRecordAtMs > 0 ? formatUnifiedTime(historyLastRecordAtMs, nowMs) : "—",
+            lastRecordDate: historyLastRecordAtMs > 0 ? formatMmDd(historyLastRecordAtMs) : "—",
+            lastRecordTime: historyLastRecordAtMs > 0 ? formatHm(historyLastRecordAtMs) : "—",
+            bySeat: historyBySeat,
+            failedDetails: historyFailedDetails.slice().reverse(),
+            failedTotal: historyFailedDetails.length,
+            failedDate: historyLastFailedMs > 0 ? formatMmDd(historyLastFailedMs) : "—",
+          },
+          lastInteraction,
+          trend,
+          seats: {
+            total: SEATS.length,
+            counts: { ok: okCount, failed: failCount, warn: warnCount, idle: idleCount },
+            list: seatList,
+          },
+          sessions: {
+            count: sessionCount,
+            items: sessionItems,
+          },
+          pending: 0,
+        };
+      }
+
+      async function fetchJsonSafe(url) {
+        try {
+          const res = await fetch(url, { cache: "no-store" });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch {
+          return null;
+        }
+      }
+
+      let currentFacts = null;
+      function syncLiveClockFacts() {
+        if (!currentFacts) return;
+        const nowMs = Date.now();
+        currentFacts.clock.nowMs = nowMs;
+        currentFacts.clock.nowShort = formatMmDdHm(nowMs);
+        currentFacts.clock.nowTime = formatHm(nowMs);
+        currentFacts.lastInteraction.elapsed = formatElapsedSince(currentFacts.lastInteraction.tsMs, nowMs);
+
+        document.querySelectorAll('[data-fact="clock.nowShort"]').forEach((el) => {
+          el.textContent = currentFacts.clock.nowShort;
+        });
+        const waitEl = document.getElementById("chain-wait");
+        if (waitEl) {
+          waitEl.textContent = currentFacts.lastInteraction.elapsed;
+          if (currentFacts.lastInteraction.tsMs > 0) {
+            waitEl.title = `上次交互 ${formatUnifiedTime(currentFacts.lastInteraction.tsMs, nowMs)}`;
+          }
+        }
+      }
+
+      /* ============ 3. Render Glass HUD from Facts ============ */
+      function renderSeats(facts) {
+        const sumEl = document.getElementById("roster-summary");
+        if (sumEl) {
+          const c = facts.seats.counts;
+          const parts = [];
+          if (c.ok > 0) parts.push(`<span data-fact="seats.counts.ok">${c.ok}</span> 产出`);
+          if (c.failed > 0) parts.push(`<span data-fact="seats.counts.failed">${c.failed}</span> 受阻`);
+          if (c.warn > 0) parts.push(`<span data-fact="seats.counts.warn">${c.warn}</span> 警告`);
+          parts.push(`<span data-fact="seats.counts.idle">${c.idle}</span> 待命`);
+          sumEl.innerHTML = parts.join(" · ");
+        }
+
+        const listEl = document.getElementById("roster-list");
+        if (!listEl) return;
+
+        listEl.innerHTML = facts.seats.list.map((seat) => {
+          const isFailed = seat.state === "failed";
+          let subHtml = "今日无调用";
+          let isTodayZero = true;
+          if (seat.todayCalls > 0) {
+            subHtml = `今日 <span data-fact="today.bySeat.${seat.id}.calls">${seat.todayCalls}</span> 次`;
+            isTodayZero = false;
+          } else if (seat.histLastAt) {
+            subHtml = `最近 <span data-fact="history.bySeat.${seat.id}.lastAt">${escapeHtml(seat.histLastAt)}</span>`;
+            isTodayZero = false;
+          }
+
+          return `
+            <div class="seat-row${isFailed ? " is-failed" : ""}" data-role-id="${seat.id}" title="${escapeHtml(seat.name)}（${escapeHtml(seat.domainLabel)} · ${escapeHtml(seat.statusTitle)}）">
+              <div class="seat-left">
+                <span class="domain-bar" data-domain="${escapeHtml(seat.domainLabel)}" aria-hidden="true"></span>
+                <div class="seat-main">
+                  <div class="seat-top-line">
+                    <span class="seat-name">${escapeHtml(seat.name)}</span>
+                    <span class="seat-domain">${escapeHtml(seat.domainLabel)}</span>
+                  </div>
+                  <span class="seat-sub${isTodayZero ? "" : " mono"}">${subHtml}</span>
+                </div>
+              </div>
+              <div class="seat-right">
+                ${isFailed ? `<span class="seat-fail-text mono">失败 <span data-fact="today.bySeat.${seat.id}.failed">${seat.todayFailed}</span> 次</span>` : ""}
+                <span class="dot ${seat.dotClass}" aria-label="${escapeHtml(seat.statusTitle)}"></span>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function renderFromFacts(facts) {
+        currentFacts = facts;
+        window.__FACTS__ = facts;
+
+        document.getElementById("hero-kicker").innerHTML = `今日值守 · <span class="mono" data-fact="clock.nowShort">${escapeHtml(facts.clock.nowShort)}</span>`;
+        document.querySelectorAll('[data-fact="seats.total"]').forEach((el) => {
+          el.textContent = String(facts.seats.total);
+        });
+
+        const pendingEl = document.getElementById("hero-pending-num");
+        if (pendingEl) pendingEl.textContent = String(facts.pending);
+
+        const blockerBar = document.getElementById("hero-blocker-bar");
+        const blockerText = document.getElementById("blocker-bar-text");
+        const calmNote = document.getElementById("hero-calm-note");
+        if (facts.today.failedSeatCount > 0) {
+          const names = facts.today.failedSeats.map((s) => s.name).join("、");
+          blockerText.innerHTML = `<span class="mono" data-fact="today.failedSeatCount">${facts.today.failedSeatCount}</span> 席受阻 · ${escapeHtml(names)}连续失败`;
+          blockerBar.hidden = false;
+          calmNote.hidden = true;
+        } else {
+          blockerBar.hidden = true;
+          calmNote.hidden = false;
+          calmNote.innerHTML = `无阻塞签发项 · 今日 <span class="mono" data-fact="today.failedSeatCount">${facts.today.failedSeatCount}</span> 席受阻，<span class="mono" data-fact="seats.total">${facts.seats.total}</span> 席值守`;
+        }
+
+        // Four Elements of Judgment Chain
+        const sourceEl = document.getElementById("chain-source");
+        if (sourceEl) {
+          if (facts.memory.nodes !== null && facts.memory.links !== null) {
+            sourceEl.innerHTML = `记忆 <span class="mono" data-fact="memory.nodes">${facts.memory.nodes}</span> 条 · 关联 <span class="mono" data-fact="memory.links">${facts.memory.links}</span>`;
+          } else if (facts.memory.nodes !== null) {
+            sourceEl.innerHTML = `记忆 <span class="mono" data-fact="memory.nodes">${facts.memory.nodes}</span> 条`;
+          } else {
+            sourceEl.textContent = "—";
+          }
+        }
+
+        const cycleWrap = document.getElementById("chain-cycle-wrap");
+        if (cycleWrap) {
+          if (facts.heartbeat.paused !== null) {
+            const minHtml = facts.heartbeat.periodMin !== null
+              ? `<span class="chain-val mono"><span data-fact="heartbeat.periodMin">${facts.heartbeat.periodMin}</span> 分钟</span>`
+              : "";
+            const stateHtml = !facts.heartbeat.paused
+              ? `<span class="dot dot-ok" aria-hidden="true"></span><span class="chain-val">运行中</span>`
+              : `<span class="badge-warn">已暂停</span>`;
+            cycleWrap.innerHTML = `${minHtml}${stateHtml}`;
+          } else {
+            cycleWrap.innerHTML = `<span class="chain-val" id="chain-cycle">—</span>`;
+          }
+        }
+
+        const gateDotEl = document.getElementById("chain-gate-dot");
+        const gateTextEl = document.getElementById("chain-gate");
+        if (gateDotEl && gateTextEl) {
+          gateDotEl.className = `dot ${facts.pending > 0 ? "dot-err" : "dot-ok"}`;
+          gateTextEl.innerHTML = facts.pending > 0
+            ? `待拍板 <span class="mono" data-fact="pending">${facts.pending}</span> 项`
+            : "无阻塞";
+        }
+
+        syncLiveClockFacts();
+        renderSeats(facts);
+      }
+
+      async function hydrate() {
+        const [statusRes, memRes, hbRes, evRes, convRes] = await Promise.all([
+          fetchJsonSafe("/status"),
+          fetchJsonSafe("/memories"),
+          fetchJsonSafe("/settings/heartbeat"),
+          fetchJsonSafe("/events/history?path=all&limit=240"),
+          fetchJsonSafe("/conversations"),
+        ]);
+        const facts = buildFacts({ statusRes, memRes, hbRes, evRes, convRes }, Date.now());
+        renderFromFacts(facts);
+        document.body.dataset.loaded = "true";
+      }
+
+      /* ============ 4. Interactions: Seats Collapse & Input Bar ============ */
+      const seatsToggleBtn = document.getElementById("seats-toggle-btn");
+      const seatsListWrap = document.getElementById("seats-list-wrap");
+      const seatsToggleLabel = document.getElementById("seats-toggle-label");
+      seatsToggleBtn?.addEventListener("click", () => {
+        const nextOpen = seatsListWrap.hidden;
+        seatsListWrap.hidden = !nextOpen;
+        seatsToggleBtn.setAttribute("aria-expanded", String(nextOpen));
+        if (seatsToggleLabel) seatsToggleLabel.textContent = nextOpen ? "收起" : "展开";
+      });
+
+      const inputBar = document.getElementById("input-bar");
+      const cmdInput = document.getElementById("cmd-input");
+      const cmdSendBtn = document.getElementById("cmd-send-btn");
+      const inputFeedback = document.getElementById("input-feedback");
+      let feedbackTimer = 0;
+
+      function showFeedback(text) {
+        if (!inputFeedback) return;
+        clearTimeout(feedbackTimer);
+        inputFeedback.textContent = text;
+        inputFeedback.hidden = false;
+        feedbackTimer = setTimeout(() => {
+          inputFeedback.hidden = true;
+          inputFeedback.textContent = "";
+        }, 3500);
+      }
+
+      window.addEventListener("keydown", (ev) => {
+        if (ev.code === "Space" && document.activeElement !== cmdInput && !ev.repeat) {
+          ev.preventDefault();
+          if (cmdInput) cmdInput.placeholder = "Listening… release Space";
+        }
+      });
+
+      window.addEventListener("keyup", (ev) => {
+        if (ev.code === "Space" && document.activeElement !== cmdInput) {
+          if (cmdInput) cmdInput.placeholder = "Hold Space to speak";
+        }
+      });
+
+      inputBar?.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const text = (cmdInput?.value || "").trim();
+        if (!text) {
+          cmdInput?.focus();
+          return;
+        }
+        if (cmdSendBtn) cmdSendBtn.disabled = true;
+        try {
+          const resp = await fetch("/message", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, source: "ui" }),
+          });
+          if (!resp.ok) throw new Error("发送失败");
+          if (cmdInput) cmdInput.value = "";
+          showFeedback("指令已送达值守大脑");
+          hydrate();
+        } catch {
+          showFeedback("指令发送失败，请检查后端连接");
+        } finally {
+          if (cmdSendBtn) cmdSendBtn.disabled = false;
+        }
+      });
+
+      setInterval(syncLiveClockFacts, 1000);
+      hydrate();
+    })();
+  </script>
+</body>
+</html>
